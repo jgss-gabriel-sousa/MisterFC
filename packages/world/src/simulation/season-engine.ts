@@ -146,6 +146,7 @@ function distributeFastSimPlayerStats(
   startersIds: ReadonlyArray<string>,
   playersById: ReadonlyMap<string, Player>,
   clubId: string,
+  competitionId: string,
   goalsScored: number,
   goalsConceded: number,
   rng: SeededRng,
@@ -200,6 +201,11 @@ function distributeFastSimPlayerStats(
     const scorerTracker = trackers[scorer.id];
     if (scorerTracker) {
       scorerTracker.goals++;
+      if (!scorerTracker.competitionGoals) {
+        scorerTracker.competitionGoals = {};
+      }
+      scorerTracker.competitionGoals[competitionId] =
+        (scorerTracker.competitionGoals[competitionId] ?? 0) + 1;
       scorerTracker.ratingSum += 0.9;
     }
 
@@ -432,6 +438,12 @@ export function recordCompletedMatchResult(
     tracker.clubId = stat.teamId;
     tracker.matchesInNaturalPos++;
     tracker.goals += stat.goals;
+    if (stat.goals > 0) {
+      if (!tracker.competitionGoals) {
+        tracker.competitionGoals = {};
+      }
+      tracker.competitionGoals[comp.id] = (tracker.competitionGoals[comp.id] ?? 0) + stat.goals;
+    }
     tracker.assists += stat.assists;
     tracker.ratingSum += stat.rating;
     tracker.ratingCount++;
@@ -510,6 +522,7 @@ export function advanceWeek(save: SaveGame, injectedRng?: SeededRng): SaveGame {
       homeTeam.starters.map((s) => s.id),
       playersById,
       homeClub.id,
+      comp.id,
       result.homeGoals,
       result.awayGoals,
       rng,
@@ -519,6 +532,7 @@ export function advanceWeek(save: SaveGame, injectedRng?: SeededRng): SaveGame {
       awayTeam.starters.map((s) => s.id),
       playersById,
       awayClub.id,
+      comp.id,
       result.awayGoals,
       result.homeGoals,
       rng,

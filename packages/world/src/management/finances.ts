@@ -8,7 +8,10 @@ import type {
   Player,
   SaveGame,
 } from '../schemas/index.js';
-import { getInfrastructureMonthlyMaintenance } from './infrastructure.js';
+import {
+  getInfrastructureMonthlyMaintenance,
+  processMonthlyInfrastructureProgress,
+} from './infrastructure.js';
 
 export interface GateRevenueSplit {
   homeRevenue: number;
@@ -70,7 +73,9 @@ export function processMonthlyClubFinances(
   transferRevenue: number,
 ): MonthlyFinanceSummary {
   const payrollExpense = recalculateClubMonthlyPayroll(club, clubPlayers);
-  const maintenanceExpense = getInfrastructureMonthlyMaintenance(club.infrastructure);
+  const maintenanceExpense = club.infrastructureInvestment
+    ? processMonthlyInfrastructureProgress(club).totalInvestmentCost
+    : getInfrastructureMonthlyMaintenance(club.infrastructure);
   const monthlySponsor = Math.round(club.finances.annualSponsorship / 12);
 
   const totalRevenue = gateRevenue + transferRevenue + monthlySponsor;

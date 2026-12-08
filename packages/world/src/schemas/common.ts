@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { IdSchema } from '@misterfc/engine';
 
 export const InfrastructureLevelSchema = z.number().int().min(1).max(5);
+export const InfrastructureQualityValueSchema = z.number().min(0).max(100);
+export const InfrastructureInvestmentValueSchema = z.number().min(0);
 
 export const InfrastructureLevelsSchema = z
   .object({
@@ -9,6 +11,24 @@ export const InfrastructureLevelsSchema = z
     base: InfrastructureLevelSchema,
     dm: InfrastructureLevelSchema,
     olheiros: InfrastructureLevelSchema,
+  })
+  .strict();
+
+export const InfrastructureQualitySchema = z
+  .object({
+    estadio: InfrastructureQualityValueSchema,
+    base: InfrastructureQualityValueSchema,
+    dm: InfrastructureQualityValueSchema,
+    olheiros: InfrastructureQualityValueSchema,
+  })
+  .strict();
+
+export const InfrastructureInvestmentSchema = z
+  .object({
+    estadio: InfrastructureInvestmentValueSchema,
+    base: InfrastructureInvestmentValueSchema,
+    dm: InfrastructureInvestmentValueSchema,
+    olheiros: InfrastructureInvestmentValueSchema,
   })
   .strict();
 
@@ -36,6 +56,8 @@ export const RivalrySchema = z
 
 export type InfrastructureLevel = z.infer<typeof InfrastructureLevelSchema>;
 export type InfrastructureLevels = z.infer<typeof InfrastructureLevelsSchema>;
+export type InfrastructureQuality = z.infer<typeof InfrastructureQualitySchema>;
+export type InfrastructureInvestment = z.infer<typeof InfrastructureInvestmentSchema>;
 export type MonthlyTrainingFocus = z.infer<typeof MonthlyTrainingFocusSchema>;
 export type RivalryLevel = z.infer<typeof RivalryLevelSchema>;
 export type Rivalry = z.infer<typeof RivalrySchema>;

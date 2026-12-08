@@ -5,7 +5,12 @@ import {
   PitchConditionSchema,
   TacticalSetupSchema,
 } from '@misterfc/engine';
-import { InfrastructureLevelsSchema, MonthlyTrainingFocusSchema } from './common.js';
+import {
+  InfrastructureInvestmentSchema,
+  InfrastructureLevelsSchema,
+  InfrastructureQualitySchema,
+  MonthlyTrainingFocusSchema,
+} from './common.js';
 
 export const HexColorSchema = z
   .string()
@@ -47,6 +52,8 @@ export const ClubSchema = z
     fanTrust: PercentageValueSchema,
     finances: ClubFinancesSchema,
     infrastructure: InfrastructureLevelsSchema,
+    infrastructureQuality: InfrastructureQualitySchema.optional(),
+    infrastructureInvestment: InfrastructureInvestmentSchema.optional(),
     monthlyTrainingFocus: MonthlyTrainingFocusSchema.default('entrosamento'),
     individualYouthFocusIds: z.array(IdSchema).max(3).default([]),
     defaultTactics: TacticalSetupSchema,

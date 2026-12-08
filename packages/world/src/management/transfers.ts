@@ -520,6 +520,61 @@ export function respondToCounterOffer(
   return { success: true, offer };
 }
 
+export interface ContractRenewalDecision {
+  status: 'accepted' | 'countered' | 'rejected';
+  desiredWage: number;
+  counterWage?: number;
+  counterDuration?: 6 | 12 | 24;
+  reason: string;
+}
+
+export function evaluateContractRenewalProposal(
+  club: Club,
+  player: Player,
+  durationMonths: 6 | 12 | 24,
+  proposedWage: number,
+): ContractRenewalDecision {
+  if (player.clubId !== club.id) {
+    return {
+      status: 'rejected',
+      desiredWage: player.contract.monthlyWage,
+      reason: 'Jogador não pertence ao clube.',
+    };
+  }
+
+  const abilityTarget = 8_000 + player.currentAbility * 1_800;
+  const moralFactor = player.moral < 50 ? 1.18 : 1.06;
+  const desiredWage = Math.max(
+    12_000,
+    Math.round((0.55 * player.contract.monthlyWage + 0.45 * abilityTarget) * moralFactor),
+  );
+
+  if (proposedWage >= desiredWage * 0.96) {
+    renewPlayerContract(club, player, durationMonths, proposedWage);
+    return {
+      status: 'accepted',
+      desiredWage,
+      reason: `${player.name} aceitou os termos e renovou por ${durationMonths} meses.`,
+    };
+  }
+
+  if (proposedWage >= desiredWage * 0.7) {
+    return {
+      status: 'countered',
+      desiredWage,
+      counterWage: desiredWage,
+      counterDuration: durationMonths === 6 ? 12 : durationMonths,
+      reason: `${player.name} recusou o valor inicial e enviou uma contraproposta.`,
+    };
+  }
+
+  return {
+    status: 'rejected',
+    desiredWage,
+    reason: `Proposta muito abaixo do esperado por ${player.name}.`,
+  };
+}
+
 export function renewPlayerContract(
   club: Club,
   player: Player,

@@ -4,7 +4,11 @@ import {
   calculateMatchGateRevenue,
   computeInjuryDurationDays,
   createSaveGame,
+  evaluateContractRenewalProposal,
+  getInfrastructureQuality,
   processMonthlyClubFinances,
+  processMonthlyInfrastructureProgress,
+  setInfrastructureInvestment,
   simulateFullSeason,
   updatePostMatchReputationAndTrust,
   upgradeInfrastructure,
@@ -228,4 +232,69 @@ describe('financas, infraestrutura (4 pilares) e equilibrio de 10 temporadas', (
     expect(maxBalance).toBeLessThan(500_000_000);
     expect(save.boardGoals.some((g) => g.seasonYear === 2036)).toBe(true);
   }, 15000);
+
+  it('evolui ou regride qualidade 0-100% da infraestrutura conforme investimento mensal e avalia contraproposta de renovacao', () => {
+    const club = makeClub('c_prog', 20_000_000);
+    setInfrastructureInvestment(club, 'estadio', 400_000);
+    setInfrastructureInvestment(club, 'dm', 0);
+
+    const before = { ...getInfrastructureQuality(club) };
+    const progress = processMonthlyInfrastructureProgress(club);
+    const after = getInfrastructureQuality(club);
+
+    expect(progress.totalInvestmentCost).toBeGreaterThanOrEqual(400_000);
+    expect(after.estadio).toBeGreaterThan(before.estadio);
+    expect(after.dm).toBeLessThan(before.dm);
+
+    const player: Player = {
+      id: 'ply_ren',
+      name: 'Renovador',
+      nationality: 'country_bra',
+      age: 26,
+      clubId: club.id,
+      position: 'MEI',
+      secondaryPositions: [],
+      preferredFoot: 'direito',
+      preferredSide: 'centro',
+      traits: ['lider'],
+      currentAbility: 84,
+      hiddenPotential: 86,
+      marketValue: 8_000_000,
+      moral: 75,
+      energy: 100,
+      status: 'disponivel',
+      injuryDaysRemaining: 0,
+      suspensionGamesRemaining: 0,
+      isYouth: false,
+      starTier: 'nenhuma',
+      contract: {
+        clubId: club.id,
+        monthlyWage: 120_000,
+        monthsRemaining: 5,
+        durationMonths: 12,
+        releaseClause: 15_000_000,
+        sellOnPercentage: 0,
+        isOnLoan: false,
+      },
+      careerHistory: [],
+      isGoalkeeper: false,
+      attributes: {
+        finalizacao: 80,
+        passe: 85,
+        drible: 84,
+        defesa: 70,
+        velocidade: 82,
+        fisico: 80,
+        visaoJogo: 86,
+      },
+    };
+
+    const countered = evaluateContractRenewalProposal(club, player, 12, 120_000);
+    expect(countered.status).toBe('countered');
+    expect(countered.counterWage).toBeGreaterThan(120_000);
+
+    const accepted = evaluateContractRenewalProposal(club, player, 24, countered.counterWage!);
+    expect(accepted.status).toBe('accepted');
+    expect(player.contract.monthsRemaining).toBe(24);
+  });
 });

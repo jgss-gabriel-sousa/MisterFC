@@ -103,6 +103,7 @@ export const PlayerSeasonTrackerSchema = z
     assists: z.number().int().min(0),
     ratingSum: z.number().min(0),
     ratingCount: z.number().int().min(0),
+    competitionGoals: z.record(z.string(), z.number().int().min(0)).optional(),
   })
   .strict();
 
