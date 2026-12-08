@@ -1,31 +1,34 @@
 import { useEffect, type ReactNode } from 'react';
 import {
+  BarChart3,
   Briefcase,
   Building2,
   FolderOpen,
   Globe2,
   LayoutDashboard,
-  PlayCircle,
+  Lock,
+  Mail,
   Save,
   Users,
   X,
 } from 'lucide-react';
 import { useGame, type ScreenId } from '../state/game-store.js';
-import { formatCurrency } from '../utils/formatters.js';
+import { ClubBadge } from './ClubBadge.js';
 
 export const FIXED_NAV_SCREENS: ReadonlyArray<{
-  id: ScreenId;
+  id: Exclude<ScreenId, 'matchday'>;
   label: string;
   shortLabel: string;
   shortcut: string;
   icon: typeof LayoutDashboard;
 }> = [
   { id: 'hub', label: 'Painel', shortLabel: 'Painel', shortcut: '1', icon: LayoutDashboard },
-  { id: 'squad', label: 'Elenco & Tática', shortLabel: 'Elenco', shortcut: '2', icon: Users },
-  { id: 'matchday', label: 'Dia de Jogo', shortLabel: 'Jogo', shortcut: '3', icon: PlayCircle },
-  { id: 'market', label: 'Mercado & Olheiros', shortLabel: 'Mercado', shortcut: '4', icon: Briefcase },
-  { id: 'club', label: 'Clube & Base', shortLabel: 'Clube', shortcut: '5', icon: Building2 },
-  { id: 'world', label: 'Mundo & Histórico', shortLabel: 'Mundo', shortcut: '6', icon: Globe2 },
+  { id: 'messages', label: 'Mensagens', shortLabel: 'Msgs', shortcut: '2', icon: Mail },
+  { id: 'squad', label: 'Elenco & Tática', shortLabel: 'Elenco', shortcut: '3', icon: Users },
+  { id: 'results', label: 'Resultados & Estatísticas', shortLabel: 'Jogos', shortcut: '4', icon: BarChart3 },
+  { id: 'market', label: 'Mercado & Olheiros', shortLabel: 'Mercado', shortcut: '5', icon: Briefcase },
+  { id: 'club', label: 'Clube & Base', shortLabel: 'Clube', shortcut: '6', icon: Building2 },
+  { id: 'world', label: 'Mundo & Histórico', shortLabel: 'Mundo', shortcut: '7', icon: Globe2 },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -34,6 +37,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     humanClub,
     activeScreen,
     setActiveScreen,
+    isMatchLocked,
+    unreadMessagesCount,
     switchHumanClub,
     saveCareer,
     loadCareer,
@@ -43,6 +48,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
+      if (isMatchLocked) return;
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
         return;
@@ -63,26 +69,26 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [saveCareer, setActiveScreen]);
+  }, [isMatchLocked, saveCareer, setActiveScreen]);
+
+  const activeLabel =
+    activeScreen === 'matchday'
+      ? 'Dia de Jogo (Partida em Destaque)'
+      : (FIXED_NAV_SCREENS.find((s) => s.id === activeScreen)?.label ?? 'MisterFC');
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 pb-20 lg:pb-0 lg:flex">
+    <div className="h-screen overflow-hidden bg-slate-950 text-slate-100 flex flex-col lg:flex-row">
       {/* Sidebar Desktop (>= 1024px) */}
-      <aside className="hidden lg:flex lg:w-64 lg:shrink-0 lg:flex-col lg:border-r lg:border-slate-800 lg:bg-slate-900/95">
-        <div className="border-b border-slate-800 p-4">
-          <div className="flex items-center gap-3">
-            <div
-              className="flex h-10 w-10 items-center justify-center rounded-lg border-2 text-xs font-extrabold shadow"
-              style={{
-                backgroundColor: humanClub.primaryColor,
-                borderColor: humanClub.secondaryColor,
-                color: '#ffffff',
-              }}
-            >
-              {humanClub.shortName}
-            </div>
+      <aside
+        className={`hidden lg:flex lg:w-60 lg:shrink-0 lg:flex-col lg:border-r lg:border-slate-800 lg:bg-slate-900/95 transition-opacity ${
+          isMatchLocked ? 'opacity-50' : 'opacity-100'
+        }`}
+      >
+        <div className="border-b border-slate-800 px-3.5 py-3">
+          <div className="flex items-center gap-2.5">
+            <ClubBadge club={humanClub} size="md" />
             <div className="min-w-0">
-              <div className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+              <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
                 MisterFC
               </div>
               <div className="truncate text-sm font-bold text-slate-100">{humanClub.name}</div>
@@ -90,7 +96,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
         </div>
 
-        <nav aria-label="Navegação principal" className="flex-1 space-y-1 p-3">
+        <nav aria-label="Navegação principal" className="flex-1 space-y-1 p-2.5 overflow-y-auto">
           {FIXED_NAV_SCREENS.map((screen) => {
             const Icon = screen.icon;
             const active = activeScreen === screen.id;
@@ -98,27 +104,38 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 key={screen.id}
                 type="button"
+                disabled={isMatchLocked}
+                aria-disabled={isMatchLocked ? 'true' : undefined}
                 onClick={() => setActiveScreen(screen.id)}
                 aria-current={active ? 'page' : undefined}
-                className={`flex min-h-[44px] w-full items-center justify-between rounded-lg px-3 py-2.5 text-left text-sm font-medium transition ${
-                  active
-                    ? 'bg-emerald-600/20 text-emerald-300 ring-1 ring-emerald-500/40'
-                    : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                className={`flex min-h-[40px] w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs font-medium transition ${
+                  isMatchLocked
+                    ? 'cursor-not-allowed text-slate-500'
+                    : active
+                      ? 'bg-emerald-600/20 text-emerald-300 ring-1 ring-emerald-500/40'
+                      : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
                 }`}
               >
-                <span className="flex items-center gap-2.5">
+                <span className="flex min-w-0 items-center gap-2">
                   <Icon className="h-4 w-4 shrink-0" />
-                  <span>{screen.label}</span>
+                  <span className="truncate">{screen.label}</span>
                 </span>
-                <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
-                  {screen.shortcut}
-                </kbd>
+                <span className="flex shrink-0 items-center gap-1">
+                  {screen.id === 'messages' && unreadMessagesCount > 0 && (
+                    <span className="rounded-full bg-emerald-500 px-1.5 py-0.5 text-[10px] font-bold text-slate-950 tabular-nums">
+                      {unreadMessagesCount}
+                    </span>
+                  )}
+                  <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
+                    {screen.shortcut}
+                  </kbd>
+                </span>
               </button>
             );
           })}
         </nav>
 
-        <div className="border-t border-slate-800 p-3 text-xs text-slate-400">
+        <div className="border-t border-slate-800 px-3.5 py-2.5 text-xs text-slate-400">
           <div className="flex justify-between py-0.5">
             <span>Temporada</span>
             <span className="tabular-nums font-semibold text-slate-200">{save.season.year}</span>
@@ -129,37 +146,27 @@ export function AppShell({ children }: { children: ReactNode }) {
               {save.season.currentWeek}/52
             </span>
           </div>
-          <div className="flex justify-between py-0.5">
-            <span>Caixa</span>
-            <span className="tabular-nums font-semibold text-emerald-400">
-              {formatCurrency(humanClub.finances.balance)}
-            </span>
-          </div>
         </div>
       </aside>
 
-      {/* Conteudo Principal */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 border-b border-slate-800 bg-slate-950/95 px-4 py-2.5 backdrop-blur">
+      {/* Conteudo Principal sem scroll externo */}
+      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+        <header className="shrink-0 border-b border-slate-800 bg-slate-950/95 px-4 py-2">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <div
-                className="flex h-8 w-8 items-center justify-center rounded-md border text-[11px] font-bold lg:hidden"
-                style={{
-                  backgroundColor: humanClub.primaryColor,
-                  borderColor: humanClub.secondaryColor,
-                  color: '#ffffff',
-                }}
-              >
-                {humanClub.shortName}
-              </div>
+              <ClubBadge club={humanClub} size="sm" className="lg:hidden" />
               <div>
-                <h1 className="text-sm font-bold text-slate-100 sm:text-base">
-                  {FIXED_NAV_SCREENS.find((s) => s.id === activeScreen)?.label ?? 'MisterFC'}
+                <h1 className="flex items-center gap-2 text-sm font-bold text-slate-100 sm:text-base">
+                  <span>{activeLabel}</span>
+                  {isMatchLocked && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                      <Lock className="h-3 w-3" />
+                      Partida ao Vivo
+                    </span>
+                  )}
                 </h1>
                 <p className="text-[11px] text-slate-400 tabular-nums lg:hidden">
-                  {save.season.year} · Sem {save.season.currentWeek}/52 ·{' '}
-                  <span className="text-emerald-400">{formatCurrency(humanClub.finances.balance)}</span>
+                  {save.season.year} · Sem {save.season.currentWeek}/52
                 </p>
               </div>
             </div>
@@ -170,9 +177,10 @@ export function AppShell({ children }: { children: ReactNode }) {
               </label>
               <select
                 id="club-switcher"
+                disabled={isMatchLocked}
                 value={humanClub.id}
                 onChange={(e) => switchHumanClub(e.target.value)}
-                className="min-h-[38px] rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-xs text-slate-100"
+                className="min-h-[34px] rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {save.database.clubs.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -183,9 +191,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
               <button
                 type="button"
+                disabled={isMatchLocked}
                 onClick={() => void saveCareer()}
                 title="Salvar progresso (F2)"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Save className="h-3.5 w-3.5 text-emerald-400" />
                 <span>Salvar</span>
@@ -193,8 +202,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
               <button
                 type="button"
+                disabled={isMatchLocked}
                 onClick={() => void loadCareer()}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+                className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <FolderOpen className="h-3.5 w-3.5 text-sky-400" />
                 <span className="hidden sm:inline">Carregar</span>
@@ -204,10 +214,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {toast && (
-          <div className="mx-auto mt-3 w-full max-w-7xl px-4">
+          <div className="mx-auto mt-2 w-full max-w-7xl shrink-0 px-3">
             <div
               role="status"
-              className={`flex items-center justify-between rounded-lg border px-3 py-2 text-xs sm:text-sm ${
+              className={`flex items-center justify-between rounded-lg border px-3 py-1.5 text-xs ${
                 toast.type === 'error'
                   ? 'border-rose-500/40 bg-rose-950/60 text-rose-200'
                   : toast.type === 'success'
@@ -220,21 +230,25 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={dismissToast}
                 aria-label="Fechar aviso"
-                className="rounded p-1 hover:bg-black/20"
+                className="rounded p-0.5 hover:bg-black/20"
               >
-                <X className="h-4 w-4" />
+                <X className="h-3.5 w-3.5" />
               </button>
             </div>
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-7xl flex-1 p-4">{children}</main>
+        <main className="mx-auto flex min-h-0 w-full max-w-7xl flex-1 flex-col overflow-hidden p-3 pb-16 lg:pb-3">
+          {children}
+        </main>
       </div>
 
       {/* Bottom Bar Mobile (< 1024px) */}
       <nav
         aria-label="Navegação mobile"
-        className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-6 border-t border-slate-800 bg-slate-900/95 backdrop-blur lg:hidden"
+        className={`fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-slate-800 bg-slate-900/95 backdrop-blur lg:hidden ${
+          isMatchLocked ? 'opacity-45' : 'opacity-100'
+        }`}
       >
         {FIXED_NAV_SCREENS.map((screen) => {
           const Icon = screen.icon;
@@ -243,14 +257,23 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button
               key={screen.id}
               type="button"
+              disabled={isMatchLocked}
+              aria-disabled={isMatchLocked ? 'true' : undefined}
               onClick={() => setActiveScreen(screen.id)}
               aria-current={active ? 'page' : undefined}
-              className={`flex min-h-[52px] flex-col items-center justify-center gap-0.5 px-1 py-1 text-[10px] font-medium ${
-                active ? 'text-emerald-400' : 'text-slate-400 hover:text-slate-200'
+              className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 px-0.5 py-1 text-[9px] font-medium ${
+                isMatchLocked
+                  ? 'cursor-not-allowed text-slate-600'
+                  : active
+                    ? 'text-emerald-400'
+                    : 'text-slate-400 hover:text-slate-200'
               }`}
             >
               <Icon className="h-4 w-4 shrink-0" />
               <span className="truncate max-w-full">{screen.shortLabel}</span>
+              {screen.id === 'messages' && unreadMessagesCount > 0 && (
+                <span className="absolute right-1.5 top-1 h-2 w-2 rounded-full bg-emerald-400" />
+              )}
             </button>
           );
         })}
