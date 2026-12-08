@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.0.0",
   "packId": "default_br",
-  "packName": "Brasil & America do Sul Completo",
+  "packName": "MisterFC Mundo (Europa & America do Sul)",
   "author": "MisterFC",
   "countries": [
     {
@@ -23,6 +23,12 @@
       "continent": "americaSul"
     },
     {
+      "id": "country_par",
+      "name": "Paraguai",
+      "code": "PAR",
+      "continent": "americaSul"
+    },
+    {
       "id": "country_col",
       "name": "Colombia",
       "code": "COL",
@@ -35,16 +41,40 @@
       "continent": "americaSul"
     },
     {
-      "id": "country_par",
-      "name": "Paraguai",
-      "code": "PAR",
-      "continent": "americaSul"
-    },
-    {
       "id": "country_ecu",
       "name": "Equador",
       "code": "ECU",
       "continent": "americaSul"
+    },
+    {
+      "id": "country_eng",
+      "name": "Inglaterra",
+      "code": "ENG",
+      "continent": "europa"
+    },
+    {
+      "id": "country_esp",
+      "name": "Espanha",
+      "code": "ESP",
+      "continent": "europa"
+    },
+    {
+      "id": "country_ita",
+      "name": "Italia",
+      "code": "ITA",
+      "continent": "europa"
+    },
+    {
+      "id": "country_ger",
+      "name": "Alemanha",
+      "code": "GER",
+      "continent": "europa"
+    },
+    {
+      "id": "country_fra",
+      "name": "Franca",
+      "code": "FRA",
+      "continent": "europa"
     }
   ]
 }

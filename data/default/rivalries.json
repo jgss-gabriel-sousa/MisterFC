@@ -169,5 +169,95 @@
     ],
     "level": "historica",
     "name": "Superclasico Chileno"
+  },
+  {
+    "id": "riv_bar_eme",
+    "clubIds": [
+      "club_barcelona_ecu",
+      "club_emelec"
+    ],
+    "level": "historica",
+    "name": "Clasico del Astillero"
+  },
+  {
+    "id": "riv_mil_sfe",
+    "clubIds": [
+      "club_millonarios",
+      "club_santa_fe"
+    ],
+    "level": "historica",
+    "name": "Clasico Bogotano"
+  },
+  {
+    "id": "riv_rma_bar",
+    "clubIds": [
+      "club_real_madrid",
+      "club_barcelona"
+    ],
+    "level": "historica",
+    "name": "El Clasico"
+  },
+  {
+    "id": "riv_rma_atm",
+    "clubIds": [
+      "club_real_madrid",
+      "club_atletico_madrid"
+    ],
+    "level": "historica",
+    "name": "Derbi Madrileno"
+  },
+  {
+    "id": "riv_mci_liv",
+    "clubIds": [
+      "club_manchester_city",
+      "club_liverpool"
+    ],
+    "level": "historica",
+    "name": "Classico da Premier League"
+  },
+  {
+    "id": "riv_ars_tot",
+    "clubIds": [
+      "club_arsenal",
+      "club_tottenham"
+    ],
+    "level": "historica",
+    "name": "North London Derby"
+  },
+  {
+    "id": "riv_int_mil",
+    "clubIds": [
+      "club_inter_milan",
+      "club_ac_milan"
+    ],
+    "level": "historica",
+    "name": "Derby della Madonnina"
+  },
+  {
+    "id": "riv_rom_laz",
+    "clubIds": [
+      "club_as_roma",
+      "club_lazio"
+    ],
+    "level": "historica",
+    "name": "Derby della Capitale"
+  },
+  {
+    "id": "riv_bay_bvb",
+    "clubIds": [
+      "club_bayern_munich",
+      "club_borussia_dortmund"
+    ],
+    "level": "historica",
+    "name": "Der Klassiker"
+  },
+  {
+    "id": "riv_psg_om",
+    "clubIds": [
+      "club_psg",
+      "club_marseille"
+    ],
+    "level": "historica",
+    "name": "Le Classique"
   }
 ]

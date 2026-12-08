@@ -228,7 +228,7 @@
     "countryId": "country_arg",
     "type": "league",
     "divisionLevel": 1,
-    "minClubsRequired": 6,
+    "minClubsRequired": 8,
     "roundRobinTurns": 2,
     "tiebreakers": [
       "points",
@@ -243,7 +243,9 @@
       "club_racing_arg",
       "club_independiente",
       "club_san_lorenzo",
-      "club_estudiantes"
+      "club_estudiantes",
+      "club_velez_sarsfield",
+      "club_talleres"
     ],
     "qualificationZones": [
       {
@@ -262,13 +264,818 @@
       },
       {
         "fromRank": 4,
-        "toRank": 6,
+        "toRank": 5,
         "targetCompetitionId": "comp_sul_americana",
         "stage": "group",
         "colorCode": "yellow"
       }
     ],
     "cupStages": []
+  },
+  {
+    "id": "comp_liga_uruguai",
+    "name": "Campeonato Uruguayo",
+    "shortName": "Liga URU",
+    "countryId": "country_uru",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_penarol",
+      "club_nacional_uru",
+      "club_defensor_sporting",
+      "club_danubio",
+      "club_liverpool_uru",
+      "club_montevideo_wanderers",
+      "club_boston_river",
+      "club_cerro_largo"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_liga_paraguai",
+    "name": "Primera Division Paraguaya",
+    "shortName": "Liga PAR",
+    "countryId": "country_par",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_olimpia",
+      "club_cerro_porteno",
+      "club_libertad",
+      "club_guarani_par",
+      "club_nacional_par",
+      "club_sportivo_luqueno",
+      "club_sol_de_america",
+      "club_sportivo_ameliano"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_liga_colombia",
+    "name": "Categoria Primera A",
+    "shortName": "Liga COL",
+    "countryId": "country_col",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_atletico_nacional",
+      "club_america_cali",
+      "club_millonarios",
+      "club_santa_fe",
+      "club_junior_barranquilla",
+      "club_indep_medellin",
+      "club_deportivo_cali",
+      "club_deportes_tolima"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_liga_chile",
+    "name": "Campeonato Chileno",
+    "shortName": "Liga CHI",
+    "countryId": "country_chi",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_colo_colo",
+      "club_u_chile",
+      "club_u_catolica_chi",
+      "club_union_espanola",
+      "club_huachipato",
+      "club_palestino",
+      "club_everton_chi",
+      "club_audax_italiano"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_liga_equador",
+    "name": "LigaPro Ecuador",
+    "shortName": "Liga ECU",
+    "countryId": "country_ecu",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_ldu_quito",
+      "club_ind_del_valle",
+      "club_barcelona_ecu",
+      "club_emelec",
+      "club_el_nacional_ecu",
+      "club_aucas",
+      "club_u_catolica_ecu",
+      "club_deportivo_cuenca"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_premier_league",
+    "name": "Premier League",
+    "shortName": "EPL",
+    "countryId": "country_eng",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.6,
+    "clubIds": [
+      "club_manchester_city",
+      "club_arsenal",
+      "club_liverpool",
+      "club_chelsea",
+      "club_tottenham",
+      "club_aston_villa",
+      "club_newcastle",
+      "club_brighton"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 3,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 4,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_la_liga",
+    "name": "La Liga",
+    "shortName": "LAL",
+    "countryId": "country_esp",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.6,
+    "clubIds": [
+      "club_real_madrid",
+      "club_barcelona",
+      "club_atletico_madrid",
+      "club_athletic_bilbao",
+      "club_real_sociedad",
+      "club_villarreal",
+      "club_real_betis",
+      "club_sevilla"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 3,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 4,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_serie_a_ita",
+    "name": "Serie A Italiana",
+    "shortName": "ITA",
+    "countryId": "country_ita",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.6,
+    "clubIds": [
+      "club_inter_milan",
+      "club_ac_milan",
+      "club_juventus",
+      "club_napoli",
+      "club_atalanta",
+      "club_as_roma",
+      "club_lazio",
+      "club_fiorentina"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 3,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 4,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_bundesliga",
+    "name": "Bundesliga",
+    "shortName": "BUN",
+    "countryId": "country_ger",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.6,
+    "clubIds": [
+      "club_bayern_munich",
+      "club_borussia_dortmund",
+      "club_bayer_leverkusen",
+      "club_rb_leipzig",
+      "club_monchengladbach",
+      "club_freiburg",
+      "club_wolfsburg",
+      "club_werder_bremen"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 3,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 4,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_ligue_1",
+    "name": "Ligue 1",
+    "shortName": "L1",
+    "countryId": "country_fra",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.6,
+    "clubIds": [
+      "club_psg",
+      "club_marseille",
+      "club_monaco",
+      "club_lyon",
+      "club_lille",
+      "club_nice",
+      "club_lens",
+      "club_rennes"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 3,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 4,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_fa_cup",
+    "name": "FA Cup",
+    "shortName": "FAC",
+    "countryId": "country_eng",
+    "type": "cup",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_manchester_city",
+      "club_arsenal",
+      "club_liverpool",
+      "club_chelsea",
+      "club_tottenham",
+      "club_aston_villa",
+      "club_newcastle",
+      "club_brighton"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Quartas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Semifinal",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ]
+  },
+  {
+    "id": "comp_copa_del_rey",
+    "name": "Copa del Rey",
+    "shortName": "CDR",
+    "countryId": "country_esp",
+    "type": "cup",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_real_madrid",
+      "club_barcelona",
+      "club_atletico_madrid",
+      "club_athletic_bilbao",
+      "club_real_sociedad",
+      "club_villarreal",
+      "club_real_betis",
+      "club_sevilla"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Quartas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Semifinal",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ]
+  },
+  {
+    "id": "comp_coppa_italia",
+    "name": "Coppa Italia",
+    "shortName": "COI",
+    "countryId": "country_ita",
+    "type": "cup",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_inter_milan",
+      "club_ac_milan",
+      "club_juventus",
+      "club_napoli",
+      "club_atalanta",
+      "club_as_roma",
+      "club_lazio",
+      "club_fiorentina"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Quartas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Semifinal",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ]
+  },
+  {
+    "id": "comp_dfb_pokal",
+    "name": "DFB-Pokal",
+    "shortName": "DFB",
+    "countryId": "country_ger",
+    "type": "cup",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_bayern_munich",
+      "club_borussia_dortmund",
+      "club_bayer_leverkusen",
+      "club_rb_leipzig",
+      "club_monchengladbach",
+      "club_freiburg",
+      "club_wolfsburg",
+      "club_werder_bremen"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Quartas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Semifinal",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ]
+  },
+  {
+    "id": "comp_coupe_de_france",
+    "name": "Coupe de France",
+    "shortName": "CDF",
+    "countryId": "country_fra",
+    "type": "cup",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_psg",
+      "club_marseille",
+      "club_monaco",
+      "club_lyon",
+      "club_lille",
+      "club_nice",
+      "club_lens",
+      "club_rennes"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Quartas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Semifinal",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ]
   },
   {
     "id": "comp_copa_brasil",
@@ -358,6 +1165,7 @@
     "name": "Copa Libertadores da America",
     "shortName": "Libertadores",
     "countryId": null,
+    "continent": "americaSul",
     "type": "continental",
     "minClubsRequired": 16,
     "tiebreakers": [
@@ -372,16 +1180,16 @@
       "club_palmeiras",
       "club_botafogo",
       "club_atletico_mg",
-      "club_sao_paulo",
-      "club_internacional",
       "club_river_plate",
       "club_boca_juniors",
       "club_racing_arg",
       "club_penarol",
       "club_nacional_uru",
-      "club_atletico_nacional",
-      "club_colo_colo",
       "club_olimpia",
+      "club_cerro_porteno",
+      "club_atletico_nacional",
+      "club_millonarios",
+      "club_colo_colo",
       "club_ldu_quito",
       "club_ind_del_valle"
     ],
@@ -427,6 +1235,7 @@
     "name": "Copa Sul-Americana",
     "shortName": "Sul-Americana",
     "countryId": null,
+    "continent": "americaSul",
     "type": "continental",
     "minClubsRequired": 16,
     "tiebreakers": [
@@ -437,22 +1246,161 @@
     ],
     "matchWeight": 1.8,
     "clubIds": [
+      "club_sao_paulo",
+      "club_internacional",
       "club_corinthians",
       "club_cruzeiro",
-      "club_bahia",
-      "club_fortaleza",
-      "club_gremio",
-      "club_fluminense",
-      "club_independiente",
-      "club_san_lorenzo",
+      "club_velez_sarsfield",
       "club_estudiantes",
+      "club_defensor_sporting",
+      "club_liverpool_uru",
+      "club_libertad",
+      "club_guarani_par",
+      "club_santa_fe",
       "club_america_cali",
       "club_u_chile",
-      "club_cerro_porteno",
-      "club_vasco",
-      "club_bragantino",
-      "club_athletico_pr",
-      "club_santos"
+      "club_u_catolica_chi",
+      "club_barcelona_ecu",
+      "club_emelec"
+    ],
+    "qualificationZones": [],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Oitavas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Quartas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Semifinal",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 4,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ]
+  },
+  {
+    "id": "comp_champions_league",
+    "name": "UEFA Champions League",
+    "shortName": "Champions",
+    "countryId": null,
+    "continent": "europa",
+    "type": "continental",
+    "minClubsRequired": 16,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 2.8,
+    "clubIds": [
+      "club_manchester_city",
+      "club_arsenal",
+      "club_liverpool",
+      "club_real_madrid",
+      "club_barcelona",
+      "club_atletico_madrid",
+      "club_inter_milan",
+      "club_ac_milan",
+      "club_juventus",
+      "club_bayern_munich",
+      "club_bayer_leverkusen",
+      "club_borussia_dortmund",
+      "club_psg",
+      "club_monaco",
+      "club_lille",
+      "club_atalanta"
+    ],
+    "qualificationZones": [],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Oitavas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false,
+        "dropDownToCompetitionId": "comp_europa_league"
+      },
+      {
+        "stageNumber": 2,
+        "name": "Quartas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Semifinal",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 4,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ]
+  },
+  {
+    "id": "comp_europa_league",
+    "name": "UEFA Europa League",
+    "shortName": "Europa Lge",
+    "countryId": null,
+    "continent": "europa",
+    "type": "continental",
+    "minClubsRequired": 16,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 2,
+    "clubIds": [
+      "club_chelsea",
+      "club_tottenham",
+      "club_aston_villa",
+      "club_newcastle",
+      "club_athletic_bilbao",
+      "club_real_sociedad",
+      "club_villarreal",
+      "club_napoli",
+      "club_as_roma",
+      "club_lazio",
+      "club_rb_leipzig",
+      "club_monchengladbach",
+      "club_freiburg",
+      "club_marseille",
+      "club_lyon",
+      "club_nice"
     ],
     "qualificationZones": [],
     "cupStages": [
