@@ -1,0 +1,101 @@
+[
+  {
+    "id": "riv_fla_flu",
+    "clubIds": [
+      "club_flamengo",
+      "club_fluminense"
+    ],
+    "level": "historica",
+    "name": "Fla-Flu"
+  },
+  {
+    "id": "riv_fla_vas",
+    "clubIds": [
+      "club_flamengo",
+      "club_vasco"
+    ],
+    "level": "historica",
+    "name": "Classico dos Milhoes"
+  },
+  {
+    "id": "riv_fla_bot",
+    "clubIds": [
+      "club_flamengo",
+      "club_botafogo"
+    ],
+    "level": "historica",
+    "name": "Classico da Rivalidade"
+  },
+  {
+    "id": "riv_pal_cor",
+    "clubIds": [
+      "club_palmeiras",
+      "club_corinthians"
+    ],
+    "level": "historica",
+    "name": "Derby Paulista"
+  },
+  {
+    "id": "riv_pal_sao",
+    "clubIds": [
+      "club_palmeiras",
+      "club_sao_paulo"
+    ],
+    "level": "historica",
+    "name": "Choque-Rei"
+  },
+  {
+    "id": "riv_cor_sao",
+    "clubIds": [
+      "club_corinthians",
+      "club_sao_paulo"
+    ],
+    "level": "historica",
+    "name": "Majestoso"
+  },
+  {
+    "id": "riv_san_pal",
+    "clubIds": [
+      "club_santos",
+      "club_palmeiras"
+    ],
+    "level": "historica",
+    "name": "Classico da Saudade"
+  },
+  {
+    "id": "riv_gre_int",
+    "clubIds": [
+      "club_gremio",
+      "club_internacional"
+    ],
+    "level": "historica",
+    "name": "Gre-Nal"
+  },
+  {
+    "id": "riv_cam_cru",
+    "clubIds": [
+      "club_atletico_mg",
+      "club_cruzeiro"
+    ],
+    "level": "historica",
+    "name": "Classico Mineiro"
+  },
+  {
+    "id": "riv_bah_vit",
+    "clubIds": [
+      "club_bahia",
+      "club_vitoria"
+    ],
+    "level": "historica",
+    "name": "Ba-Vi"
+  },
+  {
+    "id": "riv_for_cea",
+    "clubIds": [
+      "club_fortaleza",
+      "club_ceara"
+    ],
+    "level": "historica",
+    "name": "Clássico-Rei"
+  }
+]

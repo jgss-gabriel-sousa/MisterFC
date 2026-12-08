@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "default_br",
+  "packName": "Brasil Serie A Basico",
+  "author": "MisterFC",
+  "countries": [
+    {
+      "id": "country_bra",
+      "name": "Brasil",
+      "code": "BRA",
+      "continent": "americaSul"
+    }
+  ]
+}

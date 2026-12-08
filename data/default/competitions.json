@@ -1,0 +1,236 @@
+[
+  {
+    "id": "comp_brasileirao_a",
+    "name": "Campeonato Brasileiro Serie A",
+    "shortName": "Serie A",
+    "countryId": "country_bra",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 20,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_flamengo",
+      "club_palmeiras",
+      "club_botafogo",
+      "club_atletico_mg",
+      "club_sao_paulo",
+      "club_internacional",
+      "club_corinthians",
+      "club_cruzeiro",
+      "club_bahia",
+      "club_fortaleza",
+      "club_gremio",
+      "club_fluminense",
+      "club_vasco",
+      "club_bragantino",
+      "club_athletico_pr",
+      "club_vitoria",
+      "club_juventude",
+      "club_ceara",
+      "club_sport",
+      "club_santos"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 4,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 7,
+        "toRank": 12,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "relegation": {
+      "directRelegationSlots": 4,
+      "playoffRelegationSlots": 0,
+      "playoffLegs": 2,
+      "promotionPlayoffTeams": 0,
+      "promotionPlayoffSpots": 0
+    },
+    "cupStages": []
+  },
+  {
+    "id": "comp_copa_brasil",
+    "name": "Copa do Brasil",
+    "shortName": "Copa BR",
+    "countryId": "country_bra",
+    "type": "cup",
+    "minClubsRequired": 16,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 2,
+    "clubIds": [
+      "club_flamengo",
+      "club_palmeiras",
+      "club_botafogo",
+      "club_atletico_mg",
+      "club_sao_paulo",
+      "club_internacional",
+      "club_corinthians",
+      "club_cruzeiro",
+      "club_bahia",
+      "club_fortaleza",
+      "club_gremio",
+      "club_fluminense",
+      "club_vasco",
+      "club_bragantino",
+      "club_athletico_pr",
+      "club_vitoria"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Primeira Fase",
+        "legs": 1,
+        "tieResolution": "awayAdvances",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Oitavas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Quartas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 4,
+        "name": "Semifinal",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 5,
+        "name": "Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      }
+    ]
+  },
+  {
+    "id": "comp_libertadores",
+    "name": "Copa Libertadores da America",
+    "shortName": "Libertadores",
+    "countryId": null,
+    "type": "continental",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 2.5,
+    "clubIds": [
+      "club_flamengo",
+      "club_palmeiras",
+      "club_botafogo",
+      "club_atletico_mg",
+      "club_sao_paulo",
+      "club_internacional",
+      "club_corinthians",
+      "club_cruzeiro"
+    ],
+    "qualificationZones": [],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Preliminar",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false,
+        "dropDownToCompetitionId": "comp_sul_americana"
+      },
+      {
+        "stageNumber": 2,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ]
+  },
+  {
+    "id": "comp_sul_americana",
+    "name": "Copa Sul-Americana",
+    "shortName": "Sul-Americana",
+    "countryId": null,
+    "type": "continental",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_corinthians",
+      "club_cruzeiro",
+      "club_bahia",
+      "club_fortaleza",
+      "club_gremio",
+      "club_fluminense",
+      "club_vasco",
+      "club_bragantino"
+    ],
+    "qualificationZones": [],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ]
+  }
+]
