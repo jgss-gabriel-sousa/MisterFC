@@ -123,9 +123,20 @@ describe('MatchSession interativa', () => {
     const direct = simulateMatch(input);
 
     const session = createMatchSession(input);
+    const initial = session.getState();
+    expect(initial.liveStats.homePossessionPct).toBe(50);
+    expect(initial.events).toHaveLength(1);
+    expect(initial.events[0]?.type).toBe('inicioPartida');
+
     while (!session.getState().isFinished) {
       session.stepMinute();
     }
+    const midOrEndState = session.getState();
+    expect(midOrEndState.events.length).toBeGreaterThanOrEqual(1);
+    expect(
+      midOrEndState.liveStats.homePossessionPct + midOrEndState.liveStats.awayPossessionPct,
+    ).toBeCloseTo(100, 1);
+
     const stepped = session.finish();
 
     expect(stepped).toEqual(direct);

@@ -50,6 +50,17 @@ interface PlayerCounters {
   xg: number;
 }
 
+export interface MatchSessionLiveStats {
+  homePossessionPct: number;
+  awayPossessionPct: number;
+  homeShots: number;
+  awayShots: number;
+  homeShotsOnTarget: number;
+  awayShotsOnTarget: number;
+  homeXg: number;
+  awayXg: number;
+}
+
 export interface MatchSessionState {
   currentMinute: number;
   durationMinutes: number;
@@ -64,6 +75,8 @@ export interface MatchSessionState {
   awayBench: ReadonlyArray<PlayerMatchState>;
   homeTactics: TacticalSetup;
   awayTactics: TacticalSetup;
+  liveStats: MatchSessionLiveStats;
+  events: ReadonlyArray<MatchEvent>;
 }
 
 export interface MatchSession {
@@ -678,7 +691,6 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
           if (foulMaker.yellowCards >= 2) {
             foulMaker.redCard = true;
             ratingsDirty = true;
-    tacticsDirty = true;
             tacticsDirty = true;
             if (isFullMode) {
               events.push({
@@ -726,21 +738,39 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
     }
   };
 
-  const getState = (): MatchSessionState => ({
-    currentMinute,
-    durationMinutes,
-    isFinished: currentMinute >= durationMinutes,
-    homeGoals,
-    awayGoals,
-    homeSubsUsed,
-    awaySubsUsed,
-    homeStarters: homeStarters.map(clonePlayer),
-    awayStarters: awayStarters.map(clonePlayer),
-    homeBench: homeBench.map(clonePlayer),
-    awayBench: awayBench.map(clonePlayer),
-    homeTactics: cloneTactics(homeTactics),
-    awayTactics: cloneTactics(awayTactics),
-  });
+  const getState = (): MatchSessionState => {
+    const totalPoss = homePossessionMinutes + awayPossessionMinutes;
+    const homePossPct =
+      totalPoss > 0 ? roundTo((homePossessionMinutes / totalPoss) * 100, 1) : 50;
+    const awayPossPct = totalPoss > 0 ? roundTo(100 - homePossPct, 1) : 50;
+
+    return {
+      currentMinute,
+      durationMinutes,
+      isFinished: currentMinute >= durationMinutes,
+      homeGoals,
+      awayGoals,
+      homeSubsUsed,
+      awaySubsUsed,
+      homeStarters: homeStarters.map(clonePlayer),
+      awayStarters: awayStarters.map(clonePlayer),
+      homeBench: homeBench.map(clonePlayer),
+      awayBench: awayBench.map(clonePlayer),
+      homeTactics: cloneTactics(homeTactics),
+      awayTactics: cloneTactics(awayTactics),
+      liveStats: {
+        homePossessionPct: homePossPct,
+        awayPossessionPct: awayPossPct,
+        homeShots,
+        awayShots,
+        homeShotsOnTarget,
+        awayShotsOnTarget,
+        homeXg: roundTo(homeXg, 3),
+        awayXg: roundTo(awayXg, 3),
+      },
+      events: [...events],
+    };
+  };
 
   const advanceOneMinute = (): void => {
     if (currentMinute >= durationMinutes) {
