@@ -39,12 +39,21 @@ export function StandingsScreen() {
     [save.database.players],
   );
 
+  const selectedCountry = useMemo(
+    () => save.database.manifest.countries.find((c) => c.id === selectedCountryId),
+    [save.database.manifest.countries, selectedCountryId],
+  );
+
   const competitionsInCountry = useMemo(
     () =>
-      save.database.competitions.filter(
-        (c) => c.countryId === selectedCountryId || c.type === 'continental' || c.type === 'clubWorldCup',
-      ),
-    [save.database.competitions, selectedCountryId],
+      save.database.competitions.filter((c) => {
+        if (c.countryId === selectedCountryId) return true;
+        if (c.type === 'continental') {
+          return !c.continent || !selectedCountry || c.continent === selectedCountry.continent;
+        }
+        return c.type === 'clubWorldCup';
+      }),
+    [save.database.competitions, selectedCountry, selectedCountryId],
   );
 
   const activeComp =

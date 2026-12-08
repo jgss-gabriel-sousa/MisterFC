@@ -53,9 +53,16 @@ export function SeasonSummaryModal({ summary }: { summary: SeasonSummaryData | n
       comp.type === 'recopa' ||
       comp.type === 'clubWorldCup';
     if (!isIntl) return false;
+    if (comp.type === 'clubWorldCup') return true;
+    if (comp.continent && selectedCountry) {
+      return comp.continent === selectedCountry.continent;
+    }
     const championClub = clubsById.get(t.clubId);
-    const countryMatch = comp.countryId === selectedCountryId || championClub?.countryId === selectedCountryId;
-    return countryMatch || comp.type === 'continental' || comp.type === 'clubWorldCup' || comp.type === 'recopa';
+    return (
+      comp.countryId === selectedCountryId ||
+      championClub?.countryId === selectedCountryId ||
+      !comp.continent
+    );
   });
 
   return (
