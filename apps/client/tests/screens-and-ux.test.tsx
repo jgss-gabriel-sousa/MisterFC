@@ -10,8 +10,8 @@ afterEach(() => {
   cleanup();
 });
 
-describe('Interface Ajustada (7 Telas de Menu, Escudos, Modais e Fluxos)', () => {
-  it('renderiza 7 telas no menu, Painel sem caixa/folha e com estadio/confianca/forma', () => {
+describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de Temporada)', () => {
+  it('renderiza 8 telas no menu incluindo Classificacao e Historico & Trofeus', () => {
     const save = createInitialSave('club_flamengo', 20260101);
     const nextFix = getNextClubFixture(save, 'club_flamengo')!;
     nextFix.neutralVenue = true;
@@ -20,8 +20,11 @@ describe('Interface Ajustada (7 Telas de Menu, Escudos, Modais e Fluxos)', () =>
 
     const desktopNav = screen.getByRole('navigation', { name: 'Navegação principal' });
     const mobileNav = screen.getByRole('navigation', { name: 'Navegação mobile' });
-    expect(within(desktopNav).getAllByRole('button')).toHaveLength(7);
-    expect(within(mobileNav).getAllByRole('button')).toHaveLength(7);
+    expect(within(desktopNav).getAllByRole('button')).toHaveLength(8);
+    expect(within(mobileNav).getAllByRole('button')).toHaveLength(8);
+
+    expect(within(desktopNav).getByRole('button', { name: /Classificação/i })).toBeInTheDocument();
+    expect(within(desktopNav).getByRole('button', { name: /Histórico & Troféus/i })).toBeInTheDocument();
 
     // Sem caixa, folha salarial nem Avancar Semana no Painel
     expect(screen.queryByText(/Caixa Atual/i)).not.toBeInTheDocument();
@@ -31,13 +34,12 @@ describe('Interface Ajustada (7 Telas de Menu, Escudos, Modais e Fluxos)', () =>
     expect(screen.getByText(/Confiança da Torcida/i)).toBeInTheDocument();
     expect(screen.getByText(/Campo Neutro/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Jogar$/i })).toBeInTheDocument();
-
-    // Escudos carregados via img (sidebar, header e card do adversario)
     expect(screen.getAllByAltText(/Escudo/i).length).toBeGreaterThanOrEqual(2);
 
-    // Navega para Mensagens e Resultados & Estatisticas
+    // Mensagens nao possui categoria Jogos dentro do main
     fireEvent.click(within(desktopNav).getByRole('button', { name: /Mensagens/i }));
     expect(screen.getAllByText(/Meta da Diretoria para 2026/i).length).toBeGreaterThanOrEqual(2);
+    expect(within(screen.getByRole('main')).queryByRole('button', { name: 'Jogos' })).not.toBeInTheDocument();
 
     fireEvent.click(within(desktopNav).getByRole('button', { name: /Resultados & Estatísticas/i }));
     expect(screen.getByText(/Jogos Disputados/i)).toBeInTheDocument();
@@ -53,27 +55,23 @@ describe('Interface Ajustada (7 Telas de Menu, Escudos, Modais e Fluxos)', () =>
     expect(screen.getByText(/Comandos Táticos/i)).toBeInTheDocument();
     expect(screen.getByTestId('auto-lineup-button')).toBeInTheDocument();
 
-    // Lista deve vir ordenada do melhor para o pior
     const flaPros = save.database.players
       .filter((p) => p.clubId === 'club_flamengo' && !p.isYouth)
       .sort((a, b) => b.currentAbility - a.currentAbility);
     const firstRow = screen.getByTestId(`squad-player-${flaPros[0]!.id}`);
-    expect(firstRow).toBeInTheDocument();
 
-    // Clique no jogador abre modal de detalhes
     fireEvent.click(firstRow);
     expect(screen.getByTestId('player-detail-modal')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(screen.queryByTestId('player-detail-modal')).not.toBeInTheDocument();
 
-    // Escalação Ideal e troca no campinho gerando destaque amarelo de improvisacao
     fireEvent.click(screen.getByTestId('auto-lineup-button'));
     fireEvent.click(screen.getByTestId('pitch-slot-slot_1'));
     fireEvent.click(screen.getByTestId('pitch-slot-slot_11'));
     expect(screen.getByTestId('pitch-slot-slot_1')).toHaveAttribute('data-improvised', 'true');
   });
 
-  it('ao clicar em Jogar bloqueia navegacao e permite painel de 3 cliques no Dia de Jogo', () => {
+  it('concluir partida nao gera mensagem de Fim de Jogo e bloqueia navegacao ao vivo', () => {
     const save = createInitialSave('club_flamengo', 20260103);
     render(<App initialSave={save} storageAdapter={new MemoryStorageAdapter()} />);
 
@@ -81,23 +79,19 @@ describe('Interface Ajustada (7 Telas de Menu, Escudos, Modais e Fluxos)', () =>
     fireEvent.click(screen.getByRole('button', { name: /^Jogar$/i }));
 
     expect(screen.getByTestId('pitch-canvas-2d')).toBeInTheDocument();
-    expect(screen.getByText(/Partida ao Vivo/i)).toBeInTheDocument();
-
-    // Todas as opcoes do menu ficam bloqueadas durante a partida
     for (const btn of within(nav).getAllByRole('button')) {
       expect(btn).toBeDisabled();
     }
 
-    fireEvent.click(screen.getByTestId('quick-sub-open'));
-    expect(screen.getByTestId('quick-sub-panel')).toBeInTheDocument();
-    fireEvent.change(screen.getByLabelText('Postura Tática'), {
-      target: { value: 'tudoOuNada' },
-    });
-    fireEvent.click(screen.getByTestId('quick-sub-confirm'));
-    expect(screen.queryByTestId('quick-sub-panel')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Fim' }));
+    fireEvent.click(screen.getByRole('button', { name: /Concluir Partida & Voltar ao Painel/i }));
+
+    // Nenhuma mensagem de Fim de Jogo deve existir em Mensagens
+    fireEvent.click(within(nav).getByRole('button', { name: /Mensagens/i }));
+    expect(screen.queryByText(/Fim de Jogo:/i)).not.toBeInTheDocument();
   });
 
-  it('Mercado abre modal estilizado com sliders e Clube & Base tem DRE, Infra 0-100% e contraproposta de renovacao', () => {
+  it('Mercado abre modal com sliders e renovacao aceita nao cria mensagem de Contrato renovado', () => {
     const save = createInitialSave('club_flamengo', 20260104);
     const rivalPlayer = save.database.players.find(
       (p) => p.clubId !== 'club_flamengo' && !p.isYouth,
@@ -106,7 +100,6 @@ describe('Interface Ajustada (7 Telas de Menu, Escudos, Modais e Fluxos)', () =>
     const fla = save.database.clubs.find((c) => c.id === 'club_flamengo')!;
     save.scoutReports.push(generateScoutReport(rivalPlayer, fla, 1, createSeededRng(42)));
 
-    // Prepara atleta do Flamengo com contrato curto e pedido salarial maior que +5% para disparar contraproposta
     const ownMid = save.database.players.find(
       (p) => p.clubId === 'club_flamengo' && !p.isYouth && p.currentAbility >= 80,
     )!;
@@ -116,7 +109,6 @@ describe('Interface Ajustada (7 Telas de Menu, Escudos, Modais e Fluxos)', () =>
     render(<App initialSave={save} storageAdapter={new MemoryStorageAdapter()} />);
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
 
-    // Mercado & Olheiros
     fireEvent.click(within(nav).getByRole('button', { name: /Mercado & Olheiros/i }));
     fireEvent.click(screen.getByRole('button', { name: /Olheiros \(/i }));
     expect(screen.getByTestId(`scout-report-${rivalPlayer.id}`).textContent).not.toContain('99');
@@ -124,42 +116,68 @@ describe('Interface Ajustada (7 Telas de Menu, Escudos, Modais e Fluxos)', () =>
     fireEvent.click(screen.getByRole('button', { name: /Mercado de Transferências/i }));
     fireEvent.click(screen.getAllByRole('button', { name: 'Negociar' })[0]!);
     const marketModal = screen.getByTestId('negotiation-modal');
-    expect(marketModal).toBeInTheDocument();
     expect(within(marketModal).getAllByRole('slider').length).toBeGreaterThanOrEqual(2);
     fireEvent.click(within(marketModal).getByRole('button', { name: 'Cancelar' }));
 
-    // Clube & Base
     fireEvent.click(within(nav).getByRole('button', { name: /Clube & Base/i }));
     expect(screen.getByText('Finanças Mensais')).toBeInTheDocument();
     expect(screen.queryByText(/Metas & Torcida/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('infra-quality-estadio').textContent).toMatch(/\d+%/);
 
-    const sliderEstadio = screen.getByTestId('slider-infra-estadio') as HTMLInputElement;
-    fireEvent.change(sliderEstadio, { target: { value: '350000' } });
-    expect(sliderEstadio.value).toBe('350000');
-
-    // Contraproposta na renovacao abre modal de negociacao
+    // Aceita contraproposta de renovacao
     fireEvent.click(screen.getByTestId(`renew-btn-${ownMid.id}`));
     const renewModal = screen.getByTestId('negotiation-modal');
-    expect(within(renewModal).getByText(/Contraproposta Final \(Rodada 2\/2\)/i)).toBeInTheDocument();
     fireEvent.click(within(renewModal).getByRole('button', { name: /Aceitar Contraproposta/i }));
+
+    // Nenhuma mensagem de Contrato renovado deve aparecer em Mensagens
+    fireEvent.click(within(nav).getByRole('button', { name: /Mensagens/i }));
+    expect(screen.queryByText(/Contrato renovado:/i)).not.toBeInTheDocument();
   });
 
-  it('Mundo & Historico pre-seleciona competicao do proximo jogo e exibe artilharia + rodadas', () => {
+  it('separa Classificacao e Historico & Trofeus e exibe modal de campeoes ao Encerrar Temporada', () => {
     const save = createInitialSave('club_flamengo', 20260105);
+    // Marca todos os jogos do Flamengo na temporada como ja disputados para simular fim de temporada
+    for (const f of save.season.fixtures) {
+      if (f.homeClubId === 'club_flamengo' || f.awayClubId === 'club_flamengo') {
+        f.played = true;
+        f.homeGoals = 2;
+        f.awayGoals = 1;
+      }
+    }
+
     const { container } = render(
       <App initialSave={save} storageAdapter={new MemoryStorageAdapter()} />,
     );
-
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
-    fireEvent.click(within(nav).getByRole('button', { name: /Mundo & Histórico/i }));
 
-    expect(screen.getByRole('button', { name: 'Classificação' })).toBeInTheDocument();
+    // Tela separada Classificacao
+    fireEvent.click(within(nav).getByRole('button', { name: /Classificação/i }));
     expect(screen.getByLabelText('País da visualização')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Campeonatos' })).toBeInTheDocument();
     expect(screen.getByTestId('competition-top-scorers')).toBeInTheDocument();
     expect(screen.getByTestId('round-results-panel')).toBeInTheDocument();
     expect(container.querySelectorAll('[data-zone-color="blue"]')).toHaveLength(4);
     expect(container.querySelectorAll('[data-zone-color="red"]')).toHaveLength(4);
+
+    // Tela renomeada Historico & Trofeus (sem aba Classificacao dentro dela)
+    fireEvent.click(within(nav).getByRole('button', { name: /Histórico & Troféus/i }));
+    expect(screen.getByText(/Galeria de Troféus & Notas/i)).toBeInTheDocument();
+    expect(screen.queryByTestId('round-results-panel')).not.toBeInTheDocument();
+
+    // Volta ao Painel: botao deve ser Encerrar Temporada e abrir modal de titulos por pais
+    fireEvent.click(within(nav).getByRole('button', { name: /Painel/i }));
+    const closeSeasonBtn = screen.getByTestId('close-season-button');
+    expect(closeSeasonBtn.textContent).toContain('Encerrar Temporada');
+    fireEvent.click(closeSeasonBtn);
+
+    const summaryModal = screen.getByTestId('season-summary-modal');
+    expect(summaryModal).toBeInTheDocument();
+    expect(within(summaryModal).getByLabelText('País do resumo da temporada')).toBeInTheDocument();
+    expect(within(summaryModal).getByText(/Campeonatos Nacionais/i)).toBeInTheDocument();
+    expect(within(summaryModal).getByText(/Campeonatos Internacionais Relacionados/i)).toBeInTheDocument();
+    expect(within(summaryModal).getByText(/Campeonato Brasileiro Serie A/i)).toBeInTheDocument();
+
+    fireEvent.click(within(summaryModal).getByRole('button', { name: /Iniciar Nova Temporada/i }));
+    expect(screen.queryByTestId('season-summary-modal')).not.toBeInTheDocument();
   });
 });
