@@ -8,7 +8,14 @@ import {
   CompetitionRuleSchema,
 } from './competition.js';
 import { ManagerSchema } from './manager.js';
-import { ScoutAssignmentSchema, ScoutReportSchema, TransferOfferSchema } from './management.js';
+import {
+  BoardGoalSchema,
+  JobOfferSchema,
+  MonthlyFinanceSummarySchema,
+  ScoutAssignmentSchema,
+  ScoutReportSchema,
+  TransferOfferSchema,
+} from './management.js';
 import { PlayerSchema } from './player.js';
 
 export const CountrySchema = z
@@ -156,6 +163,10 @@ export const SaveGameSchema = z
     trophyRoom: z.array(TrophyEntrySchema).default([]),
     playerSeasonStats: z.record(z.string(), PlayerSeasonTrackerSchema).default({}),
     defendingChampions: z.record(z.string(), IdSchema).default({}),
+    boardGoals: z.array(BoardGoalSchema).default([]),
+    monthlyFinances: z.array(MonthlyFinanceSummarySchema).default([]),
+    jobOffers: z.array(JobOfferSchema).default([]),
+    retiredPlayerIds: z.array(IdSchema).default([]),
   })
   .strict();
 

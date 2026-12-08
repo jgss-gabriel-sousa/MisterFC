@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { IdSchema, PrimaryPositionSchema } from '@misterfc/engine';
+import { IdSchema, PercentageValueSchema, PrimaryPositionSchema } from '@misterfc/engine';
 
 export const TransferModalitySchema = z.enum([
   'direct',
@@ -71,9 +71,59 @@ export const ScoutReportSchema = z
     { message: 'Estrelas mínimas não podem exceder estrelas máximas.' },
   );
 
+export const BoardGoalSchema = z
+  .object({
+    clubId: IdSchema,
+    seasonYear: z.number().int().min(1900),
+    targetMaxPosition: z.number().int().min(1),
+    achieved: z.boolean().optional(),
+  })
+  .strict();
+
+export const MonthlyFinanceSummarySchema = z
+  .object({
+    year: z.number().int().min(1900),
+    month: z.number().int().min(1).max(13),
+    clubId: IdSchema,
+    gateRevenue: z.number().min(0),
+    transferRevenue: z.number(),
+    sponsorAndPrizeRevenue: z.number().min(0),
+    payrollExpense: z.number().min(0),
+    maintenanceExpense: z.number().min(0),
+    netBalance: z.number(),
+  })
+  .strict();
+
+export const JobOfferSchema = z
+  .object({
+    id: IdSchema,
+    clubId: IdSchema,
+    managerId: IdSchema,
+    offeredClubReputation: PercentageValueSchema,
+  })
+  .strict();
+
+export type ContractAlertLevel = 'ok' | 'sixMonths' | 'threeWeeks' | 'expired';
+
+export function getContractAlertLevel(monthsRemaining: number): ContractAlertLevel {
+  if (monthsRemaining <= 0) {
+    return 'expired';
+  }
+  if (monthsRemaining <= 1) {
+    return 'threeWeeks';
+  }
+  if (monthsRemaining <= 6) {
+    return 'sixMonths';
+  }
+  return 'ok';
+}
+
 export type TransferModality = z.infer<typeof TransferModalitySchema>;
 export type TransferOfferStatus = z.infer<typeof TransferOfferStatusSchema>;
 export type TransferOffer = z.infer<typeof TransferOfferSchema>;
 export type ScoutRegion = z.infer<typeof ScoutRegionSchema>;
 export type ScoutAssignment = z.infer<typeof ScoutAssignmentSchema>;
 export type ScoutReport = z.infer<typeof ScoutReportSchema>;
+export type BoardGoal = z.infer<typeof BoardGoalSchema>;
+export type MonthlyFinanceSummary = z.infer<typeof MonthlyFinanceSummarySchema>;
+export type JobOffer = z.infer<typeof JobOfferSchema>;
