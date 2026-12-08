@@ -62,7 +62,10 @@ export function StandingsScreen() {
 
   const standings = useMemo(
     () =>
-      activeComp && activeComp.type === 'league'
+      activeComp &&
+      (activeComp.type === 'league' ||
+        activeComp.type === 'state' ||
+        activeComp.type === 'regional')
         ? computeLeagueStandings(activeComp, save.season.fixtures)
         : [],
     [activeComp, save.season.fixtures],
@@ -166,7 +169,9 @@ export function StandingsScreen() {
             </span>
           </div>
 
-          {activeComp.type === 'league' ? (
+          {activeComp.type === 'league' ||
+          activeComp.type === 'state' ||
+          activeComp.type === 'regional' ? (
             <>
               <div className="min-h-0 flex-1 overflow-auto">
                 <table className="w-full text-left text-xs">
@@ -242,15 +247,43 @@ export function StandingsScreen() {
               </div>
             </>
           ) : (
-            <div className="flex flex-1 flex-col justify-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-xs">
-              <p className="font-semibold text-emerald-400">
-                Torneio Mata-Mata / Fase de Grupos ({activeComp.type})
-              </p>
-              <p className="text-slate-300">
-                Os confrontos eliminatórios e títulos de {activeComp.name} são disputados e exibidos no encerramento da temporada.
-              </p>
+            <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-xs">
+              <div>
+                <p className="font-semibold text-emerald-400">
+                  Torneio Mata-Mata ({activeComp.type === 'continental' ? 'Continental Multinacional' : 'Copa Nacional'})
+                </p>
+                <p className="mt-0.5 text-slate-400">
+                  As fases eliminatórias e o campeão de {activeComp.name} são definidos ao longo do encerramento da temporada.
+                </p>
+              </div>
+
+              <div>
+                <div className="mb-2 font-bold text-slate-200">
+                  Clubes Participantes ({activeComp.clubIds.length})
+                </div>
+                <div className="grid gap-1.5 sm:grid-cols-2">
+                  {activeComp.clubIds.map((cid) => {
+                    const c = clubsById.get(cid);
+                    return (
+                      <div
+                        key={cid}
+                        className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-900/80 px-2.5 py-1.5"
+                      >
+                        <span className="flex items-center gap-2 font-medium text-slate-100">
+                          <ClubBadge club={c} size="xs" />
+                          <span>{c?.name ?? cid}</span>
+                        </span>
+                        <span className="text-[10px] uppercase text-slate-400">
+                          {c?.countryId.replace('country_', '') ?? ''}
+                        </span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
               {save.trophyRoom.filter((t) => t.competitionId === activeComp.id).length > 0 && (
-                <div className="mt-2 space-y-1">
+                <div className="space-y-1 border-t border-slate-800 pt-2">
                   <div className="font-bold text-amber-400">Últimos Campeões:</div>
                   {save.trophyRoom
                     .filter((t) => t.competitionId === activeComp.id)
