@@ -1,4 +1,5 @@
-import type { PlayerMatchState, TeamSheet } from './schemas.js';
+import { computePlayerEffectiveness } from './player-effectiveness.js';
+import type { MatchConfig, PlayerMatchState, TeamSheet } from './schemas.js';
 
 export interface TeamRatings {
   attack: number;
@@ -8,6 +9,18 @@ export interface TeamRatings {
   penaltyShooting: number;
   penaltySaving: number;
 }
+
+const DEFAULT_RATING_CONFIG: MatchConfig = {
+  seed: 1,
+  neutralVenue: true,
+  isFinal: false,
+  isKnockout: false,
+  allowPenalties: false,
+  matchWeight: 1,
+  stadiumCapacity: 0,
+  pitchCondition: 'muitoBom',
+  mode: 'fast',
+};
 
 function clampRating(value: number): number {
   if (!Number.isFinite(value)) {
@@ -27,95 +40,141 @@ function average(values: ReadonlyArray<number>, fallback = 50): number {
   return sum / values.length;
 }
 
-function computeOutfieldOverall(player: Extract<PlayerMatchState, { isGoalkeeper: false }>): number {
-  const a = player.attributes;
-  return (a.finalizacao + a.passe + a.drible + a.defesa + a.velocidade + a.fisico + a.visaoJogo) / 7;
-}
-
 /**
- * Deriva forcas setoriais e de cobranca/defesa de penaltis a partir dos 11 titulares.
+ * Calcula rapidamente forcas setoriais em passagem unica (sem alocacoes de Map/arrays por minuto).
  */
-export function computeTeamRatings(team: TeamSheet): TeamRatings {
-  const activeStarters = team.starters.filter((p) => !p.redCard && !p.injured);
-  const outfield = activeStarters.filter(
-    (p): p is Extract<PlayerMatchState, { isGoalkeeper: false }> => !p.isGoalkeeper,
-  );
-  const goalkeepers = activeStarters.filter(
-    (p): p is Extract<PlayerMatchState, { isGoalkeeper: true }> => p.isGoalkeeper,
-  );
+export function computeEffectiveTeamRatings(
+  players: ReadonlyArray<PlayerMatchState>,
+  config: MatchConfig,
+  inconsistentModifiers?: ReadonlyMap<string, number>,
+  includePenalties = false,
+): TeamRatings {
+  let teamHasLeader = false;
+  let activeCount = 0;
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i]!;
+    if (p.redCard || p.injured) {
+      continue;
+    }
+    activeCount++;
+    if (!teamHasLeader && p.traits.includes('lider')) {
+      teamHasLeader = true;
+    }
+  }
 
-  const attackers = outfield.filter((p) => p.position === 'ATA');
-  const midfielders = outfield.filter((p) => p.position === 'MEI');
-  const defenders = outfield.filter((p) => p.position === 'ZAG' || p.position === 'LAT');
+  let atkSum = 0;
+  let atkCount = 0;
+  let midSum = 0;
+  let midCount = 0;
+  let defSum = 0;
+  let defCount = 0;
 
-  const attackPool = attackers.length > 0 ? attackers : outfield;
-  const midfieldPool = midfielders.length > 0 ? midfielders : outfield;
-  const defensePool = defenders.length > 0 ? defenders : outfield;
+  let allOutfieldAtkSum = 0;
+  let allOutfieldMidSum = 0;
+  let allOutfieldDefSum = 0;
+  let allOutfieldOverallSum = 0;
+  let outfieldCount = 0;
 
-  const attack = average(
-    attackPool.map(
-      (p) =>
-        p.attributes.finalizacao * 0.45 +
-        p.attributes.velocidade * 0.2 +
-        p.attributes.drible * 0.2 +
-        p.attributes.visaoJogo * 0.15,
-    ),
-  );
+  let maxGk = -1;
+  let maxPenaltyGk = -1;
 
-  const midfield = average(
-    midfieldPool.map(
-      (p) =>
-        p.attributes.passe * 0.3 +
-        p.attributes.visaoJogo * 0.3 +
-        p.attributes.fisico * 0.2 +
-        p.attributes.drible * 0.1 +
-        p.attributes.defesa * 0.1,
-    ),
-  );
+  for (let i = 0; i < players.length; i++) {
+    const p = players[i]!;
+    if (p.redCard || p.injured) {
+      continue;
+    }
 
-  const defense = average(
-    defensePool.map(
-      (p) =>
-        p.attributes.defesa * 0.5 +
-        p.attributes.fisico * 0.25 +
-        p.attributes.velocidade * 0.15 +
-        p.attributes.passe * 0.1,
-    ),
-  );
+    const inc = inconsistentModifiers ? (inconsistentModifiers.get(p.id) ?? 1) : 1;
+    const eff = computePlayerEffectiveness(p, config, teamHasLeader, inc);
 
-  const gkRatings = goalkeepers.map(
-    (gk) =>
-      gk.attributes.reflexos * 0.3 +
-      gk.attributes.posicionamento * 0.3 +
-      gk.attributes.jogoAereo * 0.2 +
-      gk.attributes.agilidade * 0.2,
-  );
+    if (p.isGoalkeeper) {
+      const a = p.attributes;
+      const gkRating =
+        (a.reflexos * 0.3 + a.posicionamento * 0.3 + a.jogoAereo * 0.2 + a.agilidade * 0.2) * eff;
+      if (gkRating > maxGk) {
+        maxGk = gkRating;
+      }
+      if (includePenalties) {
+        const penGk = a.defesaPenaltis * 0.7 + a.reflexos * 0.3;
+        if (penGk > maxPenaltyGk) {
+          maxPenaltyGk = penGk;
+        }
+      }
+      continue;
+    }
 
-  const fallbackGkFromOutfield = average(outfield.map(computeOutfieldOverall)) * 0.55;
-  const goalkeeping = gkRatings.length > 0 ? Math.max(...gkRatings) : fallbackGkFromOutfield;
+    const a = p.attributes;
+    const atkScore =
+      (a.finalizacao * 0.45 + a.velocidade * 0.2 + a.drible * 0.2 + a.visaoJogo * 0.15) * eff;
+    const midScore =
+      (a.passe * 0.3 + a.visaoJogo * 0.3 + a.fisico * 0.2 + a.drible * 0.1 + a.defesa * 0.1) * eff;
+    const defScore =
+      (a.defesa * 0.5 + a.fisico * 0.25 + a.velocidade * 0.15 + a.passe * 0.1) * eff;
 
-  const penaltyTakerScores = [...outfield]
-    .map((p) => p.attributes.finalizacao * 0.75 + p.attributes.visaoJogo * 0.25)
-    .sort((a, b) => b - a)
-    .slice(0, 5);
+    outfieldCount++;
+    allOutfieldAtkSum += atkScore;
+    allOutfieldMidSum += midScore;
+    allOutfieldDefSum += defScore;
+    if (maxGk < 0) {
+      allOutfieldOverallSum +=
+        (a.finalizacao + a.passe + a.drible + a.defesa + a.velocidade + a.fisico + a.visaoJogo) / 7;
+    }
 
-  const penaltyShooting = average(penaltyTakerScores);
+    const pos = p.assignedPosition ?? p.position;
+    if (pos === 'ATA') {
+      atkSum += atkScore;
+      atkCount++;
+    } else if (pos === 'MEI') {
+      midSum += midScore;
+      midCount++;
+    } else if (pos === 'ZAG' || pos === 'LAT') {
+      defSum += defScore;
+      defCount++;
+    }
+  }
 
-  const penaltySaving =
-    goalkeepers.length > 0
-      ? Math.max(
-          ...goalkeepers.map(
-            (gk) => gk.attributes.defesaPenaltis * 0.7 + gk.attributes.reflexos * 0.3,
-          ),
-        )
-      : fallbackGkFromOutfield;
+  const manAdvantageFactor = activeCount < 11 ? Math.max(0.4, activeCount / 11) : 1;
+
+  const rawAttack =
+    atkCount > 0 ? atkSum / atkCount : outfieldCount > 0 ? allOutfieldAtkSum / outfieldCount : 50;
+  const rawMidfield =
+    midCount > 0 ? midSum / midCount : outfieldCount > 0 ? allOutfieldMidSum / outfieldCount : 50;
+  const rawDefense =
+    defCount > 0 ? defSum / defCount : outfieldCount > 0 ? allOutfieldDefSum / outfieldCount : 50;
+
+  const fallbackOutfieldGk =
+    outfieldCount > 0 ? (allOutfieldOverallSum / outfieldCount) * 0.55 : 50;
+  const goalkeeping = maxGk >= 0 ? maxGk : fallbackOutfieldGk;
+
+  let penaltyShooting = 50;
+  let penaltySaving = 50;
+
+  if (includePenalties) {
+    const scores: number[] = [];
+    for (let i = 0; i < players.length; i++) {
+      const p = players[i]!;
+      if (!p.redCard && !p.injured && !p.isGoalkeeper) {
+        scores.push(p.attributes.finalizacao * 0.75 + p.attributes.visaoJogo * 0.25);
+      }
+    }
+    scores.sort((a, b) => b - a);
+    penaltyShooting = average(scores.slice(0, 5));
+    penaltySaving = maxPenaltyGk >= 0 ? maxPenaltyGk : fallbackOutfieldGk;
+  }
 
   return {
-    attack: clampRating(attack),
-    midfield: clampRating(midfield),
-    defense: clampRating(defense),
+    attack: clampRating(rawAttack * manAdvantageFactor),
+    midfield: clampRating(rawMidfield * manAdvantageFactor),
+    defense: clampRating(rawDefense * manAdvantageFactor),
     goalkeeping: clampRating(goalkeeping),
     penaltyShooting: clampRating(penaltyShooting),
     penaltySaving: clampRating(penaltySaving),
   };
+}
+
+/**
+ * Versao simplificada retrocompativel para calculo base de forcas setoriais.
+ */
+export function computeTeamRatings(team: TeamSheet): TeamRatings {
+  return computeEffectiveTeamRatings(team.starters, DEFAULT_RATING_CONFIG, undefined, true);
 }
