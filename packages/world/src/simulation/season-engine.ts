@@ -456,7 +456,11 @@ export function recordCompletedMatchResult(
  * Avanca exatamente 1 semana do calendario simulando todos os jogos agendados via Fast Sim.
  * Ao concluir a semana 52, fecha a temporada automaticamente e prepara o ano seguinte.
  */
-export function advanceWeek(save: SaveGame, injectedRng?: SeededRng): SaveGame {
+export function advanceWeek(
+  save: SaveGame,
+  injectedRng?: SeededRng,
+  options?: { autoCloseSeason?: boolean },
+): SaveGame {
   const rng =
     injectedRng ?? createSeededRng(save.seed + save.season.year * 100 + save.season.currentWeek);
 
@@ -587,6 +591,10 @@ export function advanceWeek(save: SaveGame, injectedRng?: SeededRng): SaveGame {
 
   if (save.season.currentWeek < 52) {
     save.season.currentWeek++;
+    return save;
+  }
+
+  if (options?.autoCloseSeason === false) {
     return save;
   }
 
