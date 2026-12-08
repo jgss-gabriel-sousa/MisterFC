@@ -14,8 +14,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "lint": "eslint src tests",
-    "test": "vitest run"
+    "lint": "eslint src tests scripts",
+    "test": "vitest run",
+    "test:calibration": "tsx scripts/monte-carlo.ts"
   },
   "dependencies": {
     "zod": "^3.25.0"
