@@ -1,8 +1,12 @@
 import { z } from 'zod';
-import { IdSchema, SCHEMA_VERSION } from '@misterfc/engine';
+import { IdSchema, PrimaryPositionSchema, SCHEMA_VERSION } from '@misterfc/engine';
 import { RivalrySchema } from './common.js';
 import { ClubSchema } from './club.js';
-import { CalendarSeasonSchema, CompetitionRuleSchema } from './competition.js';
+import {
+  CalendarFixtureSchema,
+  CalendarSeasonSchema,
+  CompetitionRuleSchema,
+} from './competition.js';
 import { ManagerSchema } from './manager.js';
 import { ScoutAssignmentSchema, ScoutReportSchema, TransferOfferSchema } from './management.js';
 import { PlayerSchema } from './player.js';
@@ -46,6 +50,55 @@ export const TopScorerSummarySchema = z
   })
   .strict();
 
+export const HeadToHeadRecordSchema = z
+  .object({
+    clubAId: IdSchema,
+    clubBId: IdSchema,
+    matches: z.number().int().min(0),
+    clubAWins: z.number().int().min(0),
+    draws: z.number().int().min(0),
+    clubBWins: z.number().int().min(0),
+    clubAGoals: z.number().int().min(0),
+    clubBGoals: z.number().int().min(0),
+  })
+  .strict();
+
+export const ClubPointsRankingEntrySchema = z
+  .object({
+    clubId: IdSchema,
+    points: z.number().int().min(0),
+    played: z.number().int().min(0),
+    wins: z.number().int().min(0),
+    draws: z.number().int().min(0),
+    losses: z.number().int().min(0),
+    goalsFor: z.number().int().min(0),
+    goalsAgainst: z.number().int().min(0),
+  })
+  .strict();
+
+export const TrophyEntrySchema = z
+  .object({
+    year: z.number().int().min(1900),
+    competitionId: IdSchema,
+    competitionName: z.string().min(1),
+    clubId: IdSchema,
+    managerId: IdSchema.optional(),
+  })
+  .strict();
+
+export const PlayerSeasonTrackerSchema = z
+  .object({
+    playerId: IdSchema,
+    clubId: IdSchema,
+    naturalPosition: PrimaryPositionSchema,
+    matchesInNaturalPos: z.number().int().min(0),
+    goals: z.number().int().min(0),
+    assists: z.number().int().min(0),
+    ratingSum: z.number().min(0),
+    ratingCount: z.number().int().min(0),
+  })
+  .strict();
+
 export const SeasonArchiveSchema = z
   .object({
     year: z.number().int().min(1900),
@@ -53,8 +106,11 @@ export const SeasonArchiveSchema = z
     championClubId: IdSchema,
     runnerUpClubId: IdSchema,
     goldenBallPlayerId: IdSchema.optional(),
+    silverBallPlayerIds: z.record(z.string(), IdSchema).default({}),
     standings: z.array(StandingSummarySchema),
     topScorers: z.array(TopScorerSummarySchema),
+    detailedFixtures: z.array(CalendarFixtureSchema).default([]),
+    isPrimaryLeague: z.boolean().default(true),
     isCompressed: z.boolean().default(false),
     detailedFixtureCount: z.number().int().min(0).default(0),
   })
@@ -94,12 +150,22 @@ export const SaveGameSchema = z
     scoutAssignments: z.array(ScoutAssignmentSchema).default([]),
     scoutReports: z.array(ScoutReportSchema).default([]),
     archives: z.array(SeasonArchiveSchema).default([]),
+    headToHead: z.record(z.string(), HeadToHeadRecordSchema).default({}),
+    clubPointsRanking: z.record(z.string(), ClubPointsRankingEntrySchema).default({}),
+    clubTitlesRanking: z.record(z.string(), z.number().min(0)).default({}),
+    trophyRoom: z.array(TrophyEntrySchema).default([]),
+    playerSeasonStats: z.record(z.string(), PlayerSeasonTrackerSchema).default({}),
+    defendingChampions: z.record(z.string(), IdSchema).default({}),
   })
   .strict();
 
 export type Country = z.infer<typeof CountrySchema>;
 export type StandingSummary = z.infer<typeof StandingSummarySchema>;
 export type TopScorerSummary = z.infer<typeof TopScorerSummarySchema>;
+export type HeadToHeadRecord = z.infer<typeof HeadToHeadRecordSchema>;
+export type ClubPointsRankingEntry = z.infer<typeof ClubPointsRankingEntrySchema>;
+export type TrophyEntry = z.infer<typeof TrophyEntrySchema>;
+export type PlayerSeasonTracker = z.infer<typeof PlayerSeasonTrackerSchema>;
 export type SeasonArchive = z.infer<typeof SeasonArchiveSchema>;
 export type DatabaseManifest = z.infer<typeof DatabaseManifestSchema>;
 export type DatabasePack = z.infer<typeof DatabasePackSchema>;
