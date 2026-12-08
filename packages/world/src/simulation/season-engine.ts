@@ -35,6 +35,22 @@ import {
   type PlayerSeasonTracker,
   type SaveGame,
 } from '../schemas/index.js';
+import {
+  calculateMatchGateRevenue,
+  calculateSeasonPrizeMoney,
+  evaluateSeasonBoardAndJobOffers,
+  generateBoardGoal,
+  getDmEnergyRecoveryBonus,
+  getDmWeeklyRecoveryDays,
+  processAnnualSquadRenewal,
+  processMonthlyClubFinances,
+  processMonthlyContracts,
+  processMonthlyTraining,
+  processWeeklyScouting,
+  resolveEndOfSeasonLoans,
+  updateAnnualClubSponsorship,
+  updatePostMatchReputationAndTrust,
+} from '../management/index.js';
 import { buildClubTeamSheet, getRivalryWeightMultiplier } from './team-sheet-builder.js';
 
 export interface CreateSaveOptions {
@@ -43,6 +59,21 @@ export interface CreateSaveOptions {
   startYear?: number;
   humanManagerIds: string[];
   createdAtIso?: string;
+}
+
+function buildInitialBoardGoals(database: DatabasePack, year: number) {
+  const clubsById = new Map(database.clubs.map((c) => [c.id, c]));
+  const goals = [];
+  for (const comp of database.competitions) {
+    if (comp.type !== 'league') continue;
+    for (const clubId of comp.clubIds) {
+      const club = clubsById.get(clubId);
+      if (club) {
+        goals.push(generateBoardGoal(club, comp.clubIds.length, year));
+      }
+    }
+  }
+  return goals;
 }
 
 function buildSeasonFixtures(database: DatabasePack, year: number): CalendarFixture[] {
@@ -82,6 +113,10 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     trophyRoom: [],
     playerSeasonStats: {},
     defendingChampions: {},
+    boardGoals: buildInitialBoardGoals(database, year),
+    monthlyFinances: [],
+    jobOffers: [],
+    retiredPlayerIds: [],
   };
 
   return SaveGameSchema.parse(save);
@@ -273,6 +308,19 @@ export function advanceWeek(save: SaveGame, injectedRng?: SeededRng): SaveGame {
       result.awayGoals,
     );
 
+    const splitGate = comp.type !== 'league' || fixture.neutralVenue;
+    const gateSplit = calculateMatchGateRevenue(result.stats.attendance, homeClub, splitGate);
+    homeClub.finances.balance += gateSplit.homeRevenue;
+    awayClub.finances.balance += gateSplit.awayRevenue;
+
+    updatePostMatchReputationAndTrust(
+      homeClub,
+      awayClub,
+      result.homeGoals,
+      result.awayGoals,
+      comp.matchWeight,
+    );
+
     const divLevel = comp.divisionLevel ?? 1;
     const homeOutcome =
       result.homeGoals > result.awayGoals
@@ -317,11 +365,16 @@ export function advanceWeek(save: SaveGame, injectedRng?: SeededRng): SaveGame {
   }
 
   for (const player of save.database.players) {
+    const club = player.clubId ? clubsById.get(player.clubId) : undefined;
+    const dmLevel = club?.infrastructure.dm ?? 2;
     if (player.suspensionGamesRemaining > 0) {
       player.suspensionGamesRemaining = Math.max(0, player.suspensionGamesRemaining - 1);
     }
     if (player.injuryDaysRemaining > 0) {
-      player.injuryDaysRemaining = Math.max(0, player.injuryDaysRemaining - 7);
+      player.injuryDaysRemaining = Math.max(
+        0,
+        player.injuryDaysRemaining - getDmWeeklyRecoveryDays(dmLevel),
+      );
       if (player.injuryDaysRemaining === 0 && player.status === 'lesionado') {
         player.status = 'disponivel';
       }
@@ -329,7 +382,32 @@ export function advanceWeek(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     if (player.suspensionGamesRemaining === 0 && player.status === 'suspenso') {
       player.status = 'disponivel';
     }
-    player.energy = Math.min(100, player.energy + 25);
+    player.energy = Math.min(100, player.energy + getDmEnergyRecoveryBonus(dmLevel));
+  }
+
+  processWeeklyScouting(save, rng);
+
+  // Meso-loop mensal (12 meses exatos nas semanas 4, 8, ..., 48)
+  if (save.season.currentWeek % 4 === 0 && save.season.currentWeek <= 48) {
+    processMonthlyTraining(save, rng);
+    processMonthlyContracts(save);
+    const updatedPlayersByClub = indexPlayersByClub(save.database.players);
+    const monthIndex = Math.floor(save.season.currentWeek / 4);
+    for (const club of save.database.clubs) {
+      const summary = processMonthlyClubFinances(
+        club,
+        updatedPlayersByClub.get(club.id) ?? [],
+        save.season.year,
+        monthIndex,
+        0,
+        0,
+      );
+      save.monthlyFinances.push(summary);
+    }
+    const maxFinanceEntries = save.database.clubs.length * 12;
+    if (save.monthlyFinances.length > maxFinanceEntries) {
+      save.monthlyFinances = save.monthlyFinances.slice(-maxFinanceEntries);
+    }
   }
 
   if (save.season.currentWeek < 52) {
@@ -460,6 +538,19 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
       addTitlePoints(save.clubTitlesRanking, semiId, getClubTitlePoints('cup', 1, 'semi'));
     }
 
+    const champClub = clubsById.get(cupRes.championClubId);
+    if (champClub) {
+      champClub.finances.balance += calculateSeasonPrizeMoney('cup', 1, 1);
+    }
+    const runnerClub = clubsById.get(cupRes.runnerUpClubId);
+    if (runnerClub) {
+      runnerClub.finances.balance += calculateSeasonPrizeMoney('cup', 1, 2);
+    }
+    for (const semiId of cupRes.semifinalistLoserIds) {
+      const semiClub = clubsById.get(semiId);
+      if (semiClub) semiClub.finances.balance += calculateSeasonPrizeMoney('cup', 1, 3);
+    }
+
     save.trophyRoom.push({
       year,
       competitionId: comp.id,
@@ -578,6 +669,15 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
         getClubTitlePoints('continental', 1, 2, isSecondary),
       );
 
+      const contChampClub = clubsById.get(contRes.championClubId);
+      if (contChampClub) {
+        contChampClub.finances.balance += calculateSeasonPrizeMoney('continental', 1, 1);
+      }
+      const contRunnerClub = clubsById.get(contRes.runnerUpClubId);
+      if (contRunnerClub) {
+        contRunnerClub.finances.balance += calculateSeasonPrizeMoney('continental', 1, 2);
+      }
+
       save.trophyRoom.push({
         year,
         competitionId: comp.id,
@@ -621,6 +721,11 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     }
 
     for (const row of table) {
+      const leagueClub = clubsById.get(row.clubId);
+      if (leagueClub) {
+        leagueClub.finances.balance += calculateSeasonPrizeMoney('league', divLevel, row.position);
+        updateAnnualClubSponsorship(leagueClub, divLevel);
+      }
       const mgr = managersByClubId.get(row.clubId);
       if (mgr) {
         if (row.position === 1) {
@@ -787,11 +892,20 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     lower.clubIds = outcome.nextLowerClubIds;
   }
 
+  // 7b) Metas da diretoria, convites de tecnicos, encerramento de emprestimos e renovacao anual
+  evaluateSeasonBoardAndJobOffers(save, standingsByLeagueId);
+  resolveEndOfSeasonLoans(save);
+  processAnnualSquadRenewal(save, rng);
+
   // 8) Compressao automatica de saves longos (> 5 anos) e preparo da proxima temporada
   save.archives = compressOldArchives(save.archives, year, 5);
   save.playerSeasonStats = {};
 
   const nextYear = year + 1;
+  save.boardGoals = [
+    ...save.boardGoals.filter((g) => g.seasonYear >= year - 2),
+    ...buildInitialBoardGoals(save.database, nextYear),
+  ];
   save.season = {
     year: nextYear,
     currentWeek: 1,
