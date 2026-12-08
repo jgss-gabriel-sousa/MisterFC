@@ -45,6 +45,7 @@ export function generateRoundRobinFixtures(
   competition: CompetitionRule,
   year: number,
   startWeek = 1,
+  endWeek = 52,
 ): CalendarFixture[] {
   const clubIds = [...competition.clubIds];
   if (clubIds.length < 2) {
@@ -86,8 +87,10 @@ export function generateRoundRobinFixtures(
     }
   }
 
+  const clampedStart = Math.max(1, Math.min(52, startWeek));
+  const clampedEnd = Math.max(clampedStart, Math.min(52, endWeek));
   const totalRounds = roundsPerTurn * turns;
-  const availableWeeks = Math.max(1, 52 - startWeek + 1);
+  const availableWeeks = Math.max(1, clampedEnd - clampedStart + 1);
   const fixtures: CalendarFixture[] = [];
   let seq = 1;
 
@@ -95,7 +98,7 @@ export function generateRoundRobinFixtures(
     for (let r = 0; r < roundsPerTurn; r++) {
       const roundNumber = turn * roundsPerTurn + r + 1;
       const weekOffset = Math.floor(((roundNumber - 1) * availableWeeks) / totalRounds);
-      const week = Math.max(1, Math.min(52, startWeek + weekOffset));
+      const week = Math.max(clampedStart, Math.min(clampedEnd, clampedStart + weekOffset));
       const pairings = firstTurnPairings[r]!;
 
       for (const pair of pairings) {

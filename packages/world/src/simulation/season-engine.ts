@@ -9,6 +9,7 @@ import {
 } from '@misterfc/engine';
 import {
   computeLeagueStandings,
+  filterEligibleStateAndRegionalCompetitions,
   generateRoundRobinFixtures,
   resolveContinentalQualifiers,
   resolveLeaguePromotionRelegation,
@@ -81,9 +82,22 @@ function buildInitialBoardGoals(database: DatabasePack, year: number) {
 
 function buildSeasonFixtures(database: DatabasePack, year: number): CalendarFixture[] {
   const fixtures: CalendarFixture[] = [];
+  const stateRegionalComps = filterEligibleStateAndRegionalCompetitions(
+    database.competitions,
+    database.clubs,
+  ).filter((c) => (c.type === 'state' || c.type === 'regional') && c.clubIds.length >= 2);
+
+  for (const comp of stateRegionalComps) {
+    fixtures.push(...generateRoundRobinFixtures(comp, year, 1, 8));
+  }
+
+  const hasStateRegional = stateRegionalComps.length > 0;
+  const leagueStart = hasStateRegional ? 10 : 1;
+  const leagueEnd = hasStateRegional ? 51 : 52;
+
   for (const comp of database.competitions) {
     if (comp.type === 'league' && comp.clubIds.length >= 2) {
-      fixtures.push(...generateRoundRobinFixtures(comp, year, 1));
+      fixtures.push(...generateRoundRobinFixtures(comp, year, leagueStart, leagueEnd));
     }
   }
   return fixtures;
@@ -676,8 +690,67 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     standingsByLeagueId.set(league.id, table);
   }
 
-  const primaryLeague = leagues[0];
+  const primaryLeague =
+    leagues.find((l) => l.countryId === 'country_bra' && (l.divisionLevel ?? 1) === 1) ??
+    leagues[0];
   const primaryStandings = primaryLeague ? standingsByLeagueId.get(primaryLeague.id) ?? [] : [];
+
+  // 1b) Estaduais e Regionais (encerramento com campeao, vice e pontos historicos)
+  const stateRegionalComps = filterEligibleStateAndRegionalCompetitions(
+    save.database.competitions,
+    save.database.clubs,
+  ).filter((c) => (c.type === 'state' || c.type === 'regional') && c.clubIds.length >= 2);
+
+  for (const comp of stateRegionalComps) {
+    const table = computeLeagueStandings(comp, save.season.fixtures);
+    if (table.length < 2) continue;
+    const champ = table[0]!;
+    const runnerUp = table[1]!;
+
+    const cmgr = managersByClubId.get(champ.clubId);
+    if (cmgr) {
+      cmgr.titlesCount++;
+      cmgr.rankingPoints += getManagerPlacementBonus('state', 1, 1);
+    }
+    const rmgr = managersByClubId.get(runnerUp.clubId);
+    if (rmgr) {
+      rmgr.rankingPoints += getManagerPlacementBonus('state', 1, 2);
+    }
+    addTitlePoints(save.clubTitlesRanking, champ.clubId, getClubTitlePoints('state', 1, 1));
+    addTitlePoints(save.clubTitlesRanking, runnerUp.clubId, getClubTitlePoints('state', 1, 2));
+
+    save.defendingChampions[comp.id] = champ.clubId;
+    save.trophyRoom.push({
+      year,
+      competitionId: comp.id,
+      competitionName: comp.name,
+      clubId: champ.clubId,
+      managerId: cmgr?.id,
+    });
+    save.archives.push({
+      year,
+      competitionId: comp.id,
+      championClubId: champ.clubId,
+      runnerUpClubId: runnerUp.clubId,
+      silverBallPlayerIds: {},
+      standings: table.map((r) => ({
+        clubId: r.clubId,
+        position: r.position,
+        points: r.points,
+        played: r.played,
+        wins: r.wins,
+        draws: r.draws,
+        losses: r.losses,
+        goalsFor: r.goalsFor,
+        goalsAgainst: r.goalsAgainst,
+      })),
+      topScorers: [],
+      detailedFixtures: save.season.fixtures.filter((f) => f.competitionId === comp.id),
+      isPrimaryLeague: false,
+      isCompressed: false,
+      detailedFixtureCount: 0,
+    });
+  }
 
   // 2) Premiacoes individuais (Bola de Ouro / Bola de Prata / Artilharia)
   const trackersList = Object.values(save.playerSeasonStats);
@@ -787,16 +860,34 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     });
   }
 
-  // 5) Continentais com transferencia de eliminados
+  // 5) Continentais com transferencia de eliminados e participantes multinacionais
   if (primaryLeague && primaryStandings.length > 0) {
     const firstCupChamp = firstCup ? cupChampionsById.get(firstCup.id) : undefined;
-    const qualifiers = resolveContinentalQualifiers(
-      primaryStandings,
-      primaryLeague,
-      firstCupChamp,
-      save.defendingChampions['comp_libertadores'],
-    );
+    const mergedByComp: Record<string, string[]> = {};
+    const mergedPrelim: Record<string, string[]> = {};
 
+    const topDivLeagues = leagues.filter((l) => (l.divisionLevel ?? 1) === 1);
+    for (const lg of topDivLeagues) {
+      const lgStandings = standingsByLeagueId.get(lg.id) ?? [];
+      if (lgStandings.length === 0) continue;
+      const isPrimaryCountry = lg.id === primaryLeague.id;
+      const q = resolveContinentalQualifiers(
+        lgStandings,
+        lg,
+        isPrimaryCountry ? firstCupChamp : undefined,
+        isPrimaryCountry ? save.defendingChampions['comp_libertadores'] : undefined,
+      );
+      for (const [cid, list] of Object.entries(q.byCompetition)) {
+        mergedByComp[cid] = [...(mergedByComp[cid] ?? []), ...list];
+      }
+      for (const [cid, list] of Object.entries(q.preliminaryByCompetition)) {
+        mergedPrelim[cid] = [...(mergedPrelim[cid] ?? []), ...list];
+      }
+    }
+
+    const leagueCountries = new Set(
+      topDivLeagues.map((l) => l.countryId).filter((c): c is string => c !== null),
+    );
     const droppedIntoSecondary: string[] = [];
 
     for (const comp of save.database.competitions) {
@@ -804,21 +895,29 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
         continue;
       }
       const isSecondary = comp.id.includes('sul_americana') || comp.id.includes('europa');
+      const targetSize = Math.max(8, comp.minClubsRequired);
+      const foreignGuests = comp.clubIds.filter((cid) => {
+        const club = clubsById.get(cid);
+        return club && !leagueCountries.has(club.countryId);
+      });
+
       const pool = isSecondary
         ? Array.from(
             new Set([
-              ...(qualifiers.byCompetition[comp.id] ?? []),
+              ...foreignGuests,
+              ...(mergedByComp[comp.id] ?? []),
               ...droppedIntoSecondary,
               ...comp.clubIds,
             ]),
-          ).slice(0, 8)
+          ).slice(0, targetSize)
         : Array.from(
             new Set([
-              ...(qualifiers.byCompetition[comp.id] ?? []),
-              ...(qualifiers.preliminaryByCompetition[comp.id] ?? []),
+              ...foreignGuests,
+              ...(mergedByComp[comp.id] ?? []),
+              ...(mergedPrelim[comp.id] ?? []),
               ...comp.clubIds,
             ]),
-          ).slice(0, 8);
+          ).slice(0, targetSize);
 
       if (pool.length < 2) {
         continue;
@@ -997,82 +1096,92 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     );
   }
 
-  // 7) Acesso e Rebaixamento entre divisoes consecutivas
-  for (let i = 0; i < leagues.length - 1; i++) {
-    const upper = leagues[i]!;
-    const lower = leagues[i + 1]!;
-    if (!upper.relegation) {
-      continue;
-    }
-    const upperTable = standingsByLeagueId.get(upper.id) ?? [];
-    const lowerTable = standingsByLeagueId.get(lower.id) ?? [];
+  // 7) Acesso e Rebaixamento entre divisoes consecutivas do mesmo pais
+  const leaguesByCountry = new Map<string, CompetitionRule[]>();
+  for (const lg of leagues) {
+    const key = lg.countryId ?? 'global';
+    const arr = leaguesByCountry.get(key) ?? [];
+    arr.push(lg);
+    leaguesByCountry.set(key, arr);
+  }
 
-    const outcome = resolveLeaguePromotionRelegation(
-      upper,
-      upperTable,
-      lower,
-      lowerTable,
-      (homeId, awayId, legs, neutral) => {
-        if (legs === 1) {
-          const single = runMatch(homeId, awayId, {
+  for (const countryLeagues of leaguesByCountry.values()) {
+    for (let i = 0; i < countryLeagues.length - 1; i++) {
+      const upper = countryLeagues[i]!;
+      const lower = countryLeagues[i + 1]!;
+      if (!upper.relegation) {
+        continue;
+      }
+      const upperTable = standingsByLeagueId.get(upper.id) ?? [];
+      const lowerTable = standingsByLeagueId.get(lower.id) ?? [];
+
+      const outcome = resolveLeaguePromotionRelegation(
+        upper,
+        upperTable,
+        lower,
+        lowerTable,
+        (homeId, awayId, legs, neutral) => {
+          if (legs === 1) {
+            const single = runMatch(homeId, awayId, {
+              neutralVenue: neutral,
+              allowPenalties: true,
+              isKnockout: true,
+              isFinal: false,
+              stageName: 'playoff_acesso',
+            });
+            const winner =
+              single.homeGoals > single.awayGoals
+                ? homeId
+                : single.awayGoals > single.homeGoals
+                  ? awayId
+                  : (single.winnerClubId ?? homeId);
+            return {
+              winnerClubId: winner,
+              loserClubId: winner === homeId ? awayId : homeId,
+            };
+          }
+
+          const leg1 = runMatch(homeId, awayId, {
             neutralVenue: neutral,
-            allowPenalties: true,
+            allowPenalties: false,
             isKnockout: true,
             isFinal: false,
-            stageName: 'playoff_acesso',
+            stageName: 'playoff_ida',
           });
-          const winner =
-            single.homeGoals > single.awayGoals
-              ? homeId
-              : single.awayGoals > single.homeGoals
-                ? awayId
-                : (single.winnerClubId ?? homeId);
+          const leg2 = runMatch(awayId, homeId, {
+            neutralVenue: neutral,
+            allowPenalties: false,
+            isKnockout: true,
+            isFinal: false,
+            stageName: 'playoff_volta',
+          });
+          const homeAgg = leg1.homeGoals + leg2.awayGoals;
+          const awayAgg = leg1.awayGoals + leg2.homeGoals;
+          let winner: string;
+          if (homeAgg > awayAgg) {
+            winner = homeId;
+          } else if (awayAgg > homeAgg) {
+            winner = awayId;
+          } else {
+            const tb = runMatch(awayId, homeId, {
+              neutralVenue: true,
+              allowPenalties: true,
+              isKnockout: true,
+              isFinal: false,
+              stageName: 'playoff_penaltis',
+            });
+            winner = tb.winnerClubId ?? homeId;
+          }
           return {
             winnerClubId: winner,
             loserClubId: winner === homeId ? awayId : homeId,
           };
-        }
+        },
+      );
 
-        const leg1 = runMatch(homeId, awayId, {
-          neutralVenue: neutral,
-          allowPenalties: false,
-          isKnockout: true,
-          isFinal: false,
-          stageName: 'playoff_ida',
-        });
-        const leg2 = runMatch(awayId, homeId, {
-          neutralVenue: neutral,
-          allowPenalties: false,
-          isKnockout: true,
-          isFinal: false,
-          stageName: 'playoff_volta',
-        });
-        const homeAgg = leg1.homeGoals + leg2.awayGoals;
-        const awayAgg = leg1.awayGoals + leg2.homeGoals;
-        let winner: string;
-        if (homeAgg > awayAgg) {
-          winner = homeId;
-        } else if (awayAgg > homeAgg) {
-          winner = awayId;
-        } else {
-          const tb = runMatch(awayId, homeId, {
-            neutralVenue: true,
-            allowPenalties: true,
-            isKnockout: true,
-            isFinal: false,
-            stageName: 'playoff_penaltis',
-          });
-          winner = tb.winnerClubId ?? homeId;
-        }
-        return {
-          winnerClubId: winner,
-          loserClubId: winner === homeId ? awayId : homeId,
-        };
-      },
-    );
-
-    upper.clubIds = outcome.nextUpperClubIds;
-    lower.clubIds = outcome.nextLowerClubIds;
+      upper.clubIds = outcome.nextUpperClubIds;
+      lower.clubIds = outcome.nextLowerClubIds;
+    }
   }
 
   // 7b) Metas da diretoria, convites de tecnicos, encerramento de emprestimos e renovacao anual
