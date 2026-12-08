@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { IdSchema, PrimaryPositionSchema, SCHEMA_VERSION } from '@misterfc/engine';
-import { RivalrySchema } from './common.js';
+import { ContinentSchema, RivalrySchema } from './common.js';
 import { ClubSchema } from './club.js';
 import {
   CalendarFixtureSchema,
@@ -23,14 +23,7 @@ export const CountrySchema = z
     id: IdSchema,
     name: z.string().min(1),
     code: z.string().min(2).max(3),
-    continent: z.enum([
-      'americaSul',
-      'europa',
-      'americaNorte',
-      'africa',
-      'asia',
-      'oceania',
-    ]),
+    continent: ContinentSchema,
   })
   .strict();
 

@@ -226,7 +226,20 @@ export function validateDatabase(rawData: unknown): DatabaseValidationResult {
       }
     }
 
-    if (comp.type !== 'continental' && comp.clubIds.length < comp.minClubsRequired) {
+    if (comp.type === 'cup') {
+      const countryCount = comp.countryId
+        ? data.clubs.filter((c) => c.countryId === comp.countryId).length
+        : 0;
+      const eligibleCount = Math.max(comp.clubIds.length, countryCount);
+      if (eligibleCount < 2) {
+        errors.push({
+          code: 'COMPETITION_INSUFFICIENT_CLUBS',
+          message: `Copa '${comp.id}' exige ao menos 2 clubes elegíveis (atual: ${eligibleCount}).`,
+          entityType: 'competition',
+          entityId: comp.id,
+        });
+      }
+    } else if (comp.type !== 'continental' && comp.clubIds.length < comp.minClubsRequired) {
       errors.push({
         code: 'COMPETITION_INSUFFICIENT_CLUBS',
         message: `Competição '${comp.id}' exige ao menos ${comp.minClubsRequired} clubes (atual: ${comp.clubIds.length}).`,

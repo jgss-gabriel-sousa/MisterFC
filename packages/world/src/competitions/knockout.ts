@@ -1,8 +1,10 @@
 import type {
   CalendarFixture,
+  Club,
   CompetitionRule,
   CupStageRule,
 } from '../schemas/index.js';
+import type { LeagueStandingRow } from './league.js';
 
 export interface KnockoutMatchOutcome {
   homeGoals: number;
@@ -38,6 +40,8 @@ export interface KnockoutTournamentResult {
   quarterfinalistLoserIds: string[];
   droppedDownByTarget: Record<string, string[]>;
   fixtures: CalendarFixture[];
+  participantsUsed: string[];
+  stageNamesUsed: string[];
 }
 
 function defaultPenaltyDecider(
@@ -187,7 +191,170 @@ export function resolveKnockoutTie(
 }
 
 /**
- * Executa um torneio mata-mata completo suportando byes na fase inicial para contagens nao potencia de 2.
+ * Retorna a maior potencia de 2 menor ou igual a `count` (ou 0 se `count < 2`).
+ */
+export function largestPowerOfTwoAtMost(count: number): number {
+  if (!Number.isFinite(count) || count < 2) {
+    return 0;
+  }
+  return Math.pow(2, Math.floor(Math.log2(Math.floor(count))));
+}
+
+/**
+ * Deduplica os clubes elegiveis preservando ordem de prioridade e ajusta para a maior
+ * potencia de 2 suportada (limitado opcionalmente por `maxSlots`).
+ */
+export function selectDynamicCupParticipants(
+  eligibleClubIds: ReadonlyArray<string>,
+  maxSlots?: number,
+): string[] {
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const id of eligibleClubIds) {
+    if (!id || seen.has(id)) {
+      continue;
+    }
+    seen.add(id);
+    unique.push(id);
+  }
+
+  const cappedCount =
+    maxSlots !== undefined && maxSlots > 0
+      ? Math.min(unique.length, Math.floor(maxSlots))
+      : unique.length;
+  const bracketSize = largestPowerOfTwoAtMost(cappedCount);
+  return bracketSize >= 2 ? unique.slice(0, bracketSize) : [];
+}
+
+/**
+ * Alinha as fases definidas da copa ao numero real de rodadas da chave, preservando
+ * a Final e as fases decisivas de tras para frente.
+ */
+export function alignCupStagesToRoundCount(
+  cupStages: ReadonlyArray<CupStageRule>,
+  roundsNeeded: number,
+): CupStageRule[] {
+  if (roundsNeeded <= 0) {
+    return [];
+  }
+
+  if (cupStages.length === 0) {
+    return Array.from({ length: roundsNeeded }, (_, idx) => {
+      const isFinal = idx === roundsNeeded - 1;
+      const stageName = isFinal
+        ? 'Final'
+        : idx === roundsNeeded - 2
+          ? 'Semifinal'
+          : idx === roundsNeeded - 3
+            ? 'Quartas de Final'
+            : idx === roundsNeeded - 4
+              ? 'Oitavas de Final'
+              : `Fase ${idx + 1}`;
+      return {
+        stageNumber: idx + 1,
+        name: stageName,
+        legs: isFinal ? 1 : 2,
+        tieResolution: isFinal ? 'penalties' : 'aggregateThenPenalties',
+        splitGateRevenue: true,
+        neutralVenue: isFinal,
+      };
+    });
+  }
+
+  let selected: CupStageRule[];
+  if (cupStages.length >= roundsNeeded) {
+    const startIdx = cupStages.length - roundsNeeded;
+    const droppedPrefix = cupStages.slice(0, startIdx);
+    selected = cupStages.slice(startIdx).map((stage) => ({ ...stage }));
+    const hasDropDown = selected.some((s) => Boolean(s.dropDownToCompetitionId));
+    if (!hasDropDown && selected.length > 1) {
+      const inheritedDropDown = [...droppedPrefix]
+        .reverse()
+        .find((s) => Boolean(s.dropDownToCompetitionId))?.dropDownToCompetitionId;
+      if (inheritedDropDown) {
+        selected[0] = { ...selected[0]!, dropDownToCompetitionId: inheritedDropDown };
+      }
+    }
+  } else {
+    const extraCount = roundsNeeded - cupStages.length;
+    const template = cupStages[0]!;
+    const prefix: CupStageRule[] = Array.from({ length: extraCount }, (_, idx) => {
+      const { dropDownToCompetitionId: _omit, ...rest } = template;
+      return {
+        ...rest,
+        name: extraCount === 1 ? 'Fase Preliminar' : `Fase Preliminar ${idx + 1}`,
+      };
+    });
+    selected = [...prefix, ...cupStages.map((stage) => ({ ...stage }))];
+  }
+
+  return selected.map((stage, idx) => ({
+    ...stage,
+    stageNumber: idx + 1,
+  }));
+}
+
+/**
+ * Seleciona dinamicamente os participantes de uma copa nacional a partir dos clubes
+ * disponiveis no pais, ajustando a quantidade para a maior potencia de 2 suportada.
+ */
+export function resolveDynamicNationalCupParticipants(
+  competition: CompetitionRule,
+  allClubs: ReadonlyArray<Club>,
+  leagues: ReadonlyArray<CompetitionRule>,
+  standingsByLeagueId: ReadonlyMap<string, ReadonlyArray<LeagueStandingRow>>,
+): string[] {
+  const validClubIds = new Set(allClubs.map((c) => c.id));
+  const ordered: string[] = [];
+  const seen = new Set<string>();
+
+  const pushIfValid = (clubId: string) => {
+    if (!clubId || !validClubIds.has(clubId) || seen.has(clubId)) {
+      return;
+    }
+    seen.add(clubId);
+    ordered.push(clubId);
+  };
+
+  if (competition.countryId) {
+    const countryLeagues = leagues
+      .filter((l) => l.type === 'league' && l.countryId === competition.countryId)
+      .sort((a, b) => (a.divisionLevel ?? 99) - (b.divisionLevel ?? 99));
+
+    for (const lg of countryLeagues) {
+      const table = standingsByLeagueId.get(lg.id);
+      if (table && table.length > 0) {
+        for (const row of table) {
+          pushIfValid(row.clubId);
+        }
+      }
+      for (const cid of lg.clubIds) {
+        pushIfValid(cid);
+      }
+    }
+  }
+
+  for (const cid of competition.clubIds) {
+    pushIfValid(cid);
+  }
+
+  if (competition.countryId) {
+    const remainingCountryClubs = allClubs
+      .filter((c) => c.countryId === competition.countryId && !seen.has(c.id))
+      .sort((a, b) => b.reputation - a.reputation);
+    for (const c of remainingCountryClubs) {
+      pushIfValid(c.id);
+    }
+  }
+
+  const stageCapacity =
+    competition.cupStages.length > 0 ? Math.pow(2, competition.cupStages.length) : ordered.length;
+  return selectDynamicCupParticipants(ordered, stageCapacity);
+}
+
+/**
+ * Executa um torneio mata-mata completo escalando dinamicamente para a maior potencia de 2
+ * suportada pelos participantes elegiveis, sem duplicatas ou BYEs quebrados.
  */
 export function simulateKnockoutTournament(
   competition: CompetitionRule,
@@ -196,92 +363,44 @@ export function simulateKnockoutTournament(
   startWeek: number,
   matchRunner: KnockoutMatchRunner,
   penaltyDecider?: KnockoutPenaltyDecider,
+  options?: { maxParticipants?: number },
 ): KnockoutTournamentResult {
-  if (participantClubIds.length < 2) {
+  const initialParticipants = selectDynamicCupParticipants(
+    participantClubIds,
+    options?.maxParticipants,
+  );
+  if (initialParticipants.length < 2) {
     throw new Error(`Competicao mata-mata '${competition.id}' exige ao menos 2 clubes.`);
   }
+
+  const roundsNeeded = Math.round(Math.log2(initialParticipants.length));
+  const alignedStages = alignCupStagesToRoundCount(competition.cupStages, roundsNeeded);
 
   const allFixtures: CalendarFixture[] = [];
   const droppedDownByTarget: Record<string, string[]> = {};
   const roundLosersHistory: string[][] = [];
+  const stageNamesUsed: string[] = [];
 
-  let active = [...participantClubIds];
-  let roundIndex = 0;
+  let active = [...initialParticipants];
   let currentWeek = startWeek;
   let seq = 1;
   let lastRunnerUp = active[1]!;
 
-  // Se nao for potencia de 2, realiza fase preliminar reduzindo para a maior potencia de 2 abaixo
-  const highestPow2 = Math.pow(2, Math.floor(Math.log2(active.length)));
-  if (active.length > highestPow2) {
-    const excessMatches = active.length - highestPow2;
-    const byeCount = active.length - excessMatches * 2;
-    const byes = active.slice(0, byeCount);
-    const prelimPool = active.slice(byeCount);
-
-    const stageRule: CupStageRule = competition.cupStages[roundIndex] ?? {
-      stageNumber: roundIndex + 1,
-      name: 'Fase Preliminar',
-      legs: 1,
-      tieResolution: 'penalties',
-      splitGateRevenue: true,
-      neutralVenue: false,
-    };
-
-    const winners: string[] = [...byes];
-    const losers: string[] = [];
-
-    for (let i = 0; i < prelimPool.length; i += 2) {
-      const tie = resolveKnockoutTie(
-        stageRule,
-        prelimPool[i]!,
-        prelimPool[i + 1]!,
-        competition.id,
-        year,
-        currentWeek,
-        roundIndex + 1,
-        seq,
-        false,
-        matchRunner,
-        penaltyDecider,
-      );
-      seq += tie.fixtures.length;
-      allFixtures.push(...tie.fixtures);
-      winners.push(tie.winnerClubId);
-      losers.push(tie.loserClubId);
-      if (tie.droppedDownToCompetitionId) {
-        const list = droppedDownByTarget[tie.droppedDownToCompetitionId] ?? [];
-        list.push(tie.loserClubId);
-        droppedDownByTarget[tie.droppedDownToCompetitionId] = list;
-      }
-    }
-
-    roundLosersHistory.push(losers);
-    active = winners;
-    roundIndex++;
-    currentWeek = Math.min(52, currentWeek + stageRule.legs);
-  }
-
-  while (active.length > 1) {
+  for (let roundIndex = 0; roundIndex < roundsNeeded; roundIndex++) {
     const isFinal = active.length === 2;
-    const stageIdx = Math.min(roundIndex, Math.max(0, competition.cupStages.length - 1));
-    const stageRule: CupStageRule = competition.cupStages[stageIdx] ?? {
-      stageNumber: roundIndex + 1,
-      name: isFinal ? 'Final' : `Fase ${roundIndex + 1}`,
-      legs: isFinal ? 1 : 2,
-      tieResolution: isFinal ? 'penalties' : 'aggregateThenPenalties',
-      splitGateRevenue: true,
-      neutralVenue: isFinal,
-    };
+    const stageRule = alignedStages[roundIndex]!;
+    stageNamesUsed.push(stageRule.name);
 
     const nextRound: string[] = [];
     const losers: string[] = [];
 
     for (let i = 0; i < active.length; i += 2) {
+      const homeId = active[i]!;
+      const awayId = active[i + 1]!;
       const tie = resolveKnockoutTie(
         stageRule,
-        active[i]!,
-        active[i + 1]!,
+        homeId,
+        awayId,
         competition.id,
         year,
         currentWeek,
@@ -301,14 +420,15 @@ export function simulateKnockoutTournament(
       }
       if (tie.droppedDownToCompetitionId) {
         const list = droppedDownByTarget[tie.droppedDownToCompetitionId] ?? [];
-        list.push(tie.loserClubId);
+        if (!list.includes(tie.loserClubId)) {
+          list.push(tie.loserClubId);
+        }
         droppedDownByTarget[tie.droppedDownToCompetitionId] = list;
       }
     }
 
     roundLosersHistory.push(losers);
     active = nextRound;
-    roundIndex++;
     currentWeek = Math.min(52, currentWeek + stageRule.legs);
   }
 
@@ -323,5 +443,7 @@ export function simulateKnockoutTournament(
     quarterfinalistLoserIds,
     droppedDownByTarget,
     fixtures: allFixtures,
+    participantsUsed: initialParticipants,
+    stageNamesUsed,
   };
 }

@@ -40,6 +40,15 @@ export const MonthlyTrainingFocusSchema = z.enum([
   'defesa',
 ]);
 
+export const ContinentSchema = z.enum([
+  'americaSul',
+  'europa',
+  'americaNorte',
+  'africa',
+  'asia',
+  'oceania',
+]);
+
 export const RivalryLevelSchema = z.enum(['regional', 'historica']);
 
 export const RivalrySchema = z
@@ -59,5 +68,6 @@ export type InfrastructureLevels = z.infer<typeof InfrastructureLevelsSchema>;
 export type InfrastructureQuality = z.infer<typeof InfrastructureQualitySchema>;
 export type InfrastructureInvestment = z.infer<typeof InfrastructureInvestmentSchema>;
 export type MonthlyTrainingFocus = z.infer<typeof MonthlyTrainingFocusSchema>;
+export type Continent = z.infer<typeof ContinentSchema>;
 export type RivalryLevel = z.infer<typeof RivalryLevelSchema>;
 export type Rivalry = z.infer<typeof RivalrySchema>;

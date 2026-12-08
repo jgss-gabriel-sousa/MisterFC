@@ -8,13 +8,18 @@ import {
   type TeamSheet,
 } from '@misterfc/engine';
 import {
+  buildProportionalContinentalPool,
+  computeDynamicContinentalTargetSize,
   computeLeagueStandings,
   filterEligibleStateAndRegionalCompetitions,
   generateRoundRobinFixtures,
   resolveContinentalQualifiers,
+  resolveDynamicNationalCupParticipants,
   resolveLeaguePromotionRelegation,
+  simulateDynamicContinentalTournament,
   simulateKnockoutTournament,
   simulateSingleMatchTrophy,
+  type ContinentalQualificationResult,
   type LeagueStandingRow,
 } from '../competitions/index.js';
 import {
@@ -33,6 +38,7 @@ import {
   type CalendarFixture,
   type Club,
   type CompetitionRule,
+  type Continent,
   type DatabasePack,
   type Manager,
   type Player,
@@ -693,7 +699,6 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
   const primaryLeague =
     leagues.find((l) => l.countryId === 'country_bra' && (l.divisionLevel ?? 1) === 1) ??
     leagues[0];
-  const primaryStandings = primaryLeague ? standingsByLeagueId.get(primaryLeague.id) ?? [] : [];
 
   // 1b) Estaduais e Regionais (encerramento com campeao, vice e pontos historicos)
   const stateRegionalComps = filterEligibleStateAndRegionalCompetitions(
@@ -765,14 +770,27 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     awards.topScorers[0]?.playerId,
   );
 
-  // 3) Resolve copas nacionais
+  // 3) Resolve copas nacionais (escalonamento dinamico para maior potencia de 2 suportada)
   const cupChampionsById = new Map<string, string>();
+  const cupChampionByCountryId = new Map<string, string>();
   for (const comp of save.database.competitions) {
-    if (comp.type !== 'cup' || comp.clubIds.length < 2) {
+    if (comp.type !== 'cup') {
       continue;
     }
-    const cupRes = simulateKnockoutTournament(comp, comp.clubIds, year, 10, runMatch);
+    const cupParticipants = resolveDynamicNationalCupParticipants(
+      comp,
+      save.database.clubs,
+      leagues,
+      standingsByLeagueId,
+    );
+    if (cupParticipants.length < 2) {
+      continue;
+    }
+    const cupRes = simulateKnockoutTournament(comp, cupParticipants, year, 10, runMatch);
     cupChampionsById.set(comp.id, cupRes.championClubId);
+    if (comp.countryId) {
+      cupChampionByCountryId.set(comp.countryId, cupRes.championClubId);
+    }
 
     const mgr = managersByClubId.get(cupRes.championClubId);
     if (mgr) {
@@ -860,74 +878,159 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     });
   }
 
-  // 5) Continentais com transferencia de eliminados e participantes multinacionais
-  if (primaryLeague && primaryStandings.length > 0) {
-    const firstCupChamp = firstCup ? cupChampionsById.get(firstCup.id) : undefined;
-    const mergedByComp: Record<string, string[]> = {};
-    const mergedPrelim: Record<string, string[]> = {};
+  // 5) Continentais separados por continente com vagas proporcionais e tamanho dinamico
+  const countriesById = new Map(save.database.manifest.countries.map((c) => [c.id, c]));
+  const isSecondaryContinental = (comp: CompetitionRule): boolean =>
+    comp.id.includes('sul_americana') || comp.id.includes('europa');
 
-    const topDivLeagues = leagues.filter((l) => (l.divisionLevel ?? 1) === 1);
+  const inferContinentalRegion = (comp: CompetitionRule): Continent => {
+    if (comp.continent) {
+      return comp.continent;
+    }
+    for (const lg of leagues) {
+      if (
+        lg.countryId &&
+        lg.qualificationZones.some((z) => z.targetCompetitionId === comp.id)
+      ) {
+        const c = countriesById.get(lg.countryId);
+        if (c) return c.continent;
+      }
+    }
+    for (const cid of comp.clubIds) {
+      const club = clubsById.get(cid);
+      const c = club ? countriesById.get(club.countryId) : undefined;
+      if (c) return c.continent;
+    }
+    return 'americaSul';
+  };
+
+  const continentalsByRegion = new Map<Continent, CompetitionRule[]>();
+  for (const comp of save.database.competitions) {
+    if (comp.type !== 'continental') continue;
+    const region = inferContinentalRegion(comp);
+    const list = continentalsByRegion.get(region) ?? [];
+    list.push(comp);
+    continentalsByRegion.set(region, list);
+  }
+
+  for (const [region, regionComps] of continentalsByRegion.entries()) {
+    const orderedComps = [...regionComps].sort(
+      (a, b) => Number(isSecondaryContinental(a)) - Number(isSecondaryContinental(b)),
+    );
+    const primaryComp = orderedComps.find((c) => !isSecondaryContinental(c)) ?? orderedComps[0];
+    const secondaryComp = orderedComps.find((c) => isSecondaryContinental(c));
+    if (!primaryComp) continue;
+
+    const regionCountryIds = new Set(
+      save.database.manifest.countries
+        .filter((c) => c.continent === region)
+        .map((c) => c.id),
+    );
+    const regionClubs = save.database.clubs
+      .filter((c) => regionCountryIds.has(c.countryId))
+      .sort((a, b) => b.reputation - a.reputation);
+    const regionClubIdsSet = new Set(regionClubs.map((c) => c.id));
+    if (regionClubs.length < 2) continue;
+
+    const topDivLeagues = leagues.filter(
+      (l) =>
+        (l.divisionLevel ?? 1) === 1 &&
+        l.countryId !== null &&
+        regionCountryIds.has(l.countryId),
+    );
+    const defendingPrimaryId = save.defendingChampions[primaryComp.id];
+    const primaryId = primaryComp.id;
+    const secondaryId = secondaryComp?.id ?? primaryComp.id;
+
+    const leagueEntries: Array<{ league: CompetitionRule; standings: LeagueStandingRow[] }> = [];
+    const qualifiersByLeagueId = new Map<string, ContinentalQualificationResult>();
+    const clubsInTopLeagues = new Set<string>();
+
     for (const lg of topDivLeagues) {
       const lgStandings = standingsByLeagueId.get(lg.id) ?? [];
-      if (lgStandings.length === 0) continue;
-      const isPrimaryCountry = lg.id === primaryLeague.id;
-      const q = resolveContinentalQualifiers(
-        lgStandings,
-        lg,
-        isPrimaryCountry ? firstCupChamp : undefined,
-        isPrimaryCountry ? save.defendingChampions['comp_libertadores'] : undefined,
-      );
-      for (const [cid, list] of Object.entries(q.byCompetition)) {
-        mergedByComp[cid] = [...(mergedByComp[cid] ?? []), ...list];
+      for (const cid of lg.clubIds) {
+        clubsInTopLeagues.add(cid);
       }
-      for (const [cid, list] of Object.entries(q.preliminaryByCompetition)) {
-        mergedPrelim[cid] = [...(mergedPrelim[cid] ?? []), ...list];
+      leagueEntries.push({ league: lg, standings: lgStandings });
+      if (lgStandings.length > 0) {
+        const cupChampId = lg.countryId ? cupChampionByCountryId.get(lg.countryId) : undefined;
+        const q = resolveContinentalQualifiers(
+          lgStandings,
+          lg,
+          cupChampId,
+          defendingPrimaryId && regionClubIdsSet.has(defendingPrimaryId)
+            ? defendingPrimaryId
+            : undefined,
+          primaryId,
+          secondaryId,
+        );
+        qualifiersByLeagueId.set(lg.id, q);
       }
     }
 
-    const leagueCountries = new Set(
-      topDivLeagues.map((l) => l.countryId).filter((c): c is string => c !== null),
-    );
-    const droppedIntoSecondary: string[] = [];
+    const nonLeagueRegionClubs = regionClubs
+      .filter((c) => !clubsInTopLeagues.has(c.id))
+      .map((c) => c.id);
 
-    for (const comp of save.database.competitions) {
-      if (comp.type !== 'continental') {
+    const primaryParticipants = new Set<string>();
+    const droppedByTarget = new Map<string, string[]>();
+
+    for (const comp of orderedComps) {
+      const isSecondary = isSecondaryContinental(comp);
+      const droppedIntoThis = droppedByTarget.get(comp.id) ?? [];
+      const droppedSet = new Set(droppedIntoThis);
+
+      const excludedClubIds = isSecondary
+        ? new Set([...primaryParticipants].filter((cid) => !droppedSet.has(cid)))
+        : undefined;
+
+      const availableCount = isSecondary
+        ? regionClubs.filter((c) => !excludedClubIds?.has(c.id)).length
+        : regionClubs.length;
+
+      const targetSlots = computeDynamicContinentalTargetSize(
+        availableCount,
+        Math.max(2, comp.minClubsRequired),
+        Boolean(secondaryComp && secondaryComp.id !== primaryComp.id),
+        isSecondary,
+        primaryParticipants.size,
+      );
+      if (targetSlots < 2) {
         continue;
       }
-      const isSecondary = comp.id.includes('sul_americana') || comp.id.includes('europa');
-      const targetSize = Math.max(8, comp.minClubsRequired);
-      const foreignGuests = comp.clubIds.filter((cid) => {
-        const club = clubsById.get(cid);
-        return club && !leagueCountries.has(club.countryId);
-      });
 
-      const pool = isSecondary
-        ? Array.from(
-            new Set([
-              ...foreignGuests,
-              ...(mergedByComp[comp.id] ?? []),
-              ...droppedIntoSecondary,
-              ...comp.clubIds,
-            ]),
-          ).slice(0, targetSize)
-        : Array.from(
-            new Set([
-              ...foreignGuests,
-              ...(mergedByComp[comp.id] ?? []),
-              ...(mergedPrelim[comp.id] ?? []),
-              ...comp.clubIds,
-            ]),
-          ).slice(0, targetSize);
+      const pool = buildProportionalContinentalPool({
+        competitionId: comp.id,
+        targetSlots,
+        leagueEntries,
+        qualifiersByLeagueId,
+        fallbackClubIds: isSecondary
+          ? [...droppedIntoThis, ...nonLeagueRegionClubs]
+          : nonLeagueRegionClubs,
+        explicitSeedClubIds: comp.clubIds,
+        defendingChampionId: !isSecondary ? save.defendingChampions[comp.id] : undefined,
+        excludedClubIds,
+        allowedClubIds: regionClubIdsSet,
+      });
 
       if (pool.length < 2) {
         continue;
       }
 
-      const contRes = simulateKnockoutTournament(comp, pool, year, 25, runMatch);
+      const contRes = simulateDynamicContinentalTournament(comp, pool, year, 25, runMatch);
       save.defendingChampions[comp.id] = contRes.championClubId;
 
-      for (const dropped of Object.values(contRes.droppedDownByTarget)) {
-        droppedIntoSecondary.push(...dropped);
+      if (!isSecondary) {
+        for (const cid of contRes.participantsUsed) {
+          primaryParticipants.add(cid);
+        }
+      }
+      for (const [targetId, dropped] of Object.entries(contRes.droppedDownByTarget)) {
+        const list = droppedByTarget.get(targetId) ?? [];
+        for (const did of dropped) {
+          if (!list.includes(did)) list.push(did);
+        }
+        droppedByTarget.set(targetId, list);
       }
 
       const cmgr = managersByClubId.get(contRes.championClubId);

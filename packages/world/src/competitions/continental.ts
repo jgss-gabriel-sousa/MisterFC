@@ -5,9 +5,13 @@ import {
   type LeagueStandingRow,
 } from './league.js';
 import {
+  largestPowerOfTwoAtMost,
   resolveKnockoutTie,
+  selectDynamicCupParticipants,
+  simulateKnockoutTournament,
   type KnockoutMatchRunner,
   type KnockoutPenaltyDecider,
+  type KnockoutTournamentResult,
 } from './knockout.js';
 
 export interface ContinentalQualificationResult {
@@ -20,6 +24,28 @@ export interface GroupStageResult {
   qualifiedClubIds: string[];
   thirdPlacedClubIds: string[];
   fixtures: CalendarFixture[];
+}
+
+export interface ContinentalLeagueEntry {
+  league: CompetitionRule;
+  standings: ReadonlyArray<LeagueStandingRow>;
+}
+
+export interface ProportionalContinentalPoolOptions {
+  competitionId: string;
+  targetSlots: number;
+  leagueEntries: ReadonlyArray<ContinentalLeagueEntry>;
+  qualifiersByLeagueId?: ReadonlyMap<string, ContinentalQualificationResult>;
+  fallbackClubIds?: ReadonlyArray<string>;
+  explicitSeedClubIds?: ReadonlyArray<string>;
+  defendingChampionId?: string;
+  excludedClubIds?: ReadonlySet<string>;
+  allowedClubIds?: ReadonlySet<string>;
+}
+
+export interface DynamicContinentalTournamentResult extends KnockoutTournamentResult {
+  groupTables: LeagueStandingRow[][];
+  thirdPlacedClubIds: string[];
 }
 
 /**
@@ -208,4 +234,176 @@ export function simulateSingleMatchTrophy(
     matchRunner,
     penaltyDecider,
   );
+}
+
+/**
+ * Calcula dinamicamente a maior potencia de 2 suportada para uma competicao continental,
+ * respeitando a existencia ou nao de torneio secundario no mesmo continente.
+ */
+export function computeDynamicContinentalTargetSize(
+  availableClubsCount: number,
+  desiredMax: number,
+  hasSecondary: boolean,
+  isSecondary: boolean,
+  primarySelectedCount = 0,
+): number {
+  if (availableClubsCount < 2) {
+    return 0;
+  }
+
+  const normalizedMax = Math.max(2, desiredMax);
+  if (!hasSecondary) {
+    return largestPowerOfTwoAtMost(Math.min(availableClubsCount, normalizedMax));
+  }
+
+  if (!isSecondary) {
+    if (availableClubsCount >= normalizedMax * 2) {
+      return largestPowerOfTwoAtMost(normalizedMax);
+    }
+    return largestPowerOfTwoAtMost(Math.max(2, Math.floor(availableClubsCount / 2)));
+  }
+
+  const cap = primarySelectedCount > 0 ? Math.min(normalizedMax, primarySelectedCount) : normalizedMax;
+  return largestPowerOfTwoAtMost(Math.min(availableClubsCount, cap));
+}
+
+/**
+ * Monta o pool de clubes para competicao continental de forma proporcional entre todas as
+ * ligas/paises do continente (round-robin por posicao), sem duplicatas nem clubes excluidos.
+ */
+export function buildProportionalContinentalPool(
+  options: ProportionalContinentalPoolOptions,
+): string[] {
+  const ordered: string[] = [];
+  const seen = new Set<string>();
+
+  const pushUnique = (clubId: string | undefined): void => {
+    if (!clubId || seen.has(clubId)) return;
+    if (options.excludedClubIds?.has(clubId)) return;
+    if (options.allowedClubIds && !options.allowedClubIds.has(clubId)) return;
+    seen.add(clubId);
+    ordered.push(clubId);
+  };
+
+  pushUnique(options.defendingChampionId);
+
+  const qualifierQueues: string[][] = [];
+  const standingQueues: string[][] = [];
+
+  for (const entry of options.leagueEntries) {
+    const q = options.qualifiersByLeagueId?.get(entry.league.id);
+    if (q) {
+      qualifierQueues.push([
+        ...(q.byCompetition[options.competitionId] ?? []),
+        ...(q.preliminaryByCompetition[options.competitionId] ?? []),
+      ]);
+    }
+    const standingList =
+      entry.standings.length > 0
+        ? entry.standings.map((row) => row.clubId)
+        : entry.league.clubIds;
+    standingQueues.push([...standingList]);
+  }
+
+  const maxQualLen = qualifierQueues.reduce((acc, q) => Math.max(acc, q.length), 0);
+  for (let slotIdx = 0; slotIdx < maxQualLen; slotIdx++) {
+    for (const queue of qualifierQueues) {
+      pushUnique(queue[slotIdx]);
+    }
+  }
+
+  for (const cid of options.fallbackClubIds ?? []) {
+    pushUnique(cid);
+  }
+
+  const maxStandLen = standingQueues.reduce((acc, q) => Math.max(acc, q.length), 0);
+  for (let rankIdx = 0; rankIdx < maxStandLen; rankIdx++) {
+    for (const queue of standingQueues) {
+      pushUnique(queue[rankIdx]);
+    }
+  }
+
+  for (const cid of options.explicitSeedClubIds ?? []) {
+    pushUnique(cid);
+  }
+
+  return selectDynamicCupParticipants(ordered, options.targetSlots);
+}
+
+/**
+ * Executa competicao continental adaptando fase de grupos + mata-mata ao tamanho dinamico
+ * (8+ clubes -> grupos de 4 + mata-mata; 2 ou 4 clubes -> mata-mata direto).
+ */
+export function simulateDynamicContinentalTournament(
+  competition: CompetitionRule,
+  participantClubIds: ReadonlyArray<string>,
+  year: number,
+  startWeek: number,
+  matchRunner: KnockoutMatchRunner,
+  penaltyDecider?: KnockoutPenaltyDecider,
+): DynamicContinentalTournamentResult {
+  const active = selectDynamicCupParticipants(participantClubIds);
+  if (active.length < 2) {
+    throw new Error(`Competicao continental '${competition.id}' exige ao menos 2 clubes.`);
+  }
+
+  if (active.length >= 8) {
+    const groupRes = simulateGroupStage(
+      active,
+      4,
+      2,
+      year,
+      startWeek,
+      competition.id,
+      matchRunner,
+    );
+    const koStartWeek = Math.min(46, startWeek + 8);
+    const koRes = simulateKnockoutTournament(
+      competition,
+      groupRes.qualifiedClubIds,
+      year,
+      koStartWeek,
+      matchRunner,
+      penaltyDecider,
+    );
+
+    const dropDownByTarget: Record<string, string[]> = {};
+    for (const [target, list] of Object.entries(koRes.droppedDownByTarget)) {
+      dropDownByTarget[target] = [...list];
+    }
+
+    const configuredDropTarget = competition.cupStages.find(
+      (s) => Boolean(s.dropDownToCompetitionId),
+    )?.dropDownToCompetitionId;
+    if (configuredDropTarget && groupRes.thirdPlacedClubIds.length > 0) {
+      const merged = new Set([
+        ...(dropDownByTarget[configuredDropTarget] ?? []),
+        ...groupRes.thirdPlacedClubIds,
+      ]);
+      dropDownByTarget[configuredDropTarget] = Array.from(merged);
+    }
+
+    return {
+      ...koRes,
+      participantsUsed: active,
+      droppedDownByTarget: dropDownByTarget,
+      groupTables: groupRes.groupTables,
+      thirdPlacedClubIds: groupRes.thirdPlacedClubIds,
+      fixtures: [...groupRes.fixtures, ...koRes.fixtures],
+    };
+  }
+
+  const koRes = simulateKnockoutTournament(
+    competition,
+    active,
+    year,
+    startWeek,
+    matchRunner,
+    penaltyDecider,
+  );
+  return {
+    ...koRes,
+    groupTables: [],
+    thirdPlacedClubIds: [],
+  };
 }

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { IdSchema } from '@misterfc/engine';
+import { ContinentSchema } from './common.js';
 
 export const TiebreakerRuleSchema = z.enum([
   'points',
@@ -65,6 +66,7 @@ export const CompetitionRuleSchema = z
     name: z.string().min(1),
     shortName: z.string().min(2),
     countryId: IdSchema.nullable(),
+    continent: ContinentSchema.optional(),
     stateCode: z.string().min(2).max(3).optional(),
     type: CompetitionTypeSchema,
     divisionLevel: z.number().int().min(1).optional(),
