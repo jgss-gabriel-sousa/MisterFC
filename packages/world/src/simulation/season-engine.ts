@@ -1,0 +1,814 @@
+import {
+  SCHEMA_VERSION,
+  createSeededRng,
+  simulateMatch,
+  type SeededRng,
+} from '@misterfc/engine';
+import {
+  computeLeagueStandings,
+  generateRoundRobinFixtures,
+  resolveContinentalQualifiers,
+  resolveLeaguePromotionRelegation,
+  simulateKnockoutTournament,
+  simulateSingleMatchTrophy,
+  type LeagueStandingRow,
+} from '../competitions/index.js';
+import {
+  calculateMatchManagerPoints,
+  compressOldArchives,
+  computeSeasonAwards,
+  getClubTitlePoints,
+  getManagerPlacementBonus,
+  promoteAwardWinnersStarTier,
+  recordClubPointsMatch,
+  recordHeadToHead,
+  updateClubHallOfFame,
+} from '../history/index.js';
+import {
+  SaveGameSchema,
+  type CalendarFixture,
+  type Club,
+  type CompetitionRule,
+  type DatabasePack,
+  type Manager,
+  type Player,
+  type PlayerSeasonTracker,
+  type SaveGame,
+} from '../schemas/index.js';
+import { buildClubTeamSheet, getRivalryWeightMultiplier } from './team-sheet-builder.js';
+
+export interface CreateSaveOptions {
+  saveId: string;
+  seed: number;
+  startYear?: number;
+  humanManagerIds: string[];
+  createdAtIso?: string;
+}
+
+function buildSeasonFixtures(database: DatabasePack, year: number): CalendarFixture[] {
+  const fixtures: CalendarFixture[] = [];
+  for (const comp of database.competitions) {
+    if (comp.type === 'league' && comp.clubIds.length >= 2) {
+      fixtures.push(...generateRoundRobinFixtures(comp, year, 1));
+    }
+  }
+  return fixtures;
+}
+
+/**
+ * Cria um novo SaveGame inicializando calendario da temporada e validando o contrato.
+ */
+export function createSaveGame(database: DatabasePack, options: CreateSaveOptions): SaveGame {
+  const year = options.startYear ?? 2026;
+  const save: SaveGame = {
+    schemaVersion: SCHEMA_VERSION,
+    saveId: options.saveId,
+    seed: options.seed,
+    createdAtIso: options.createdAtIso ?? '2026-01-01T00:00:00.000Z',
+    humanManagerIds: [...options.humanManagerIds],
+    season: {
+      year,
+      currentWeek: 1,
+      fixtures: buildSeasonFixtures(database, year),
+    },
+    database: structuredClone(database),
+    activeOffers: [],
+    scoutAssignments: [],
+    scoutReports: [],
+    archives: [],
+    headToHead: {},
+    clubPointsRanking: {},
+    clubTitlesRanking: {},
+    trophyRoom: [],
+    playerSeasonStats: {},
+    defendingChampions: {},
+  };
+
+  return SaveGameSchema.parse(save);
+}
+
+function indexPlayersByClub(players: ReadonlyArray<Player>): Map<string, Player[]> {
+  const byClub = new Map<string, Player[]>();
+  for (const p of players) {
+    if (!p.clubId) {
+      continue;
+    }
+    let list = byClub.get(p.clubId);
+    if (!list) {
+      list = [];
+      byClub.set(p.clubId, list);
+    }
+    list.push(p);
+  }
+  return byClub;
+}
+
+function distributeFastSimPlayerStats(
+  trackers: Record<string, PlayerSeasonTracker>,
+  startersIds: ReadonlyArray<string>,
+  playersById: ReadonlyMap<string, Player>,
+  clubId: string,
+  goalsScored: number,
+  goalsConceded: number,
+  rng: SeededRng,
+): void {
+  const won = goalsScored > goalsConceded;
+  const drew = goalsScored === goalsConceded;
+  const baseRating = won ? 7.1 : drew ? 6.5 : 5.9;
+
+  const starterPlayers: Player[] = [];
+  for (const id of startersIds) {
+    const p = playersById.get(id);
+    if (p) {
+      starterPlayers.push(p);
+      let tr = trackers[p.id];
+      if (!tr) {
+        tr = {
+          playerId: p.id,
+          clubId,
+          naturalPosition: p.position,
+          matchesInNaturalPos: 0,
+          goals: 0,
+          assists: 0,
+          ratingSum: 0,
+          ratingCount: 0,
+        };
+        trackers[p.id] = tr;
+      }
+      tr.matchesInNaturalPos++;
+      const perf = Math.max(
+        4.5,
+        Math.min(9.8, baseRating + (p.currentAbility - 75) / 40 + (rng.next() - 0.5) * 0.8),
+      );
+      tr.ratingSum += perf;
+      tr.ratingCount++;
+    }
+  }
+
+  const outfield = starterPlayers.filter((p) => !p.isGoalkeeper);
+  if (outfield.length === 0) {
+    return;
+  }
+
+  for (let g = 0; g < goalsScored; g++) {
+    const scorer = rng.pickWeighted(
+      outfield.map((p) => ({
+        item: p,
+        weight:
+          (p.position === 'ATA' ? 4 : p.position === 'MEI' ? 2 : 0.4) *
+          Math.max(10, p.attributes.finalizacao),
+      })),
+    );
+    const scorerTracker = trackers[scorer.id];
+    if (scorerTracker) {
+      scorerTracker.goals++;
+      scorerTracker.ratingSum += 0.9;
+    }
+
+    const creators = outfield.filter((p) => p.id !== scorer.id);
+    if (creators.length > 0) {
+      const creator = rng.pickWeighted(
+        creators.map((p) => ({
+          item: p,
+          weight: (p.position === 'MEI' ? 2.5 : 1) * Math.max(10, p.attributes.visaoJogo),
+        })),
+      );
+      const creatorTracker = trackers[creator.id];
+      if (creatorTracker) {
+        creatorTracker.assists++;
+        creatorTracker.ratingSum += 0.4;
+      }
+    }
+  }
+}
+
+function addTitlePoints(
+  ranking: Record<string, number>,
+  clubId: string,
+  points: number,
+): void {
+  if (points <= 0) return;
+  ranking[clubId] = (ranking[clubId] ?? 0) + points;
+}
+
+/**
+ * Avanca exatamente 1 semana do calendario simulando todos os jogos agendados via Fast Sim.
+ * Ao concluir a semana 52, fecha a temporada automaticamente e prepara o ano seguinte.
+ */
+export function advanceWeek(save: SaveGame, injectedRng?: SeededRng): SaveGame {
+  const rng =
+    injectedRng ?? createSeededRng(save.seed + save.season.year * 100 + save.season.currentWeek);
+
+  const clubsById = new Map<string, Club>(save.database.clubs.map((c) => [c.id, c]));
+  const playersById = new Map<string, Player>(save.database.players.map((p) => [p.id, p]));
+  const playersByClubId = indexPlayersByClub(save.database.players);
+  const competitionsById = new Map<string, CompetitionRule>(
+    save.database.competitions.map((c) => [c.id, c]),
+  );
+  const managersByClubId = new Map<string, Manager>();
+  for (const mgr of save.database.managers) {
+    if (mgr.clubId) {
+      managersByClubId.set(mgr.clubId, mgr);
+    }
+  }
+
+  let matchSeedOffset = save.season.currentWeek * 1000;
+
+  for (const fixture of save.season.fixtures) {
+    if (fixture.played || fixture.week !== save.season.currentWeek) {
+      continue;
+    }
+
+    const homeClub = clubsById.get(fixture.homeClubId);
+    const awayClub = clubsById.get(fixture.awayClubId);
+    const comp = competitionsById.get(fixture.competitionId);
+    if (!homeClub || !awayClub || !comp) {
+      continue;
+    }
+
+    const homeTeam = buildClubTeamSheet(homeClub, playersByClubId.get(homeClub.id) ?? []);
+    const awayTeam = buildClubTeamSheet(awayClub, playersByClubId.get(awayClub.id) ?? []);
+    const rivalryMult = getRivalryWeightMultiplier(
+      homeClub.id,
+      awayClub.id,
+      save.database.rivalries,
+    );
+
+    const result = simulateMatch(
+      {
+        schemaVersion: SCHEMA_VERSION,
+        homeTeam,
+        awayTeam,
+        config: {
+          seed: save.seed + save.season.year * 10_000 + ++matchSeedOffset,
+          neutralVenue: fixture.neutralVenue,
+          isFinal: false,
+          isKnockout: fixture.isKnockout,
+          allowPenalties: fixture.isKnockout,
+          matchWeight: Math.min(5, comp.matchWeight * rivalryMult),
+          stadiumCapacity: homeClub.stadiumCapacity,
+          pitchCondition: homeClub.pitchCondition,
+          mode: 'fast',
+        },
+      },
+      rng,
+    );
+
+    fixture.played = true;
+    fixture.homeGoals = result.homeGoals;
+    fixture.awayGoals = result.awayGoals;
+
+    recordHeadToHead(
+      save.headToHead,
+      homeClub.id,
+      awayClub.id,
+      result.homeGoals,
+      result.awayGoals,
+    );
+    recordClubPointsMatch(
+      save.clubPointsRanking,
+      homeClub.id,
+      awayClub.id,
+      result.homeGoals,
+      result.awayGoals,
+    );
+
+    const divLevel = comp.divisionLevel ?? 1;
+    const homeOutcome =
+      result.homeGoals > result.awayGoals
+        ? 'win'
+        : result.homeGoals === result.awayGoals
+          ? 'draw'
+          : 'loss';
+    const awayOutcome =
+      result.awayGoals > result.homeGoals
+        ? 'win'
+        : result.awayGoals === result.homeGoals
+          ? 'draw'
+          : 'loss';
+
+    const homeMgr = managersByClubId.get(homeClub.id);
+    if (homeMgr) {
+      homeMgr.rankingPoints += calculateMatchManagerPoints(homeOutcome, divLevel, comp.type, false);
+    }
+    const awayMgr = managersByClubId.get(awayClub.id);
+    if (awayMgr) {
+      awayMgr.rankingPoints += calculateMatchManagerPoints(awayOutcome, divLevel, comp.type, true);
+    }
+
+    distributeFastSimPlayerStats(
+      save.playerSeasonStats,
+      homeTeam.starters.map((s) => s.id),
+      playersById,
+      homeClub.id,
+      result.homeGoals,
+      result.awayGoals,
+      rng,
+    );
+    distributeFastSimPlayerStats(
+      save.playerSeasonStats,
+      awayTeam.starters.map((s) => s.id),
+      playersById,
+      awayClub.id,
+      result.awayGoals,
+      result.homeGoals,
+      rng,
+    );
+  }
+
+  for (const player of save.database.players) {
+    if (player.suspensionGamesRemaining > 0) {
+      player.suspensionGamesRemaining = Math.max(0, player.suspensionGamesRemaining - 1);
+    }
+    if (player.injuryDaysRemaining > 0) {
+      player.injuryDaysRemaining = Math.max(0, player.injuryDaysRemaining - 7);
+      if (player.injuryDaysRemaining === 0 && player.status === 'lesionado') {
+        player.status = 'disponivel';
+      }
+    }
+    if (player.suspensionGamesRemaining === 0 && player.status === 'suspenso') {
+      player.status = 'disponivel';
+    }
+    player.energy = Math.min(100, player.energy + 25);
+  }
+
+  if (save.season.currentWeek < 52) {
+    save.season.currentWeek++;
+    return save;
+  }
+
+  return closeSeason(save, rng);
+}
+
+/**
+ * Encerra a temporada atual: resolve copas/continentais/supercopa, premiacoes, Hall da Fama,
+ * acesso/rebaixamento, compressao de historico pos-5 anos e inicia o proximo ano.
+ */
+export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
+  const rng = injectedRng ?? createSeededRng(save.seed + save.season.year * 997);
+  const year = save.season.year;
+
+  const clubsById = new Map<string, Club>(save.database.clubs.map((c) => [c.id, c]));
+  const playersById = new Map<string, Player>(save.database.players.map((p) => [p.id, p]));
+  const playersByClubId = indexPlayersByClub(save.database.players);
+  const managersByClubId = new Map<string, Manager>();
+  for (const mgr of save.database.managers) {
+    if (mgr.clubId) {
+      managersByClubId.set(mgr.clubId, mgr);
+    }
+  }
+
+  let extraSeed = 1;
+  const runMatch = (
+    homeClubId: string,
+    awayClubId: string,
+    options: {
+      neutralVenue: boolean;
+      allowPenalties: boolean;
+      isKnockout: boolean;
+      isFinal: boolean;
+      stageName: string;
+    },
+  ) => {
+    const homeClub = clubsById.get(homeClubId)!;
+    const awayClub = clubsById.get(awayClubId)!;
+    const homeTeam = buildClubTeamSheet(homeClub, playersByClubId.get(homeClub.id) ?? []);
+    const awayTeam = buildClubTeamSheet(awayClub, playersByClubId.get(awayClub.id) ?? []);
+    const res = simulateMatch(
+      {
+        schemaVersion: SCHEMA_VERSION,
+        homeTeam,
+        awayTeam,
+        config: {
+          seed: save.seed + year * 50_000 + extraSeed++,
+          neutralVenue: options.neutralVenue,
+          isFinal: options.isFinal,
+          isKnockout: options.isKnockout,
+          allowPenalties: options.allowPenalties,
+          matchWeight: options.isFinal ? 2.5 : 1.5,
+          stadiumCapacity: homeClub.stadiumCapacity,
+          pitchCondition: homeClub.pitchCondition,
+          mode: 'fast',
+        },
+      },
+      rng,
+    );
+
+    recordHeadToHead(save.headToHead, homeClub.id, awayClub.id, res.homeGoals, res.awayGoals);
+    recordClubPointsMatch(save.clubPointsRanking, homeClub.id, awayClub.id, res.homeGoals, res.awayGoals);
+
+    return {
+      homeGoals: res.homeGoals,
+      awayGoals: res.awayGoals,
+      winnerClubId: res.penaltyShootout?.winnerTeamId,
+    };
+  };
+
+  // 1) Computa classificacoes das ligas
+  const leagues = save.database.competitions
+    .filter((c) => c.type === 'league' && c.clubIds.length >= 2)
+    .sort((a, b) => (a.divisionLevel ?? 99) - (b.divisionLevel ?? 99));
+
+  const standingsByLeagueId = new Map<string, LeagueStandingRow[]>();
+  for (const league of leagues) {
+    const table = computeLeagueStandings(league, save.season.fixtures);
+    standingsByLeagueId.set(league.id, table);
+  }
+
+  const primaryLeague = leagues[0];
+  const primaryStandings = primaryLeague ? standingsByLeagueId.get(primaryLeague.id) ?? [] : [];
+
+  // 2) Premiacoes individuais (Bola de Ouro / Bola de Prata / Artilharia)
+  const trackersList = Object.values(save.playerSeasonStats);
+  const awards = computeSeasonAwards(
+    trackersList,
+    playersById,
+    primaryLeague?.clubIds.length ?? 20,
+  );
+  promoteAwardWinnersStarTier(
+    save.database.players,
+    awards.goldenBallPlayerId,
+    awards.topScorers[0]?.playerId,
+  );
+
+  // 3) Resolve copas nacionais
+  const cupChampionsById = new Map<string, string>();
+  for (const comp of save.database.competitions) {
+    if (comp.type !== 'cup' || comp.clubIds.length < 2) {
+      continue;
+    }
+    const cupRes = simulateKnockoutTournament(comp, comp.clubIds, year, 10, runMatch);
+    cupChampionsById.set(comp.id, cupRes.championClubId);
+
+    const mgr = managersByClubId.get(cupRes.championClubId);
+    if (mgr) {
+      mgr.titlesCount++;
+      mgr.rankingPoints += getManagerPlacementBonus('cup', 1, 1);
+    }
+    const runnerMgr = managersByClubId.get(cupRes.runnerUpClubId);
+    if (runnerMgr) {
+      runnerMgr.rankingPoints += getManagerPlacementBonus('cup', 1, 2);
+    }
+    for (const semiId of cupRes.semifinalistLoserIds) {
+      const sm = managersByClubId.get(semiId);
+      if (sm) sm.rankingPoints += getManagerPlacementBonus('cup', 1, 'semi');
+    }
+
+    addTitlePoints(save.clubTitlesRanking, cupRes.championClubId, getClubTitlePoints('cup', 1, 1));
+    addTitlePoints(save.clubTitlesRanking, cupRes.runnerUpClubId, getClubTitlePoints('cup', 1, 2));
+    for (const semiId of cupRes.semifinalistLoserIds) {
+      addTitlePoints(save.clubTitlesRanking, semiId, getClubTitlePoints('cup', 1, 'semi'));
+    }
+
+    save.trophyRoom.push({
+      year,
+      competitionId: comp.id,
+      competitionName: comp.name,
+      clubId: cupRes.championClubId,
+      managerId: mgr?.id,
+    });
+
+    save.archives.push({
+      year,
+      competitionId: comp.id,
+      championClubId: cupRes.championClubId,
+      runnerUpClubId: cupRes.runnerUpClubId,
+      goldenBallPlayerId: awards.goldenBallPlayerId,
+      silverBallPlayerIds: {},
+      standings: [],
+      topScorers: [],
+      detailedFixtures: cupRes.fixtures,
+      isPrimaryLeague: false,
+      isCompressed: false,
+      detailedFixtureCount: cupRes.fixtures.length,
+    });
+  }
+
+  // 4) Supercopa Nacional a partir da 2a temporada (se houver campeao da liga e da copa distintos)
+  const firstCup = save.database.competitions.find((c) => c.type === 'cup');
+  const prevLeagueChamp = primaryLeague ? save.defendingChampions[primaryLeague.id] : undefined;
+  const prevCupChamp = firstCup ? save.defendingChampions[firstCup.id] : undefined;
+  if (save.archives.length > 0 && prevLeagueChamp && prevCupChamp && prevLeagueChamp !== prevCupChamp) {
+    const superRes = simulateSingleMatchTrophy(
+      'comp_supercopa',
+      prevLeagueChamp,
+      prevCupChamp,
+      year,
+      3,
+      true,
+      1,
+      runMatch,
+    );
+    const smgr = managersByClubId.get(superRes.winnerClubId);
+    if (smgr) {
+      smgr.titlesCount++;
+      smgr.rankingPoints += getManagerPlacementBonus('supercup', 1, 1);
+    }
+    save.trophyRoom.push({
+      year,
+      competitionId: 'comp_supercopa',
+      competitionName: 'Supercopa Nacional',
+      clubId: superRes.winnerClubId,
+      managerId: smgr?.id,
+    });
+  }
+
+  // 5) Continentais com transferencia de eliminados
+  if (primaryLeague && primaryStandings.length > 0) {
+    const firstCupChamp = firstCup ? cupChampionsById.get(firstCup.id) : undefined;
+    const qualifiers = resolveContinentalQualifiers(
+      primaryStandings,
+      primaryLeague,
+      firstCupChamp,
+      save.defendingChampions['comp_libertadores'],
+    );
+
+    const droppedIntoSecondary: string[] = [];
+
+    for (const comp of save.database.competitions) {
+      if (comp.type !== 'continental') {
+        continue;
+      }
+      const isSecondary = comp.id.includes('sul_americana') || comp.id.includes('europa');
+      const pool = isSecondary
+        ? Array.from(
+            new Set([
+              ...(qualifiers.byCompetition[comp.id] ?? []),
+              ...droppedIntoSecondary,
+              ...comp.clubIds,
+            ]),
+          ).slice(0, 8)
+        : Array.from(
+            new Set([
+              ...(qualifiers.byCompetition[comp.id] ?? []),
+              ...(qualifiers.preliminaryByCompetition[comp.id] ?? []),
+              ...comp.clubIds,
+            ]),
+          ).slice(0, 8);
+
+      if (pool.length < 2) {
+        continue;
+      }
+
+      const contRes = simulateKnockoutTournament(comp, pool, year, 25, runMatch);
+      save.defendingChampions[comp.id] = contRes.championClubId;
+
+      for (const dropped of Object.values(contRes.droppedDownByTarget)) {
+        droppedIntoSecondary.push(...dropped);
+      }
+
+      const cmgr = managersByClubId.get(contRes.championClubId);
+      if (cmgr) {
+        cmgr.titlesCount++;
+        cmgr.rankingPoints += getManagerPlacementBonus('continental', 1, 1, isSecondary);
+      }
+      const crunner = managersByClubId.get(contRes.runnerUpClubId);
+      if (crunner) {
+        crunner.rankingPoints += getManagerPlacementBonus('continental', 1, 2, isSecondary);
+      }
+
+      addTitlePoints(
+        save.clubTitlesRanking,
+        contRes.championClubId,
+        getClubTitlePoints('continental', 1, 1, isSecondary),
+      );
+      addTitlePoints(
+        save.clubTitlesRanking,
+        contRes.runnerUpClubId,
+        getClubTitlePoints('continental', 1, 2, isSecondary),
+      );
+
+      save.trophyRoom.push({
+        year,
+        competitionId: comp.id,
+        competitionName: comp.name,
+        clubId: contRes.championClubId,
+        managerId: cmgr?.id,
+      });
+
+      save.archives.push({
+        year,
+        competitionId: comp.id,
+        championClubId: contRes.championClubId,
+        runnerUpClubId: contRes.runnerUpClubId,
+        goldenBallPlayerId: awards.goldenBallPlayerId,
+        silverBallPlayerIds: {},
+        standings: [],
+        topScorers: [],
+        detailedFixtures: contRes.fixtures,
+        isPrimaryLeague: false,
+        isCompressed: false,
+        detailedFixtureCount: contRes.fixtures.length,
+      });
+    }
+  }
+
+  // 6) Arquiva ligas, atualiza rankings finais, Hall da Fama e careerHistory
+  const majorChampions = new Set<string>(Array.from(cupChampionsById.values()));
+
+  for (const league of leagues) {
+    const table = standingsByLeagueId.get(league.id) ?? [];
+    if (table.length < 2) {
+      continue;
+    }
+
+    const champion = table[0]!;
+    const runnerUp = table[1]!;
+    const divLevel = league.divisionLevel ?? 1;
+    save.defendingChampions[league.id] = champion.clubId;
+    if (divLevel === 1) {
+      majorChampions.add(champion.clubId);
+    }
+
+    for (const row of table) {
+      const mgr = managersByClubId.get(row.clubId);
+      if (mgr) {
+        if (row.position === 1) {
+          mgr.titlesCount++;
+        }
+        mgr.rankingPoints += getManagerPlacementBonus('league', divLevel, row.position);
+      }
+      addTitlePoints(
+        save.clubTitlesRanking,
+        row.clubId,
+        getClubTitlePoints('league', divLevel, row.position),
+      );
+    }
+
+    const champMgr = managersByClubId.get(champion.clubId);
+    save.trophyRoom.push({
+      year,
+      competitionId: league.id,
+      competitionName: league.name,
+      clubId: champion.clubId,
+      managerId: champMgr?.id,
+    });
+
+    const leagueFixtures = save.season.fixtures.filter((f) => f.competitionId === league.id);
+    save.archives.push({
+      year,
+      competitionId: league.id,
+      championClubId: champion.clubId,
+      runnerUpClubId: runnerUp.clubId,
+      goldenBallPlayerId: divLevel === 1 ? awards.goldenBallPlayerId : undefined,
+      silverBallPlayerIds: divLevel === 1 ? (awards.silverBallPlayerIds as Record<string, string>) : {},
+      standings: table.map((r) => ({
+        clubId: r.clubId,
+        position: r.position,
+        points: r.points,
+        played: r.played,
+        wins: r.wins,
+        draws: r.draws,
+        losses: r.losses,
+        goalsFor: r.goalsFor,
+        goalsAgainst: r.goalsAgainst,
+      })),
+      topScorers: divLevel === 1 ? awards.topScorers : [],
+      detailedFixtures: leagueFixtures,
+      isPrimaryLeague: divLevel === 1,
+      isCompressed: false,
+      detailedFixtureCount: leagueFixtures.length,
+    });
+  }
+
+  for (const [compId, champId] of cupChampionsById.entries()) {
+    save.defendingChampions[compId] = champId;
+  }
+
+  const trackersByClub = new Map<string, PlayerSeasonTracker[]>();
+  for (const tracker of trackersList) {
+    let list = trackersByClub.get(tracker.clubId);
+    if (!list) {
+      list = [];
+      trackersByClub.set(tracker.clubId, list);
+    }
+    list.push(tracker);
+
+    const player = playersById.get(tracker.playerId);
+    if (player && tracker.matchesInNaturalPos > 0) {
+      player.careerHistory.push({
+        seasonYear: year,
+        clubId: tracker.clubId,
+        matches: tracker.matchesInNaturalPos,
+        goals: tracker.goals,
+        assists: tracker.assists,
+        averageRating:
+          tracker.ratingCount > 0
+            ? Math.round((tracker.ratingSum / tracker.ratingCount) * 10) / 10
+            : 6.5,
+      });
+    }
+  }
+
+  for (const club of save.database.clubs) {
+    updateClubHallOfFame(
+      club,
+      trackersByClub.get(club.id) ?? [],
+      playersById,
+      majorChampions.has(club.id),
+    );
+  }
+
+  // 7) Acesso e Rebaixamento entre divisoes consecutivas
+  for (let i = 0; i < leagues.length - 1; i++) {
+    const upper = leagues[i]!;
+    const lower = leagues[i + 1]!;
+    if (!upper.relegation) {
+      continue;
+    }
+    const upperTable = standingsByLeagueId.get(upper.id) ?? [];
+    const lowerTable = standingsByLeagueId.get(lower.id) ?? [];
+
+    const outcome = resolveLeaguePromotionRelegation(
+      upper,
+      upperTable,
+      lower,
+      lowerTable,
+      (homeId, awayId, legs, neutral) => {
+        if (legs === 1) {
+          const single = runMatch(homeId, awayId, {
+            neutralVenue: neutral,
+            allowPenalties: true,
+            isKnockout: true,
+            isFinal: false,
+            stageName: 'playoff_acesso',
+          });
+          const winner =
+            single.homeGoals > single.awayGoals
+              ? homeId
+              : single.awayGoals > single.homeGoals
+                ? awayId
+                : (single.winnerClubId ?? homeId);
+          return {
+            winnerClubId: winner,
+            loserClubId: winner === homeId ? awayId : homeId,
+          };
+        }
+
+        const leg1 = runMatch(homeId, awayId, {
+          neutralVenue: neutral,
+          allowPenalties: false,
+          isKnockout: true,
+          isFinal: false,
+          stageName: 'playoff_ida',
+        });
+        const leg2 = runMatch(awayId, homeId, {
+          neutralVenue: neutral,
+          allowPenalties: false,
+          isKnockout: true,
+          isFinal: false,
+          stageName: 'playoff_volta',
+        });
+        const homeAgg = leg1.homeGoals + leg2.awayGoals;
+        const awayAgg = leg1.awayGoals + leg2.homeGoals;
+        let winner: string;
+        if (homeAgg > awayAgg) {
+          winner = homeId;
+        } else if (awayAgg > homeAgg) {
+          winner = awayId;
+        } else {
+          const tb = runMatch(awayId, homeId, {
+            neutralVenue: true,
+            allowPenalties: true,
+            isKnockout: true,
+            isFinal: false,
+            stageName: 'playoff_penaltis',
+          });
+          winner = tb.winnerClubId ?? homeId;
+        }
+        return {
+          winnerClubId: winner,
+          loserClubId: winner === homeId ? awayId : homeId,
+        };
+      },
+    );
+
+    upper.clubIds = outcome.nextUpperClubIds;
+    lower.clubIds = outcome.nextLowerClubIds;
+  }
+
+  // 8) Compressao automatica de saves longos (> 5 anos) e preparo da proxima temporada
+  save.archives = compressOldArchives(save.archives, year, 5);
+  save.playerSeasonStats = {};
+
+  const nextYear = year + 1;
+  save.season = {
+    year: nextYear,
+    currentWeek: 1,
+    fixtures: buildSeasonFixtures(save.database, nextYear),
+  };
+
+  return save;
+}
+
+/**
+ * Simula todas as 52 semanas da temporada atual ate iniciar a proxima temporada.
+ */
+export function simulateFullSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
+  const targetYear = save.season.year + 1;
+  let current = save;
+  while (current.season.year < targetYear) {
+    current = advanceWeek(current, injectedRng);
+  }
+  return current;
+}
