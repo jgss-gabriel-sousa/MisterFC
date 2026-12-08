@@ -1,5 +1,117 @@
 [
   {
+    "id": "comp_paulistao",
+    "name": "Campeonato Paulista",
+    "shortName": "Paulistão",
+    "countryId": "country_bra",
+    "type": "state",
+    "stateCode": "SP",
+    "minClubsRequired": 6,
+    "roundRobinTurns": 1,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.2,
+    "clubIds": [
+      "club_palmeiras",
+      "club_sao_paulo",
+      "club_corinthians",
+      "club_bragantino",
+      "club_santos",
+      "club_guarani",
+      "club_ponte_preta",
+      "club_portuguesa"
+    ],
+    "qualificationZones": [],
+    "cupStages": []
+  },
+  {
+    "id": "comp_carioca",
+    "name": "Campeonato Carioca",
+    "shortName": "Carioca",
+    "countryId": "country_bra",
+    "type": "state",
+    "stateCode": "RJ",
+    "minClubsRequired": 6,
+    "roundRobinTurns": 1,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.2,
+    "clubIds": [
+      "club_flamengo",
+      "club_botafogo",
+      "club_fluminense",
+      "club_vasco",
+      "club_volta_redonda",
+      "club_nova_iguacu"
+    ],
+    "qualificationZones": [],
+    "cupStages": []
+  },
+  {
+    "id": "comp_copa_nordeste",
+    "name": "Copa do Nordeste",
+    "shortName": "Lampions",
+    "countryId": "country_bra",
+    "type": "regional",
+    "minClubsRequired": 6,
+    "roundRobinTurns": 1,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.3,
+    "clubIds": [
+      "club_bahia",
+      "club_fortaleza",
+      "club_vitoria",
+      "club_ceara",
+      "club_sport",
+      "club_nautico",
+      "club_crb",
+      "club_abc"
+    ],
+    "qualificationZones": [],
+    "cupStages": []
+  },
+  {
+    "id": "comp_copa_sul_minas",
+    "name": "Copa Sul-Minas",
+    "shortName": "Sul-Minas",
+    "countryId": "country_bra",
+    "type": "regional",
+    "minClubsRequired": 6,
+    "roundRobinTurns": 1,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.3,
+    "clubIds": [
+      "club_atletico_mg",
+      "club_internacional",
+      "club_cruzeiro",
+      "club_gremio",
+      "club_athletico_pr",
+      "club_juventude",
+      "club_america_mg",
+      "club_coritiba"
+    ],
+    "qualificationZones": [],
+    "cupStages": []
+  },
+  {
     "id": "comp_brasileirao_a",
     "name": "Campeonato Brasileiro Serie A",
     "shortName": "Serie A",
@@ -65,8 +177,97 @@
       "playoffRelegationSlots": 0,
       "playoffLegs": 2,
       "promotionPlayoffTeams": 0,
-      "promotionPlayoffSpots": 0
+      "promotionPlayoffSpots": 0,
+      "relegationTargetCompetitionId": "comp_brasileirao_b"
     },
+    "cupStages": []
+  },
+  {
+    "id": "comp_brasileirao_b",
+    "name": "Campeonato Brasileiro Serie B",
+    "shortName": "Serie B",
+    "countryId": "country_bra",
+    "type": "league",
+    "divisionLevel": 2,
+    "minClubsRequired": 10,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.2,
+    "clubIds": [
+      "club_america_mg",
+      "club_coritiba",
+      "club_guarani",
+      "club_ponte_preta",
+      "club_portuguesa",
+      "club_volta_redonda",
+      "club_nova_iguacu",
+      "club_nautico",
+      "club_crb",
+      "club_abc"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 4,
+        "targetCompetitionId": "comp_brasileirao_a",
+        "stage": "group",
+        "colorCode": "blue"
+      }
+    ],
+    "cupStages": []
+  },
+  {
+    "id": "comp_liga_argentina",
+    "name": "Liga Profesional Argentina",
+    "shortName": "Liga ARG",
+    "countryId": "country_arg",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 6,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_river_plate",
+      "club_boca_juniors",
+      "club_racing_arg",
+      "club_independiente",
+      "club_san_lorenzo",
+      "club_estudiantes"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 6,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
     "cupStages": []
   },
   {
@@ -95,10 +296,10 @@
       "club_fortaleza",
       "club_gremio",
       "club_fluminense",
-      "club_vasco",
-      "club_bragantino",
-      "club_athletico_pr",
-      "club_vitoria"
+      "club_america_mg",
+      "club_coritiba",
+      "club_guarani",
+      "club_ponte_preta"
     ],
     "qualificationZones": [
       {
@@ -158,7 +359,7 @@
     "shortName": "Libertadores",
     "countryId": null,
     "type": "continental",
-    "minClubsRequired": 8,
+    "minClubsRequired": 16,
     "tiebreakers": [
       "points",
       "wins",
@@ -173,14 +374,22 @@
       "club_atletico_mg",
       "club_sao_paulo",
       "club_internacional",
-      "club_corinthians",
-      "club_cruzeiro"
+      "club_river_plate",
+      "club_boca_juniors",
+      "club_racing_arg",
+      "club_penarol",
+      "club_nacional_uru",
+      "club_atletico_nacional",
+      "club_colo_colo",
+      "club_olimpia",
+      "club_ldu_quito",
+      "club_ind_del_valle"
     ],
     "qualificationZones": [],
     "cupStages": [
       {
         "stageNumber": 1,
-        "name": "Preliminar",
+        "name": "Oitavas de Final",
         "legs": 2,
         "tieResolution": "aggregateThenPenalties",
         "splitGateRevenue": false,
@@ -189,6 +398,22 @@
       },
       {
         "stageNumber": 2,
+        "name": "Quartas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Semifinal",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 4,
         "name": "Final",
         "legs": 1,
         "tieResolution": "penalties",
@@ -203,7 +428,7 @@
     "shortName": "Sul-Americana",
     "countryId": null,
     "type": "continental",
-    "minClubsRequired": 8,
+    "minClubsRequired": 16,
     "tiebreakers": [
       "points",
       "wins",
@@ -218,13 +443,45 @@
       "club_fortaleza",
       "club_gremio",
       "club_fluminense",
+      "club_independiente",
+      "club_san_lorenzo",
+      "club_estudiantes",
+      "club_america_cali",
+      "club_u_chile",
+      "club_cerro_porteno",
       "club_vasco",
-      "club_bragantino"
+      "club_bragantino",
+      "club_athletico_pr",
+      "club_santos"
     ],
     "qualificationZones": [],
     "cupStages": [
       {
         "stageNumber": 1,
+        "name": "Oitavas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Quartas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Semifinal",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 4,
         "name": "Final",
         "legs": 1,
         "tieResolution": "penalties",

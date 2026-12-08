@@ -96,6 +96,78 @@
       "club_ceara"
     ],
     "level": "historica",
-    "name": "Clássico-Rei"
+    "name": "Classico-Rei"
+  },
+  {
+    "id": "riv_gua_pon",
+    "clubIds": [
+      "club_guarani",
+      "club_ponte_preta"
+    ],
+    "level": "historica",
+    "name": "Derby Campineiro"
+  },
+  {
+    "id": "riv_cap_cfc",
+    "clubIds": [
+      "club_athletico_pr",
+      "club_coritiba"
+    ],
+    "level": "historica",
+    "name": "Atletiba"
+  },
+  {
+    "id": "riv_spo_nau",
+    "clubIds": [
+      "club_sport",
+      "club_nautico"
+    ],
+    "level": "historica",
+    "name": "Classico dos Classicos"
+  },
+  {
+    "id": "riv_riv_boc",
+    "clubIds": [
+      "club_river_plate",
+      "club_boca_juniors"
+    ],
+    "level": "historica",
+    "name": "Superclasico"
+  },
+  {
+    "id": "riv_rac_ind",
+    "clubIds": [
+      "club_racing_arg",
+      "club_independiente"
+    ],
+    "level": "historica",
+    "name": "Clasico de Avellaneda"
+  },
+  {
+    "id": "riv_pen_nac",
+    "clubIds": [
+      "club_penarol",
+      "club_nacional_uru"
+    ],
+    "level": "historica",
+    "name": "Superclasico Uruguayo"
+  },
+  {
+    "id": "riv_oli_cer",
+    "clubIds": [
+      "club_olimpia",
+      "club_cerro_porteno"
+    ],
+    "level": "historica",
+    "name": "Superclasico Paraguayo"
+  },
+  {
+    "id": "riv_col_uch",
+    "clubIds": [
+      "club_colo_colo",
+      "club_u_chile"
+    ],
+    "level": "historica",
+    "name": "Superclasico Chileno"
   }
 ]

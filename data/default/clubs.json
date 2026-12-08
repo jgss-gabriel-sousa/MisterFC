@@ -17,7 +17,7 @@
       "balance": 21000000,
       "monthlyPayroll": 2644800,
       "annualSponsorship": 30800000,
-      "ticketPrice": 86
+      "ticketPrice": 90
     },
     "infrastructure": {
       "estadio": 4,
@@ -68,7 +68,7 @@
       "balance": 21000000,
       "monthlyPayroll": 2644800,
       "annualSponsorship": 30450000,
-      "ticketPrice": 84
+      "ticketPrice": 89
     },
     "infrastructure": {
       "estadio": 4,
@@ -119,7 +119,7 @@
       "balance": 20250000,
       "monthlyPayroll": 2558400,
       "annualSponsorship": 29050000,
-      "ticketPrice": 76
+      "ticketPrice": 81
     },
     "infrastructure": {
       "estadio": 3,
@@ -170,7 +170,7 @@
       "balance": 20000000,
       "monthlyPayroll": 2529600,
       "annualSponsorship": 28700000,
-      "ticketPrice": 74
+      "ticketPrice": 80
     },
     "infrastructure": {
       "estadio": 3,
@@ -221,7 +221,7 @@
       "balance": 19750000,
       "monthlyPayroll": 2500800,
       "annualSponsorship": 29050000,
-      "ticketPrice": 76
+      "ticketPrice": 81
     },
     "infrastructure": {
       "estadio": 3,
@@ -272,7 +272,7 @@
       "balance": 19750000,
       "monthlyPayroll": 2500800,
       "annualSponsorship": 28700000,
-      "ticketPrice": 74
+      "ticketPrice": 80
     },
     "infrastructure": {
       "estadio": 3,
@@ -323,7 +323,7 @@
       "balance": 19500000,
       "monthlyPayroll": 2472000,
       "annualSponsorship": 28700000,
-      "ticketPrice": 74
+      "ticketPrice": 80
     },
     "infrastructure": {
       "estadio": 3,
@@ -374,7 +374,7 @@
       "balance": 19250000,
       "monthlyPayroll": 2443200,
       "annualSponsorship": 28000000,
-      "ticketPrice": 70
+      "ticketPrice": 76
     },
     "infrastructure": {
       "estadio": 3,
@@ -425,7 +425,7 @@
       "balance": 19000000,
       "monthlyPayroll": 2414400,
       "annualSponsorship": 26950000,
-      "ticketPrice": 64
+      "ticketPrice": 71
     },
     "infrastructure": {
       "estadio": 3,
@@ -476,7 +476,7 @@
       "balance": 19250000,
       "monthlyPayroll": 2443200,
       "annualSponsorship": 27300000,
-      "ticketPrice": 66
+      "ticketPrice": 72
     },
     "infrastructure": {
       "estadio": 3,
@@ -527,7 +527,7 @@
       "balance": 19000000,
       "monthlyPayroll": 2414400,
       "annualSponsorship": 28000000,
-      "ticketPrice": 70
+      "ticketPrice": 76
     },
     "infrastructure": {
       "estadio": 3,
@@ -578,7 +578,7 @@
       "balance": 18750000,
       "monthlyPayroll": 2385600,
       "annualSponsorship": 27650000,
-      "ticketPrice": 68
+      "ticketPrice": 74
     },
     "infrastructure": {
       "estadio": 3,
@@ -629,7 +629,7 @@
       "balance": 18500000,
       "monthlyPayroll": 2356800,
       "annualSponsorship": 26950000,
-      "ticketPrice": 64
+      "ticketPrice": 71
     },
     "infrastructure": {
       "estadio": 3,
@@ -680,7 +680,7 @@
       "balance": 18500000,
       "monthlyPayroll": 2356800,
       "annualSponsorship": 25900000,
-      "ticketPrice": 58
+      "ticketPrice": 65
     },
     "infrastructure": {
       "estadio": 3,
@@ -731,7 +731,7 @@
       "balance": 18500000,
       "monthlyPayroll": 2356800,
       "annualSponsorship": 26600000,
-      "ticketPrice": 62
+      "ticketPrice": 69
     },
     "infrastructure": {
       "estadio": 3,
@@ -782,7 +782,7 @@
       "balance": 17750000,
       "monthlyPayroll": 2270400,
       "annualSponsorship": 24500000,
-      "ticketPrice": 50
+      "ticketPrice": 58
     },
     "infrastructure": {
       "estadio": 3,
@@ -833,7 +833,7 @@
       "balance": 17500000,
       "monthlyPayroll": 2241600,
       "annualSponsorship": 23800000,
-      "ticketPrice": 46
+      "ticketPrice": 54
     },
     "infrastructure": {
       "estadio": 3,
@@ -884,7 +884,7 @@
       "balance": 17750000,
       "monthlyPayroll": 2270400,
       "annualSponsorship": 24850000,
-      "ticketPrice": 52
+      "ticketPrice": 60
     },
     "infrastructure": {
       "estadio": 3,
@@ -935,7 +935,7 @@
       "balance": 17750000,
       "monthlyPayroll": 2270400,
       "annualSponsorship": 25200000,
-      "ticketPrice": 54
+      "ticketPrice": 62
     },
     "infrastructure": {
       "estadio": 3,
@@ -986,7 +986,1317 @@
       "balance": 18750000,
       "monthlyPayroll": 2385600,
       "annualSponsorship": 28000000,
-      "ticketPrice": 70
+      "ticketPrice": 76
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_america_mg",
+    "name": "America Mineiro",
+    "shortName": "AME",
+    "countryId": "country_bra",
+    "stateCode": "MG",
+    "primaryColor": "#006837",
+    "secondaryColor": "#111111",
+    "badgeFile": "club_america_mg.png",
+    "stadiumName": "Independencia",
+    "stadiumCapacity": 23018,
+    "pitchCondition": "muitoBom",
+    "reputation": 70,
+    "fanTrust": 72,
+    "finances": {
+      "balance": 17250000,
+      "monthlyPayroll": 2212800,
+      "annualSponsorship": 24500000,
+      "ticketPrice": 58
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_coritiba",
+    "name": "Coritiba",
+    "shortName": "CFC",
+    "countryId": "country_bra",
+    "stateCode": "PR",
+    "primaryColor": "#006837",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_coritiba.png",
+    "stadiumName": "Couto Pereira",
+    "stadiumCapacity": 40502,
+    "pitchCondition": "muitoBom",
+    "reputation": 73,
+    "fanTrust": 71,
+    "finances": {
+      "balance": 17500000,
+      "monthlyPayroll": 2241600,
+      "annualSponsorship": 25550000,
+      "ticketPrice": 63
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_guarani",
+    "name": "Guarani",
+    "shortName": "GUA",
+    "countryId": "country_bra",
+    "stateCode": "SP",
+    "primaryColor": "#007a3d",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_guarani.png",
+    "stadiumName": "Brinco de Ouro",
+    "stadiumCapacity": 29130,
+    "pitchCondition": "muitoBom",
+    "reputation": 66,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 16500000,
+      "monthlyPayroll": 2126400,
+      "annualSponsorship": 23100000,
+      "ticketPrice": 51
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_ponte_preta",
+    "name": "Ponte Preta",
+    "shortName": "PON",
+    "countryId": "country_bra",
+    "stateCode": "SP",
+    "primaryColor": "#111111",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_ponte_preta.png",
+    "stadiumName": "Moises Lucarelli",
+    "stadiumCapacity": 17728,
+    "pitchCondition": "muitoBom",
+    "reputation": 67,
+    "fanTrust": 71,
+    "finances": {
+      "balance": 16750000,
+      "monthlyPayroll": 2155200,
+      "annualSponsorship": 23450000,
+      "ticketPrice": 53
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_portuguesa",
+    "name": "Portuguesa",
+    "shortName": "LUS",
+    "countryId": "country_bra",
+    "stateCode": "SP",
+    "primaryColor": "#c8102e",
+    "secondaryColor": "#006437",
+    "badgeFile": "club_portuguesa.png",
+    "stadiumName": "Caninde",
+    "stadiumCapacity": 21004,
+    "pitchCondition": "muitoBom",
+    "reputation": 64,
+    "fanTrust": 73,
+    "finances": {
+      "balance": 16250000,
+      "monthlyPayroll": 2097600,
+      "annualSponsorship": 22400000,
+      "ticketPrice": 47
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_volta_redonda",
+    "name": "Volta Redonda",
+    "shortName": "VRE",
+    "countryId": "country_bra",
+    "stateCode": "RJ",
+    "primaryColor": "#f5c400",
+    "secondaryColor": "#111111",
+    "badgeFile": "club_volta_redonda.png",
+    "stadiumName": "Raulino de Oliveira",
+    "stadiumCapacity": 20255,
+    "pitchCondition": "muitoBom",
+    "reputation": 65,
+    "fanTrust": 76,
+    "finances": {
+      "balance": 16500000,
+      "monthlyPayroll": 2126400,
+      "annualSponsorship": 22750000,
+      "ticketPrice": 49
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_nova_iguacu",
+    "name": "Nova Iguacu",
+    "shortName": "NIG",
+    "countryId": "country_bra",
+    "stateCode": "RJ",
+    "primaryColor": "#ff6600",
+    "secondaryColor": "#111111",
+    "badgeFile": "club_nova_iguacu.png",
+    "stadiumName": "Laranjão",
+    "stadiumCapacity": 1810,
+    "pitchCondition": "muitoBom",
+    "reputation": 61,
+    "fanTrust": 77,
+    "finances": {
+      "balance": 16000000,
+      "monthlyPayroll": 2068800,
+      "annualSponsorship": 21350000,
+      "ticketPrice": 42
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_nautico",
+    "name": "Nautico",
+    "shortName": "NAU",
+    "countryId": "country_bra",
+    "stateCode": "PE",
+    "primaryColor": "#c8102e",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_nautico.png",
+    "stadiumName": "Aflitos",
+    "stadiumCapacity": 20856,
+    "pitchCondition": "muitoBom",
+    "reputation": 67,
+    "fanTrust": 72,
+    "finances": {
+      "balance": 16500000,
+      "monthlyPayroll": 2126400,
+      "annualSponsorship": 23450000,
+      "ticketPrice": 53
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_crb",
+    "name": "CRB",
+    "shortName": "CRB",
+    "countryId": "country_bra",
+    "stateCode": "AL",
+    "primaryColor": "#c8102e",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_crb.png",
+    "stadiumName": "Rei Pele",
+    "stadiumCapacity": 17126,
+    "pitchCondition": "muitoBom",
+    "reputation": 66,
+    "fanTrust": 74,
+    "finances": {
+      "balance": 16750000,
+      "monthlyPayroll": 2155200,
+      "annualSponsorship": 23100000,
+      "ticketPrice": 51
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_abc",
+    "name": "ABC",
+    "shortName": "ABC",
+    "countryId": "country_bra",
+    "stateCode": "RN",
+    "primaryColor": "#111111",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_abc.png",
+    "stadiumName": "Frasqueirao",
+    "stadiumCapacity": 15640,
+    "pitchCondition": "muitoBom",
+    "reputation": 62,
+    "fanTrust": 74,
+    "finances": {
+      "balance": 16000000,
+      "monthlyPayroll": 2068800,
+      "annualSponsorship": 21700000,
+      "ticketPrice": 44
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_river_plate",
+    "name": "River Plate",
+    "shortName": "RIV",
+    "countryId": "country_arg",
+    "primaryColor": "#d50032",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_river_plate.png",
+    "stadiumName": "Mas Monumental",
+    "stadiumCapacity": 84567,
+    "pitchCondition": "excelente",
+    "reputation": 87,
+    "fanTrust": 82,
+    "finances": {
+      "balance": 20750000,
+      "monthlyPayroll": 2616000,
+      "annualSponsorship": 30450000,
+      "ticketPrice": 89
+    },
+    "infrastructure": {
+      "estadio": 4,
+      "base": 4,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "ofensivo",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "alta",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_boca_juniors",
+    "name": "Boca Juniors",
+    "shortName": "BOC",
+    "countryId": "country_arg",
+    "primaryColor": "#003da5",
+    "secondaryColor": "#f5c400",
+    "badgeFile": "club_boca_juniors.png",
+    "stadiumName": "La Bombonera",
+    "stadiumCapacity": 54000,
+    "pitchCondition": "excelente",
+    "reputation": 86,
+    "fanTrust": 79,
+    "finances": {
+      "balance": 20250000,
+      "monthlyPayroll": 2558400,
+      "annualSponsorship": 30100000,
+      "ticketPrice": 87
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "ofensivo",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "alta",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_racing_arg",
+    "name": "Racing Club",
+    "shortName": "RAC",
+    "countryId": "country_arg",
+    "primaryColor": "#4fa3e3",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_racing_arg.png",
+    "stadiumName": "El Cilindro",
+    "stadiumCapacity": 51000,
+    "pitchCondition": "excelente",
+    "reputation": 81,
+    "fanTrust": 83,
+    "finances": {
+      "balance": 20000000,
+      "monthlyPayroll": 2529600,
+      "annualSponsorship": 28350000,
+      "ticketPrice": 78
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "ofensivo",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "alta",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_independiente",
+    "name": "Independiente",
+    "shortName": "IND",
+    "countryId": "country_arg",
+    "primaryColor": "#c8102e",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_independiente.png",
+    "stadiumName": "Libertadores de America",
+    "stadiumCapacity": 42069,
+    "pitchCondition": "muitoBom",
+    "reputation": 79,
+    "fanTrust": 74,
+    "finances": {
+      "balance": 19000000,
+      "monthlyPayroll": 2414400,
+      "annualSponsorship": 27650000,
+      "ticketPrice": 74
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_san_lorenzo",
+    "name": "San Lorenzo",
+    "shortName": "SLO",
+    "countryId": "country_arg",
+    "primaryColor": "#00205b",
+    "secondaryColor": "#c8102e",
+    "badgeFile": "club_san_lorenzo.png",
+    "stadiumName": "Nuevo Gasometro",
+    "stadiumCapacity": 47964,
+    "pitchCondition": "muitoBom",
+    "reputation": 77,
+    "fanTrust": 71,
+    "finances": {
+      "balance": 18750000,
+      "monthlyPayroll": 2385600,
+      "annualSponsorship": 26950000,
+      "ticketPrice": 71
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_estudiantes",
+    "name": "Estudiantes LP",
+    "shortName": "EST",
+    "countryId": "country_arg",
+    "primaryColor": "#c8102e",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_estudiantes.png",
+    "stadiumName": "Jorge Luis Hirschi",
+    "stadiumCapacity": 32530,
+    "pitchCondition": "muitoBom",
+    "reputation": 78,
+    "fanTrust": 78,
+    "finances": {
+      "balance": 19250000,
+      "monthlyPayroll": 2443200,
+      "annualSponsorship": 27300000,
+      "ticketPrice": 72
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_penarol",
+    "name": "Penarol",
+    "shortName": "PEN",
+    "countryId": "country_uru",
+    "primaryColor": "#f5c400",
+    "secondaryColor": "#111111",
+    "badgeFile": "club_penarol.png",
+    "stadiumName": "Campeon del Siglo",
+    "stadiumCapacity": 40700,
+    "pitchCondition": "muitoBom",
+    "reputation": 81,
+    "fanTrust": 82,
+    "finances": {
+      "balance": 19500000,
+      "monthlyPayroll": 2472000,
+      "annualSponsorship": 28350000,
+      "ticketPrice": 78
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_nacional_uru",
+    "name": "Nacional URU",
+    "shortName": "NAC",
+    "countryId": "country_uru",
+    "primaryColor": "#0033a0",
+    "secondaryColor": "#c8102e",
+    "badgeFile": "club_nacional_uru.png",
+    "stadiumName": "Gran Parque Central",
+    "stadiumCapacity": 34000,
+    "pitchCondition": "muitoBom",
+    "reputation": 80,
+    "fanTrust": 78,
+    "finances": {
+      "balance": 19250000,
+      "monthlyPayroll": 2443200,
+      "annualSponsorship": 28000000,
+      "ticketPrice": 76
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_atletico_nacional",
+    "name": "Atletico Nacional",
+    "shortName": "ATN",
+    "countryId": "country_col",
+    "primaryColor": "#006837",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_atletico_nacional.png",
+    "stadiumName": "Atanasio Girardot",
+    "stadiumCapacity": 44826,
+    "pitchCondition": "muitoBom",
+    "reputation": 80,
+    "fanTrust": 80,
+    "finances": {
+      "balance": 19250000,
+      "monthlyPayroll": 2443200,
+      "annualSponsorship": 28000000,
+      "ticketPrice": 76
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_america_cali",
+    "name": "America de Cali",
+    "shortName": "AMC",
+    "countryId": "country_col",
+    "primaryColor": "#c8102e",
+    "secondaryColor": "#ffffff",
+    "badgeFile": "club_america_cali.png",
+    "stadiumName": "Pascual Guerrero",
+    "stadiumCapacity": 37899,
+    "pitchCondition": "muitoBom",
+    "reputation": 76,
+    "fanTrust": 75,
+    "finances": {
+      "balance": 18500000,
+      "monthlyPayroll": 2356800,
+      "annualSponsorship": 26600000,
+      "ticketPrice": 69
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_colo_colo",
+    "name": "Colo-Colo",
+    "shortName": "COL",
+    "countryId": "country_chi",
+    "primaryColor": "#ffffff",
+    "secondaryColor": "#111111",
+    "badgeFile": "club_colo_colo.png",
+    "stadiumName": "Monumental David Arellano",
+    "stadiumCapacity": 43667,
+    "pitchCondition": "muitoBom",
+    "reputation": 79,
+    "fanTrust": 81,
+    "finances": {
+      "balance": 19000000,
+      "monthlyPayroll": 2414400,
+      "annualSponsorship": 27650000,
+      "ticketPrice": 74
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_u_chile",
+    "name": "Universidad de Chile",
+    "shortName": "UCH",
+    "countryId": "country_chi",
+    "primaryColor": "#003da5",
+    "secondaryColor": "#c8102e",
+    "badgeFile": "club_u_chile.png",
+    "stadiumName": "Estadio Nacional",
+    "stadiumCapacity": 48665,
+    "pitchCondition": "muitoBom",
+    "reputation": 77,
+    "fanTrust": 78,
+    "finances": {
+      "balance": 18750000,
+      "monthlyPayroll": 2385600,
+      "annualSponsorship": 26950000,
+      "ticketPrice": 71
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_olimpia",
+    "name": "Olimpia",
+    "shortName": "OLI",
+    "countryId": "country_par",
+    "primaryColor": "#ffffff",
+    "secondaryColor": "#111111",
+    "badgeFile": "club_olimpia.png",
+    "stadiumName": "Defensores del Chaco",
+    "stadiumCapacity": 42354,
+    "pitchCondition": "muitoBom",
+    "reputation": 79,
+    "fanTrust": 80,
+    "finances": {
+      "balance": 19000000,
+      "monthlyPayroll": 2414400,
+      "annualSponsorship": 27650000,
+      "ticketPrice": 74
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_cerro_porteno",
+    "name": "Cerro Porteno",
+    "shortName": "CER",
+    "countryId": "country_par",
+    "primaryColor": "#c8102e",
+    "secondaryColor": "#0033a0",
+    "badgeFile": "club_cerro_porteno.png",
+    "stadiumName": "La Nueva Olla",
+    "stadiumCapacity": 45000,
+    "pitchCondition": "muitoBom",
+    "reputation": 77,
+    "fanTrust": 76,
+    "finances": {
+      "balance": 18750000,
+      "monthlyPayroll": 2385600,
+      "annualSponsorship": 26950000,
+      "ticketPrice": 71
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_ldu_quito",
+    "name": "LDU Quito",
+    "shortName": "LDU",
+    "countryId": "country_ecu",
+    "primaryColor": "#ffffff",
+    "secondaryColor": "#d21034",
+    "badgeFile": "club_ldu_quito.png",
+    "stadiumName": "Rodrigo Paz Delgado",
+    "stadiumCapacity": 41575,
+    "pitchCondition": "muitoBom",
+    "reputation": 80,
+    "fanTrust": 79,
+    "finances": {
+      "balance": 19500000,
+      "monthlyPayroll": 2472000,
+      "annualSponsorship": 28000000,
+      "ticketPrice": 76
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 2
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-3-3",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "construtor",
+        "slot_5": "alaOfensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "atacanteProfundidade",
+        "slot_10": "pivo",
+        "slot_11": "falso9"
+      }
+    },
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_ind_del_valle",
+    "name": "Independiente del Valle",
+    "shortName": "IDV",
+    "countryId": "country_ecu",
+    "primaryColor": "#111111",
+    "secondaryColor": "#e91e8c",
+    "badgeFile": "club_ind_del_valle.png",
+    "stadiumName": "Banco Guayaquil",
+    "stadiumCapacity": 12000,
+    "pitchCondition": "muitoBom",
+    "reputation": 81,
+    "fanTrust": 81,
+    "finances": {
+      "balance": 19750000,
+      "monthlyPayroll": 2500800,
+      "annualSponsorship": 28350000,
+      "ticketPrice": 78
     },
     "infrastructure": {
       "estadio": 3,
