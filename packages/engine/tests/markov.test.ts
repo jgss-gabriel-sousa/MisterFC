@@ -10,12 +10,17 @@ describe('Cadeia de Markov de lances', () => {
       controle: 1,
       pressaoAdversaria: 1,
       qualidadeFinalizacao: 2,
+      foulWeightMultiplier: 2,
+      counterAttackQualityBonus: 0.1,
     };
 
     for (const state of [
       'posseIntermediaria',
       'posseOfensiva',
       'posseDefensiva',
+      'contraAtaque',
+      'bolaParada',
+      'escanteio',
       'finalizacao',
     ] as const) {
       const transitions = resolveTransitions(state, extremeCtx);
@@ -25,22 +30,27 @@ describe('Cadeia de Markov de lances', () => {
     }
   });
 
-  it('atribui defesaGoleiro e desarme ao time defensor e gol/fora ao atacante', () => {
+  it('atribui defesaGoleiro, desarme e falta ao time defensor e gol/fora ao atacante', () => {
     const ctx: PlayContext = {
       agressividade: 0.3,
       controle: 0.3,
       pressaoAdversaria: 0.25,
       qualidadeFinalizacao: 0.28,
+      foulWeightMultiplier: 1.5,
     };
     const rng = createSeededRng(42);
     const seen = new Set<string>();
 
-    for (let i = 0; i < 600; i++) {
+    for (let i = 0; i < 800; i++) {
       const outcome = simulatePlay(ctx, 'club_atk', 'club_def', rng, true);
       seen.add(outcome.terminalState);
       expect(outcome.stateSequence.length).toBeLessThanOrEqual(MAX_MARKOV_STEPS + 1);
 
-      if (outcome.terminalState === 'defesaGoleiro' || outcome.terminalState === 'desarme') {
+      if (
+        outcome.terminalState === 'defesaGoleiro' ||
+        outcome.terminalState === 'desarme' ||
+        outcome.terminalState === 'falta'
+      ) {
         expect(outcome.authorTeamId).toBe('club_def');
         expect(outcome.opponentTeamId).toBe('club_atk');
       } else {
@@ -53,6 +63,22 @@ describe('Cadeia de Markov de lances', () => {
     expect(seen.has('defesaGoleiro')).toBe(true);
     expect(seen.has('finalizacaoFora')).toBe(true);
     expect(seen.has('desarme')).toBe(true);
+    expect(seen.has('falta')).toBe(true);
+  });
+
+  it('suporta estados iniciais contraAtaque, bolaParada e escanteio', () => {
+    const ctx: PlayContext = {
+      agressividade: 0.25,
+      controle: 0.29,
+      pressaoAdversaria: 0.19,
+      qualidadeFinalizacao: 0.27,
+    };
+    const rng = createSeededRng(10);
+
+    for (const initialState of ['contraAtaque', 'bolaParada', 'escanteio'] as const) {
+      const outcome = simulatePlay(ctx, 'club_atk', 'club_def', rng, true, initialState);
+      expect(outcome.stateSequence[0]).toBe(initialState);
+    }
   });
 
   it('alinha computeShotXg exatamente com a probabilidade normalizada de gol', () => {

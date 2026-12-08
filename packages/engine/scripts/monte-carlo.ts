@@ -7,9 +7,20 @@ import {
   simulatePenaltyShootout,
   type MatchInput,
   type PlayerMatchState,
+  type TacticalSetup,
 } from '../src/index.js';
 
-function makeTeam(clubId: string, name: string, rating: number) {
+function makeTeam(
+  clubId: string,
+  name: string,
+  rating: number,
+  options?: {
+    fisico?: number;
+    strikerSpeed?: number;
+    strikerRole?: 'pivo' | 'atacanteProfundidade';
+    tactics?: Partial<TacticalSetup>;
+  },
+) {
   const gk: PlayerMatchState = {
     id: `${clubId}_gk`,
     name: `GK ${name}`,
@@ -30,37 +41,40 @@ function makeTeam(clubId: string, name: string, rating: number) {
       jogoAereo: rating,
       saidaComPes: rating,
       agilidade: rating,
-      fisico: rating,
+      fisico: options?.fisico ?? rating,
       posicionamento: rating,
       defesaPenaltis: rating,
     },
   };
 
-  const outfield: PlayerMatchState[] = Array.from({ length: 10 }, (_, idx) => ({
-    id: `${clubId}_p_${idx + 1}`,
-    name: `Player ${idx + 1}`,
-    position: idx < 4 ? 'ZAG' : idx < 8 ? 'MEI' : 'ATA',
-    secondaryPositions: [],
-    preferredFoot: 'direito',
-    preferredSide: 'centro',
-    role: idx < 4 ? 'rebatedor' : idx < 8 ? 'boxToBox' : 'pivo',
-    traits: ['racudo'],
-    energy: 100,
-    moral: 75,
-    yellowCards: 0,
-    redCard: false,
-    injured: false,
-    isGoalkeeper: false,
-    attributes: {
-      finalizacao: rating,
-      passe: rating,
-      drible: rating,
-      defesa: rating,
-      velocidade: rating,
-      fisico: rating,
-      visaoJogo: rating,
-    },
-  }));
+  const outfield: PlayerMatchState[] = Array.from({ length: 10 }, (_, idx) => {
+    const isStriker = idx >= 8;
+    return {
+      id: `${clubId}_p_${idx + 1}`,
+      name: `Player ${idx + 1}`,
+      position: idx < 4 ? 'ZAG' : idx < 8 ? 'MEI' : 'ATA',
+      secondaryPositions: [],
+      preferredFoot: 'direito',
+      preferredSide: 'centro',
+      role: idx < 4 ? 'rebatedor' : idx < 8 ? 'boxToBox' : (options?.strikerRole ?? 'pivo'),
+      traits: ['lider'],
+      energy: 100,
+      moral: 75,
+      yellowCards: 0,
+      redCard: false,
+      injured: false,
+      isGoalkeeper: false,
+      attributes: {
+        finalizacao: rating,
+        passe: rating,
+        drible: rating,
+        defesa: rating,
+        velocidade: isStriker && options?.strikerSpeed !== undefined ? options.strikerSpeed : rating,
+        fisico: options?.fisico ?? rating,
+        visaoJogo: rating,
+      },
+    };
+  });
 
   return {
     clubId,
@@ -74,6 +88,7 @@ function makeTeam(clubId: string, name: string, rating: number) {
       linhaDefensiva: 'media' as const,
       intensidadeMarcacao: 'media' as const,
       roleBySlot: { slot_1: 'goleiro' as const },
+      ...options?.tactics,
     },
     reputation: 75,
     fanTrust: 70,
@@ -182,6 +197,112 @@ if (mismatchBatch.homeWinRate <= mismatchBatch.awayWinRate * 3) {
   failures.push('Desnivel 88 vs 62 nao gerou favoritismo suficiente.');
 }
 
+// 4) Pedra-Papel-Tesoura Tatico (2.000 jogos por subcenario)
+const rpsBaseConfig = {
+  seed: 1,
+  neutralVenue: true,
+  isFinal: false,
+  isKnockout: false,
+  allowPenalties: false,
+  matchWeight: 1,
+  stadiumCapacity: 40000,
+  pitchCondition: 'muitoBom' as const,
+  mode: 'full' as const,
+};
+
+let highLineConceded = 0;
+let lowLineConceded = 0;
+let highLineCountersAgainst = 0;
+let lowLineCountersAgainst = 0;
+
+const fastDepthAway = makeTeam('club_depth', 'Depth', 75, {
+  strikerSpeed: 90,
+  strikerRole: 'atacanteProfundidade',
+});
+
+for (let i = 1; i <= 2000; i++) {
+  const highRes = simulateMatch({
+    schemaVersion: SCHEMA_VERSION,
+    homeTeam: makeTeam('club_high', 'High', 75, { tactics: { linhaDefensiva: 'alta' } }),
+    awayTeam: fastDepthAway,
+    config: { ...rpsBaseConfig, seed: i },
+  });
+  highLineConceded += highRes.awayGoals;
+  highLineCountersAgainst += highRes.events.filter(
+    (e) => e.type === 'contraAtaque' && e.teamId === 'club_depth',
+  ).length;
+
+  const lowRes = simulateMatch({
+    schemaVersion: SCHEMA_VERSION,
+    homeTeam: makeTeam('club_low', 'Low', 75, { tactics: { linhaDefensiva: 'baixa' } }),
+    awayTeam: fastDepthAway,
+    config: { ...rpsBaseConfig, seed: i },
+  });
+  lowLineConceded += lowRes.awayGoals;
+  lowLineCountersAgainst += lowRes.events.filter(
+    (e) => e.type === 'contraAtaque' && e.teamId === 'club_depth',
+  ).length;
+}
+
+console.log('4a) RPS Linha Alta vs Baixa contra Atacante Profundidade (2k):', {
+  highLineConceded,
+  lowLineConceded,
+  highLineCountersAgainst,
+  lowLineCountersAgainst,
+});
+if (highLineConceded <= lowLineConceded || highLineCountersAgainst <= lowLineCountersAgainst) {
+  failures.push('RPS 1 falhou: Linha Alta nao sofreu mais contra-ataques/gols contra atacante de profundidade.');
+}
+
+let lowPhysEndEnergy = 0;
+let highPhysEndEnergy = 0;
+let lowPhysPost65Conceded = 0;
+let highPhysPost65Conceded = 0;
+
+for (let i = 1; i <= 1000; i++) {
+  const lowPhysRes = simulateMatch({
+    schemaVersion: SCHEMA_VERSION,
+    homeTeam: makeTeam('club_lp', 'LowPhys', 75, {
+      fisico: 55,
+      tactics: { intensidadeMarcacao: 'pressaoAlta' },
+    }),
+    awayTeam: makeTeam('club_opp', 'Opp', 75),
+    config: { ...rpsBaseConfig, seed: i },
+  });
+  const homeStatsLow = lowPhysRes.playerStats.filter((p) => p.teamId === 'club_lp');
+  lowPhysEndEnergy +=
+    homeStatsLow.reduce((s, p) => s + p.endEnergy, 0) / Math.max(1, homeStatsLow.length);
+  lowPhysPost65Conceded += lowPhysRes.events.filter(
+    (e) => e.type === 'gol' && e.teamId === 'club_opp' && e.minute > 65,
+  ).length;
+
+  const highPhysRes = simulateMatch({
+    schemaVersion: SCHEMA_VERSION,
+    homeTeam: makeTeam('club_hp', 'HighPhys', 75, {
+      fisico: 85,
+      tactics: { intensidadeMarcacao: 'pressaoAlta' },
+    }),
+    awayTeam: makeTeam('club_opp', 'Opp', 75),
+    config: { ...rpsBaseConfig, seed: i },
+  });
+  const homeStatsHigh = highPhysRes.playerStats.filter((p) => p.teamId === 'club_hp');
+  highPhysEndEnergy +=
+    homeStatsHigh.reduce((s, p) => s + p.endEnergy, 0) / Math.max(1, homeStatsHigh.length);
+  highPhysPost65Conceded += highPhysRes.events.filter(
+    (e) => e.type === 'gol' && e.teamId === 'club_opp' && e.minute > 65,
+  ).length;
+}
+
+console.log('4b) RPS Pressao Alta Fisico 55 vs 85 (1k):', {
+  avgEnergyLowPhys: lowPhysEndEnergy / 1000,
+  avgEnergyHighPhys: highPhysEndEnergy / 1000,
+  lowPhysPost65Conceded,
+  highPhysPost65Conceded,
+});
+if (lowPhysEndEnergy >= highPhysEndEnergy || lowPhysPost65Conceded <= highPhysPost65Conceded) {
+  failures.push('RPS 2 falhou: pressaoAlta com fisico 55 nao drenou mais energia ou sofreu menos gols pos-65.');
+}
+
 const homeTeam = makeTeam('club_a', 'A', 75);
 const awayTeam = makeTeam('club_b', 'B', 75);
 const homeRatings = computeTeamRatings(homeTeam);
@@ -200,11 +321,11 @@ for (let i = 1; i <= 2000; i++) {
   totalPenKicks += shootout.rounds * 2;
 }
 const penRate = totalPenGoals / totalPenKicks;
-console.log('4) Penaltis (2k series):', { conversionRate: penRate });
+console.log('5) Penaltis (2k series):', { conversionRate: penRate });
 assertRange('Penaltis conversionRate', penRate, 0.72, 0.82, failures);
 
 const bench500 = runBatch(500, makeInput(75, 75, false, 'fast'));
-console.log('5) Benchmark Fast Sim (500 jogos):', { elapsedMs: bench500.elapsedMs });
+console.log('6) Benchmark Fast Sim (500 jogos):', { elapsedMs: bench500.elapsedMs });
 if (bench500.elapsedMs >= 500) {
   failures.push(`Benchmark 500 jogos demorou ${bench500.elapsedMs.toFixed(1)}ms (>= 500ms)`);
 }
@@ -217,4 +338,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log('Calibracao Monte Carlo 100% aprovada dentro de todas as faixas-alvo.');
+console.log('Calibracao Monte Carlo Fase 2 100% aprovada dentro de todas as faixas-alvo.');

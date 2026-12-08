@@ -2,7 +2,7 @@ import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION, simulateMatch, type MatchInput, type PlayerMatchState } from '../src/index.js';
 
-function makeBalancedTeam(clubId: string, rating: number) {
+function makeBalancedTeam(clubId: string, rating: number, strikerSpeed?: number, strikerRole?: 'pivo' | 'atacanteProfundidade', linhaDefensiva?: 'baixa' | 'media' | 'alta') {
   const gk: PlayerMatchState = {
     id: `${clubId}_gk`,
     name: `GK ${clubId}`,
@@ -36,7 +36,7 @@ function makeBalancedTeam(clubId: string, rating: number) {
     secondaryPositions: [],
     preferredFoot: 'direito',
     preferredSide: 'centro',
-    role: idx < 4 ? 'rebatedor' : idx < 8 ? 'boxToBox' : 'pivo',
+    role: idx < 4 ? 'rebatedor' : idx < 8 ? 'boxToBox' : (strikerRole ?? 'pivo'),
     traits: ['racudo'],
     energy: 100,
     moral: 75,
@@ -49,7 +49,7 @@ function makeBalancedTeam(clubId: string, rating: number) {
       passe: rating,
       drible: rating,
       defesa: rating,
-      velocidade: rating,
+      velocidade: idx >= 8 && strikerSpeed !== undefined ? strikerSpeed : rating,
       fisico: rating,
       visaoJogo: rating,
     },
@@ -64,7 +64,7 @@ function makeBalancedTeam(clubId: string, rating: number) {
       formation: '4-4-2',
       postura: 'equilibrado' as const,
       estiloPasse: 'misto' as const,
-      linhaDefensiva: 'media' as const,
+      linhaDefensiva: linhaDefensiva ?? ('media' as const),
       intensidadeMarcacao: 'media' as const,
       roleBySlot: { slot_1: 'goleiro' as const },
     },
@@ -73,7 +73,7 @@ function makeBalancedTeam(clubId: string, rating: number) {
   };
 }
 
-describe('calibracao estatistica e benchmark Fast Sim', () => {
+describe('calibracao estatistica, RPS tatico e benchmark Fast Sim', () => {
   it('mantem simetria em campo neutro e medias realistas em 2.000 jogos', () => {
     const baseInput: MatchInput = {
       schemaVersion: SCHEMA_VERSION,
@@ -109,11 +109,55 @@ describe('calibracao estatistica e benchmark Fast Sim', () => {
     const avgShots = shots / 2000;
     const asymmetry = Math.abs(homeWins - awayWins) / 2000;
 
-    expect(avgGoals).toBeGreaterThanOrEqual(2.1);
+    expect(avgGoals).toBeGreaterThanOrEqual(2.15);
     expect(avgGoals).toBeLessThanOrEqual(2.9);
     expect(avgShots).toBeGreaterThanOrEqual(18);
     expect(avgShots).toBeLessThanOrEqual(28);
     expect(asymmetry).toBeLessThan(0.03);
+  });
+
+  it('comprova trade-off Pedra-Papel-Tesoura entre linha alta e atacante de profundidade', () => {
+    const away = makeBalancedTeam('club_depth', 75, 90, 'atacanteProfundidade');
+    let highConceded = 0;
+    let lowConceded = 0;
+
+    for (let i = 1; i <= 400; i++) {
+      highConceded += simulateMatch({
+        schemaVersion: SCHEMA_VERSION,
+        homeTeam: makeBalancedTeam('club_high', 75, undefined, undefined, 'alta'),
+        awayTeam: away,
+        config: {
+          seed: i,
+          neutralVenue: true,
+          isFinal: false,
+          isKnockout: false,
+          allowPenalties: false,
+          matchWeight: 1,
+          stadiumCapacity: 40000,
+          pitchCondition: 'muitoBom',
+          mode: 'fast',
+        },
+      }).awayGoals;
+
+      lowConceded += simulateMatch({
+        schemaVersion: SCHEMA_VERSION,
+        homeTeam: makeBalancedTeam('club_low', 75, undefined, undefined, 'baixa'),
+        awayTeam: away,
+        config: {
+          seed: i,
+          neutralVenue: true,
+          isFinal: false,
+          isKnockout: false,
+          allowPenalties: false,
+          matchWeight: 1,
+          stadiumCapacity: 40000,
+          pitchCondition: 'muitoBom',
+          mode: 'fast',
+        },
+      }).awayGoals;
+    }
+
+    expect(highConceded).toBeGreaterThan(lowConceded);
   });
 
   it('simula 500 jogos em modo Fast Sim abaixo de 500ms', () => {
