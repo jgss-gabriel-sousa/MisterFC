@@ -1,11 +1,12 @@
 import { useEffect, type ReactNode } from 'react';
 import {
+  Award,
   BarChart3,
   Briefcase,
   Building2,
   FolderOpen,
-  Globe2,
   LayoutDashboard,
+  ListOrdered,
   Lock,
   Mail,
   Save,
@@ -28,7 +29,8 @@ export const FIXED_NAV_SCREENS: ReadonlyArray<{
   { id: 'results', label: 'Resultados & Estatísticas', shortLabel: 'Jogos', shortcut: '4', icon: BarChart3 },
   { id: 'market', label: 'Mercado & Olheiros', shortLabel: 'Mercado', shortcut: '5', icon: Briefcase },
   { id: 'club', label: 'Clube & Base', shortLabel: 'Clube', shortcut: '6', icon: Building2 },
-  { id: 'world', label: 'Mundo & Histórico', shortLabel: 'Mundo', shortcut: '7', icon: Globe2 },
+  { id: 'standings', label: 'Classificação', shortLabel: 'Tabela', shortcut: '7', icon: ListOrdered },
+  { id: 'world', label: 'Histórico & Troféus', shortLabel: 'Troféus', shortcut: '8', icon: Award },
 ];
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -246,7 +248,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Bottom Bar Mobile (< 1024px) */}
       <nav
         aria-label="Navegação mobile"
-        className={`fixed inset-x-0 bottom-0 z-30 grid grid-cols-7 border-t border-slate-800 bg-slate-900/95 backdrop-blur lg:hidden ${
+        className={`fixed inset-x-0 bottom-0 z-30 grid grid-cols-8 border-t border-slate-800 bg-slate-900/95 backdrop-blur lg:hidden ${
           isMatchLocked ? 'opacity-45' : 'opacity-100'
         }`}
       >

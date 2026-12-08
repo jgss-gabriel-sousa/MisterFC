@@ -23,10 +23,12 @@ import {
   advanceWeek,
   buildClubTeamSheet,
   buildFixtureMatchInput,
+  closeSeason,
   createScoutAssignment,
   evaluateContractRenewalProposal,
   getClubFixtureForWeek,
   getContractAlertLevel,
+  getNextClubFixture,
   promoteYouthPlayer,
   recalculateClubMonthlyPayroll,
   recordCompletedMatchResult,
@@ -43,8 +45,10 @@ import {
   type Player,
   type SaveGame,
   type ScoutRegion,
+  type SeasonArchive,
   type SubmitOfferInput,
   type TransferActionResult,
+  type TrophyEntry,
 } from '@misterfc/world';
 import { createInitialSave } from '../data/default-pack.js';
 import { WebStorageAdapter, type StorageAdapter } from '../platform/storage-adapter.js';
@@ -57,10 +61,17 @@ export type ScreenId =
   | 'results'
   | 'market'
   | 'club'
+  | 'standings'
   | 'world'
   | 'matchday';
 
-export type MessageCategory = 'jogo' | 'mercado' | 'clube' | 'diretoria' | 'olheiros';
+export type MessageCategory = 'mercado' | 'clube' | 'diretoria' | 'olheiros';
+
+export interface SeasonSummaryData {
+  year: number;
+  trophies: TrophyEntry[];
+  archives: SeasonArchive[];
+}
 
 export interface GameMessage {
   id: string;
@@ -101,6 +112,10 @@ export interface GameContextValue {
   activeScreen: ScreenId;
   setActiveScreen: (screen: ScreenId) => void;
   isMatchLocked: boolean;
+  isSeasonReadyToClose: boolean;
+  seasonSummaryModal: SeasonSummaryData | null;
+  closeCurrentSeason: () => void;
+  dismissSeasonSummary: () => void;
   lineup: CustomLineupState;
   activeMatch: ActiveMatchContext | null;
   toast: ToastMessage | null;
@@ -267,6 +282,7 @@ export function GameProvider({
   const [activeScreen, setActiveScreenRaw] = useState<ScreenId>('hub');
   const [lineupByClub, setLineupByClub] = useState<Record<string, CustomLineupState>>({});
   const [activeMatch, setActiveMatch] = useState<ActiveMatchContext | null>(null);
+  const [seasonSummaryModal, setSeasonSummaryModal] = useState<SeasonSummaryData | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [messages, setMessages] = useState<GameMessage[]>(() => {
     const initSave = initialSave ?? createInitialSave();
@@ -307,6 +323,10 @@ export function GameProvider({
   );
 
   const humanClub = useMemo(() => resolveHumanClub(save), [save]);
+  const isSeasonReadyToClose = useMemo(
+    () => getNextClubFixture(save, humanClub.id) === undefined,
+    [humanClub.id, save],
+  );
   const clubPlayers = useMemo(
     () => save.database.players.filter((p) => p.clubId === humanClub.id),
     [save.database.players, humanClub.id],
@@ -610,10 +630,10 @@ export function GameProvider({
       workingSave.season.currentWeek,
     );
 
-    // Avanca automaticamente semanas vazias ate a semana do proximo jogo do clube humano
+    // Avanca automaticamente semanas vazias da temporada atual ate o proximo jogo
     let safety = 0;
-    while (!fixture && safety < 52) {
-      advanceWeek(workingSave);
+    while (!fixture && workingSave.season.currentWeek < 52 && safety < 52) {
+      advanceWeek(workingSave, undefined, { autoCloseSeason: false });
       safety++;
       fixture = getClubFixtureForWeek(
         workingSave,
@@ -624,7 +644,10 @@ export function GameProvider({
 
     if (!fixture) {
       setSave(workingSave);
-      setToast({ type: 'error', message: 'Nenhuma partida futura encontrada no calendário.' });
+      setToast({
+        type: 'info',
+        message: 'Todos os jogos da temporada concluídos. Encerre a temporada no Painel.',
+      });
       return;
     }
 
@@ -801,7 +824,7 @@ export function GameProvider({
     const draft = structuredClone(save);
     recordCompletedMatchResult(draft, activeMatch.fixture.id, result);
     const reportsBefore = draft.scoutReports.length;
-    advanceWeek(draft);
+    advanceWeek(draft, undefined, { autoCloseSeason: false });
     const newReports = draft.scoutReports.length - reportsBefore;
 
     setSave(draft);
@@ -813,16 +836,6 @@ export function GameProvider({
       draft.database.clubs.find((c) => c.id === result.homeTeamId)?.shortName ?? result.homeTeamId;
     const awayName =
       draft.database.clubs.find((c) => c.id === result.awayTeamId)?.shortName ?? result.awayTeamId;
-
-    pushMessage({
-      year: draft.season.year,
-      week: draft.season.currentWeek,
-      title: `Fim de Jogo: ${homeName} ${result.homeGoals} × ${result.awayGoals} ${awayName}`,
-      body: `Público de ${result.stats.attendance.toLocaleString('pt-BR')} torcedores. Posse ${result.stats.homePossessionPct.toFixed(0)}% × ${result.stats.awayPossessionPct.toFixed(0)}% (xG ${result.stats.homeXg.toFixed(2)} × ${result.stats.awayXg.toFixed(2)}).`,
-      category: 'jogo',
-      actionScreen: 'results',
-      actionLabel: 'Ver Estatísticas',
-    });
 
     if (newReports > 0) {
       pushMessage({
@@ -841,6 +854,34 @@ export function GameProvider({
       message: `Partida concluída: ${homeName} ${result.homeGoals} × ${result.awayGoals} ${awayName}.`,
     });
   }, [activeMatch, pushMessage, save]);
+
+  const closeCurrentSeason = useCallback(() => {
+    const closingYear = save.season.year;
+    const draft = structuredClone(save);
+    while (draft.season.currentWeek < 52) {
+      advanceWeek(draft, undefined, { autoCloseSeason: false });
+    }
+    advanceWeek(draft, undefined, { autoCloseSeason: false });
+    closeSeason(draft);
+
+    const trophies = draft.trophyRoom.filter((t) => t.year === closingYear);
+    const archives = draft.archives.filter((a) => a.year === closingYear);
+
+    setSave(draft);
+    setSeasonSummaryModal({
+      year: closingYear,
+      trophies,
+      archives,
+    });
+    setToast({
+      type: 'success',
+      message: `Temporada ${closingYear} encerrada! Confira os campeões.`,
+    });
+  }, [save]);
+
+  const dismissSeasonSummary = useCallback(() => {
+    setSeasonSummaryModal(null);
+  }, []);
 
   const submitOffer = useCallback(
     (input: Omit<SubmitOfferInput, 'id' | 'buyerClubId'>): TransferActionResult => {
@@ -934,15 +975,6 @@ export function GameProvider({
         );
         setSave(draft);
         setToast({ type: 'success', message: decision.reason });
-        pushMessage({
-          year: draft.season.year,
-          week: draft.season.currentWeek,
-          title: `Contrato renovado: ${player.name}`,
-          body: decision.reason,
-          category: 'clube',
-          actionScreen: 'club',
-          actionLabel: 'Ver Clube',
-        });
       } else if (decision.status === 'countered') {
         setToast({ type: 'info', message: decision.reason });
       } else {
@@ -950,7 +982,7 @@ export function GameProvider({
       }
       return decision;
     },
-    [humanClub.id, pushMessage, save],
+    [humanClub.id, save],
   );
 
   const acceptRenewalCounter = useCallback(
@@ -1068,6 +1100,10 @@ export function GameProvider({
     activeScreen,
     setActiveScreen,
     isMatchLocked,
+    isSeasonReadyToClose,
+    seasonSummaryModal,
+    closeCurrentSeason,
+    dismissSeasonSummary,
     lineup,
     activeMatch,
     toast,

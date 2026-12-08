@@ -1,5 +1,6 @@
 import type { SaveGame } from '@misterfc/world';
 import { AppShell } from './components/AppShell.js';
+import { SeasonSummaryModal } from './components/SeasonSummaryModal.js';
 import type { StorageAdapter } from './platform/storage-adapter.js';
 import { ClubYouthScreen } from './screens/ClubYouthScreen.js';
 import { HubScreen } from './screens/HubScreen.js';
@@ -8,30 +9,27 @@ import { MatchDayScreen } from './screens/MatchDayScreen.js';
 import { MatchHistoryScreen } from './screens/MatchHistoryScreen.js';
 import { MessagesScreen } from './screens/MessagesScreen.js';
 import { SquadTacticsScreen } from './screens/SquadTacticsScreen.js';
+import { StandingsScreen } from './screens/StandingsScreen.js';
 import { WorldHistoryScreen } from './screens/WorldHistoryScreen.js';
 import { GameProvider, useGame } from './state/game-store.js';
 
 function ActiveScreenView() {
-  const { activeScreen } = useGame();
+  const { activeScreen, seasonSummaryModal } = useGame();
 
-  switch (activeScreen) {
-    case 'hub':
-      return <HubScreen />;
-    case 'messages':
-      return <MessagesScreen />;
-    case 'squad':
-      return <SquadTacticsScreen />;
-    case 'results':
-      return <MatchHistoryScreen />;
-    case 'market':
-      return <MarketScoutingScreen />;
-    case 'club':
-      return <ClubYouthScreen />;
-    case 'world':
-      return <WorldHistoryScreen />;
-    case 'matchday':
-      return <MatchDayScreen />;
-  }
+  return (
+    <>
+      {activeScreen === 'hub' && <HubScreen />}
+      {activeScreen === 'messages' && <MessagesScreen />}
+      {activeScreen === 'squad' && <SquadTacticsScreen />}
+      {activeScreen === 'results' && <MatchHistoryScreen />}
+      {activeScreen === 'market' && <MarketScoutingScreen />}
+      {activeScreen === 'club' && <ClubYouthScreen />}
+      {activeScreen === 'standings' && <StandingsScreen />}
+      {activeScreen === 'world' && <WorldHistoryScreen />}
+      {activeScreen === 'matchday' && <MatchDayScreen />}
+      <SeasonSummaryModal summary={seasonSummaryModal} />
+    </>
+  );
 }
 
 export function App({

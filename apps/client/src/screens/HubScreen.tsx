@@ -36,6 +36,8 @@ export function HubScreen() {
     save,
     humanClub,
     clubPlayers,
+    isSeasonReadyToClose,
+    closeCurrentSeason,
     setActiveScreen,
     startHumanMatchDay,
   } = useGame();
@@ -145,7 +147,7 @@ export function HubScreen() {
       title: `Abaixo da meta (${clubRow.position}º / meta Top ${boardGoal.targetMaxPosition})`,
       detail: 'Ajuste os Comandos Táticos ou reforce o time.',
       severity: 'warning',
-      targetScreen: 'world',
+      targetScreen: 'standings',
       actionLabel: 'Tabela',
     });
   }
@@ -199,7 +201,27 @@ export function HubScreen() {
             )}
           </div>
 
-          {nextFixture && opponentClub ? (
+          {isSeasonReadyToClose || !nextFixture || !opponentClub ? (
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+              <div>
+                <div className="text-base font-bold text-amber-300">
+                  Temporada {save.season.year} Concluída
+                </div>
+                <p className="text-xs text-slate-400">
+                  Todos os jogos do clube nesta temporada foram disputados. Encerre para conferir os campeões e iniciar o próximo ano.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="close-season-button"
+                onClick={closeCurrentSeason}
+                className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-xl bg-amber-600 px-6 py-3 text-sm font-extrabold text-white shadow-lg transition hover:bg-amber-500"
+              >
+                <Trophy className="h-5 w-5" />
+                <span>Encerrar Temporada</span>
+              </button>
+            </div>
+          ) : (
             <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3.5">
                 <ClubBadge club={opponentClub} size="lg" />
@@ -250,20 +272,6 @@ export function HubScreen() {
                 className="inline-flex min-h-[50px] shrink-0 items-center justify-center gap-2 rounded-xl bg-emerald-600 px-7 py-3 text-base font-extrabold text-white shadow-lg shadow-emerald-950/70 transition hover:bg-emerald-500"
               >
                 <Play className="h-5 w-5 fill-current" />
-                <span>Jogar</span>
-              </button>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-4 py-2">
-              <p className="text-xs text-slate-400">
-                Nenhuma partida pendente nesta temporada. Conclua o calendário para iniciar o novo ano.
-              </p>
-              <button
-                type="button"
-                onClick={startHumanMatchDay}
-                className="inline-flex min-h-[46px] items-center gap-2 rounded-xl bg-emerald-600 px-6 text-sm font-bold text-white hover:bg-emerald-500"
-              >
-                <Play className="h-4 w-4 fill-current" />
                 <span>Jogar</span>
               </button>
             </div>

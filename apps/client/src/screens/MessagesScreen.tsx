@@ -5,7 +5,6 @@ import { useGame, type MessageCategory } from '../state/game-store.js';
 const CATEGORY_LABELS: Readonly<Record<'todas' | MessageCategory, string>> = {
   todas: 'Todas',
   diretoria: 'Diretoria',
-  jogo: 'Jogos',
   mercado: 'Mercado',
   olheiros: 'Olheiros',
   clube: 'Clube',
