@@ -14,3 +14,25 @@ export const HOME_FINISHING_CROWD_WEIGHT = 0.45;
 export const PENALTY_BASE_CONVERSION = 0.78;
 export const PENALTY_MIN_CONVERSION = 0.55;
 export const PENALTY_MAX_CONVERSION = 0.92;
+
+// Fase 2: Improvisacao, Fadiga, Personalidade, Gramado e Eventos
+export const SECONDARY_POSITION_FACTOR = 0.93;
+export const IMPROVISED_POSITION_FACTOR = 0.72;
+export const OUTFIELD_IN_GOAL_FACTOR = 0.45;
+export const WRONG_SIDE_FACTOR = 0.92;
+
+export const ENERGY_PENALTY_THRESHOLD = 75;
+export const BASE_ENERGY_DRAIN_LOW = 0.24;
+export const BASE_ENERGY_DRAIN_MEDIUM = 0.38;
+export const BASE_ENERGY_DRAIN_HIGH_PRESS = 0.58;
+export const HIGH_PRESS_POST_65_MULTIPLIER = 1.65;
+export const RACUDO_DRAIN_MULTIPLIER = 0.75;
+
+export const MAX_SUBSTITUTIONS_PER_TEAM = 5;
+export const CORNER_AFTER_SAVE_CHANCE = 0.22;
+export const COUNTER_AFTER_TACKLE_CHANCE = 0.16;
+export const OFFENSIVE_FOUL_SET_PIECE_CHANCE = 0.55;
+export const YELLOW_CARD_BASE_CHANCE = 0.28;
+export const DIRECT_RED_CARD_CHANCE = 0.015;
+export const INJURY_BASE_ON_FOUL_CHANCE = 0.035;
+export const VIDRO_INJURY_MULTIPLIER = 2.6;

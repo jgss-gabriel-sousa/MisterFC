@@ -92,6 +92,8 @@ const BasePlayerMatchStateSchema = z.object({
   secondaryPositions: z.array(PrimaryPositionSchema).default([]),
   preferredFoot: PreferredFootSchema,
   preferredSide: PreferredSideSchema,
+  assignedPosition: PrimaryPositionSchema.optional(),
+  assignedSide: PreferredSideSchema.optional(),
   role: PlayerRoleSchema,
   traits: z.array(PersonalityTraitSchema).min(1).max(2),
   energy: PercentageValueSchema,
