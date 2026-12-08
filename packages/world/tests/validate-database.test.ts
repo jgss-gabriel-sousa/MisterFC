@@ -37,16 +37,16 @@ describe('validador de banco aberto e schemas do mundo', () => {
     expect(result.errors).toEqual([]);
     expect(result.valid).toBe(true);
     expect(result.invalidClubIds).toEqual([]);
-    expect(result.data?.clubs).toHaveLength(46);
-    expect(result.data?.players).toHaveLength(736);
-    expect(result.data?.manifest.countries).toHaveLength(7);
-    expect(result.data?.competitions).toHaveLength(10);
+    expect(result.data?.clubs).toHaveLength(118);
+    expect(result.data?.players).toHaveLength(1888);
+    expect(result.data?.manifest.countries).toHaveLength(12);
+    expect(result.data?.competitions).toHaveLength(27);
 
     const foreignPlayers = result.data!.players.filter((p) => p.nationality !== 'country_bra');
-    expect(foreignPlayers.length).toBeGreaterThanOrEqual(250);
+    expect(foreignPlayers.length).toBeGreaterThanOrEqual(1000);
   });
 
-  it('simula uma temporada completa do pacote padrao com estaduais, regionais, Copa do Brasil, Libertadores e Sul-Americana', () => {
+  it('simula uma temporada completa do pacote padrao com ligas europeias, sul-americanas, copas e continentais', () => {
     const pack = loadDefaultPack();
     const save = createSaveGame(pack, {
       saveId: 'save_default_full',
@@ -59,17 +59,50 @@ describe('validador de banco aberto e schemas do mundo', () => {
     expect(after.season.year).toBe(2027);
 
     const compIdsWithTrophy = new Set(after.trophyRoom.map((t) => t.competitionId));
-    expect(compIdsWithTrophy.has('comp_paulistao')).toBe(true);
-    expect(compIdsWithTrophy.has('comp_carioca')).toBe(true);
-    expect(compIdsWithTrophy.has('comp_copa_nordeste')).toBe(true);
-    expect(compIdsWithTrophy.has('comp_copa_sul_minas')).toBe(true);
-    expect(compIdsWithTrophy.has('comp_brasileirao_a')).toBe(true);
-    expect(compIdsWithTrophy.has('comp_brasileirao_b')).toBe(true);
-    expect(compIdsWithTrophy.has('comp_liga_argentina')).toBe(true);
-    expect(compIdsWithTrophy.has('comp_copa_brasil')).toBe(true);
-    expect(compIdsWithTrophy.has('comp_libertadores')).toBe(true);
-    expect(compIdsWithTrophy.has('comp_sul_americana')).toBe(true);
-  });
+    for (const expectedId of [
+      'comp_paulistao',
+      'comp_carioca',
+      'comp_copa_nordeste',
+      'comp_copa_sul_minas',
+      'comp_brasileirao_a',
+      'comp_brasileirao_b',
+      'comp_liga_argentina',
+      'comp_liga_uruguai',
+      'comp_liga_paraguai',
+      'comp_liga_colombia',
+      'comp_liga_chile',
+      'comp_liga_equador',
+      'comp_premier_league',
+      'comp_la_liga',
+      'comp_serie_a_ita',
+      'comp_bundesliga',
+      'comp_ligue_1',
+      'comp_copa_brasil',
+      'comp_fa_cup',
+      'comp_copa_del_rey',
+      'comp_coppa_italia',
+      'comp_dfb_pokal',
+      'comp_coupe_de_france',
+      'comp_libertadores',
+      'comp_sul_americana',
+      'comp_champions_league',
+      'comp_europa_league',
+    ]) {
+      expect(compIdsWithTrophy.has(expectedId)).toBe(true);
+    }
+
+    const clubsById = new Map(after.database.clubs.map((c) => [c.id, c]));
+    const countriesById = new Map(after.database.manifest.countries.map((c) => [c.id, c]));
+    const getChampContinent = (compId: string) => {
+      const trophy = after.trophyRoom.find((t) => t.competitionId === compId)!;
+      const club = clubsById.get(trophy.clubId)!;
+      return countriesById.get(club.countryId)!.continent;
+    };
+    expect(getChampContinent('comp_champions_league')).toBe('europa');
+    expect(getChampContinent('comp_europa_league')).toBe('europa');
+    expect(getChampContinent('comp_libertadores')).toBe('americaSul');
+    expect(getChampContinent('comp_sul_americana')).toBe('americaSul');
+  }, 15000);
 
   it('rejeita clube com 0 goleiros profissionais', () => {
     const pack = loadDefaultPack();

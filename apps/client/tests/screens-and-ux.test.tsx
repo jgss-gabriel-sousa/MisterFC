@@ -164,15 +164,30 @@ describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de T
     expect(screen.getByTestId('comp-select-comp_libertadores')).toBeInTheDocument();
     expect(screen.getByTestId('comp-select-comp_sul_americana')).toBeInTheDocument();
 
+    // Brasil exibe Libertadores e Sul-Americana, mas nao Champions nem Europa League
+    expect(screen.queryByTestId('comp-select-comp_champions_league')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('comp-select-comp_europa_league')).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByTestId('comp-select-comp_brasileirao_a'));
     expect(container.querySelectorAll('[data-zone-color="blue"]')).toHaveLength(4);
     expect(container.querySelectorAll('[data-zone-color="red"]')).toHaveLength(4);
 
-    // Trocar pais para Argentina exibe a liga argentina
+    // Trocar pais para Inglaterra exibe Premier League, FA Cup e Champions/Europa League (sem Libertadores)
+    fireEvent.change(screen.getByLabelText('País da visualização'), {
+      target: { value: 'country_eng' },
+    });
+    expect(screen.getByTestId('comp-select-comp_premier_league')).toBeInTheDocument();
+    expect(screen.getByTestId('comp-select-comp_fa_cup')).toBeInTheDocument();
+    expect(screen.getByTestId('comp-select-comp_champions_league')).toBeInTheDocument();
+    expect(screen.getByTestId('comp-select-comp_europa_league')).toBeInTheDocument();
+    expect(screen.queryByTestId('comp-select-comp_libertadores')).not.toBeInTheDocument();
+
+    // Trocar pais para Argentina exibe a liga argentina e continentais sul-americanos
     fireEvent.change(screen.getByLabelText('País da visualização'), {
       target: { value: 'country_arg' },
     });
     expect(screen.getByTestId('comp-select-comp_liga_argentina')).toBeInTheDocument();
+    expect(screen.getByTestId('comp-select-comp_libertadores')).toBeInTheDocument();
 
     // Tela renomeada Historico & Trofeus (sem aba Classificacao dentro dela)
     fireEvent.click(within(nav).getByRole('button', { name: /Histórico & Troféus/i }));
@@ -193,13 +208,21 @@ describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de T
     expect(within(summaryModal).getByText(/Campeonato Brasileiro Serie A/i)).toBeInTheDocument();
     expect(within(summaryModal).getByText(/Copa Libertadores da America/i)).toBeInTheDocument();
     expect(within(summaryModal).getByText(/Copa Sul-Americana/i)).toBeInTheDocument();
+    expect(within(summaryModal).queryByText(/UEFA Champions League/i)).not.toBeInTheDocument();
 
     fireEvent.change(within(summaryModal).getByLabelText('País do resumo da temporada'), {
-      target: { value: 'country_arg' },
+      target: { value: 'country_eng' },
     });
-    expect(within(summaryModal).getByText(/Liga Profesional Argentina/i)).toBeInTheDocument();
+    expect(within(summaryModal).getByText(/Premier League/i)).toBeInTheDocument();
+    expect(within(summaryModal).getByText(/UEFA Champions League/i)).toBeInTheDocument();
+    expect(within(summaryModal).queryByText(/Copa Libertadores da America/i)).not.toBeInTheDocument();
+
+    fireEvent.change(within(summaryModal).getByLabelText('País do resumo da temporada'), {
+      target: { value: 'country_uru' },
+    });
+    expect(within(summaryModal).getByText(/Campeonato Uruguayo/i)).toBeInTheDocument();
 
     fireEvent.click(within(summaryModal).getByRole('button', { name: /Iniciar Nova Temporada/i }));
     expect(screen.queryByTestId('season-summary-modal')).not.toBeInTheDocument();
-  });
+  }, 15000);
 });
