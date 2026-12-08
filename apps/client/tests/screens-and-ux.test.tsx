@@ -164,6 +164,15 @@ describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de T
     expect(screen.getByTestId('comp-select-comp_libertadores')).toBeInTheDocument();
     expect(screen.getByTestId('comp-select-comp_sul_americana')).toBeInTheDocument();
 
+    // Copa do Brasil exibe confrontos da chave no calendario (Oitavas de Final)
+    fireEvent.click(screen.getByTestId('comp-select-comp_copa_brasil'));
+    expect(screen.getAllByText(/Oitavas de Final/i).length).toBeGreaterThanOrEqual(1);
+
+    // Libertadores exibe tabelas dos grupos ao selecionar
+    fireEvent.click(screen.getByTestId('comp-select-comp_libertadores'));
+    expect(screen.getByText('Grupo A')).toBeInTheDocument();
+    expect(screen.getByText('Grupo D')).toBeInTheDocument();
+
     // Brasil exibe Libertadores e Sul-Americana, mas nao Champions nem Europa League
     expect(screen.queryByTestId('comp-select-comp_champions_league')).not.toBeInTheDocument();
     expect(screen.queryByTestId('comp-select-comp_europa_league')).not.toBeInTheDocument();

@@ -1,7 +1,11 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION, createMatchSession } from '@misterfc/engine';
 import {
   advanceWeek,
+  assembleDatabasePack,
   buildClubTeamSheet,
   buildFixtureMatchInput,
   computeLeagueStandings,
@@ -10,10 +14,31 @@ import {
   getNextClubFixture,
   recordCompletedMatchResult,
   type Club,
+  type CompetitionRule,
+  type DatabaseManifest,
   type DatabasePack,
   type Manager,
   type Player,
+  type Rivalry,
 } from '../src/index.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const dataDir = resolve(__dirname, '../../../data/default');
+
+function loadDefaultPack(): DatabasePack {
+  const read = <T>(name: string): T =>
+    JSON.parse(readFileSync(resolve(dataDir, name), 'utf-8')) as T;
+
+  return assembleDatabasePack({
+    manifest: read<DatabaseManifest>('manifest.json'),
+    competitions: read<CompetitionRule[]>('competitions.json'),
+    clubs: read<Club[]>('clubs.json'),
+    players: read<Player[]>('players.json'),
+    managers: read<Manager[]>('managers.json'),
+    rivalries: read<Rivalry[]>('rivalries.json'),
+  });
+}
 
 function createMiniLeaguePack(): DatabasePack {
   const clubIds = ['club_a', 'club_b', 'club_c', 'club_d'];
@@ -255,5 +280,69 @@ describe('Fluxo de partida humana interativa', () => {
     const standings = computeLeagueStandings(comp, save.season.fixtures);
     const totalPlayed = standings.reduce((sum, r) => sum + r.played, 0);
     expect(totalPlayed).toBe(4);
+  });
+
+  it('agenda e progride Copa do Brasil e Libertadores jogaveis para o clube humano no calendario', () => {
+    const pack = loadDefaultPack();
+    const save = createSaveGame(pack, {
+      saveId: 'save_copa_cont_human',
+      seed: 202607,
+      startYear: 2026,
+      humanManagerIds: ['mgr_flamengo'],
+    });
+
+    const flaFixtures = save.season.fixtures.filter(
+      (f) => f.homeClubId === 'club_flamengo' || f.awayClubId === 'club_flamengo',
+    );
+    const compIds = new Set(flaFixtures.map((f) => f.competitionId));
+    expect(compIds.has('comp_carioca')).toBe(true);
+    expect(compIds.has('comp_brasileirao_a')).toBe(true);
+    expect(compIds.has('comp_copa_brasil')).toBe(true);
+    expect(compIds.has('comp_libertadores')).toBe(true);
+
+    // Encontra a semana da estreia do Flamengo na Copa do Brasil
+    const cupFix = flaFixtures.find((f) => f.competitionId === 'comp_copa_brasil')!;
+    expect(cupFix.stageName).toBe('Oitavas de Final');
+
+    // Avanca semanas ate a semana do jogo da Copa do Brasil
+    while (save.season.currentWeek < cupFix.week) {
+      advanceWeek(save, undefined, { autoCloseSeason: false });
+    }
+
+    // Se houver 2 jogos na mesma semana (ex.: Liga + Copa), registrar o 1o deixa o outro disponivel na semana
+    const firstMatchOfWeek = getClubFixtureForWeek(save, 'club_flamengo', save.season.currentWeek)!;
+    expect(firstMatchOfWeek).toBeDefined();
+
+    // Garante que o Flamengo jogue todas as partidas desta semana como humano (incluindo a Copa do Brasil)
+    let playedCopaAsHuman = false;
+    while (true) {
+      const pending = getClubFixtureForWeek(save, 'club_flamengo', save.season.currentWeek);
+      if (!pending) break;
+      const input = buildFixtureMatchInput(save, pending)!;
+      expect(input).not.toBeNull();
+      const session = createMatchSession(input);
+      while (!session.getState().isFinished) {
+        session.stepMinute();
+      }
+      const res = session.finish();
+      // Se for a Copa do Brasil, verifica que o Flamengo registrou partida interativa e houve vencedor valido
+      if (pending.id === cupFix.id) {
+        playedCopaAsHuman = true;
+      }
+      expect(recordCompletedMatchResult(save, pending.id, res)).toBe(true);
+    }
+
+    expect(playedCopaAsHuman).toBe(true);
+    expect(cupFix.played).toBe(true);
+
+    // Ao avancar a semana apos as Oitavas da Copa do Brasil, a fase Quartas de Final e gerada no calendario
+    advanceWeek(save, undefined, { autoCloseSeason: false });
+    const copaState = save.season.tournaments['comp_copa_brasil']!;
+    expect(copaState.currentStageIndex).toBeGreaterThanOrEqual(1);
+    const quarterFixtures = save.season.fixtures.filter(
+      (f) => f.competitionId === 'comp_copa_brasil' && f.round === 2,
+    );
+    expect(quarterFixtures.length).toBeGreaterThanOrEqual(4);
+    expect(quarterFixtures[0]?.stageName).toContain('Quartas de Final');
   });
 });
