@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import {
   TransferOfferSchema,
   assembleDatabasePack,
+  createSaveGame,
+  simulateFullSeason,
   validateDatabase,
   type DatabasePack,
 } from '../src/index.js';
@@ -35,8 +37,38 @@ describe('validador de banco aberto e schemas do mundo', () => {
     expect(result.errors).toEqual([]);
     expect(result.valid).toBe(true);
     expect(result.invalidClubIds).toEqual([]);
-    expect(result.data?.clubs).toHaveLength(20);
-    expect(result.data?.players).toHaveLength(320);
+    expect(result.data?.clubs).toHaveLength(46);
+    expect(result.data?.players).toHaveLength(736);
+    expect(result.data?.manifest.countries).toHaveLength(7);
+    expect(result.data?.competitions).toHaveLength(10);
+
+    const foreignPlayers = result.data!.players.filter((p) => p.nationality !== 'country_bra');
+    expect(foreignPlayers.length).toBeGreaterThanOrEqual(250);
+  });
+
+  it('simula uma temporada completa do pacote padrao com estaduais, regionais, Copa do Brasil, Libertadores e Sul-Americana', () => {
+    const pack = loadDefaultPack();
+    const save = createSaveGame(pack, {
+      saveId: 'save_default_full',
+      seed: 2026,
+      startYear: 2026,
+      humanManagerIds: ['mgr_flamengo'],
+    });
+
+    const after = simulateFullSeason(save);
+    expect(after.season.year).toBe(2027);
+
+    const compIdsWithTrophy = new Set(after.trophyRoom.map((t) => t.competitionId));
+    expect(compIdsWithTrophy.has('comp_paulistao')).toBe(true);
+    expect(compIdsWithTrophy.has('comp_carioca')).toBe(true);
+    expect(compIdsWithTrophy.has('comp_copa_nordeste')).toBe(true);
+    expect(compIdsWithTrophy.has('comp_copa_sul_minas')).toBe(true);
+    expect(compIdsWithTrophy.has('comp_brasileirao_a')).toBe(true);
+    expect(compIdsWithTrophy.has('comp_brasileirao_b')).toBe(true);
+    expect(compIdsWithTrophy.has('comp_liga_argentina')).toBe(true);
+    expect(compIdsWithTrophy.has('comp_copa_brasil')).toBe(true);
+    expect(compIdsWithTrophy.has('comp_libertadores')).toBe(true);
+    expect(compIdsWithTrophy.has('comp_sul_americana')).toBe(true);
   });
 
   it('rejeita clube com 0 goleiros profissionais', () => {

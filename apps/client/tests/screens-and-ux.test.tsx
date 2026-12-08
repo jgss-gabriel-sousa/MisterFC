@@ -150,14 +150,29 @@ describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de T
     );
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
 
-    // Tela separada Classificacao
+    // Tela separada Classificacao: Flamengo inicia na semana 1 pelo Campeonato Carioca e pode alternar campeonatos e pais
     fireEvent.click(within(nav).getByRole('button', { name: /Classificação/i }));
     expect(screen.getByLabelText('País da visualização')).toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Campeonatos' })).toBeInTheDocument();
     expect(screen.getByTestId('competition-top-scorers')).toBeInTheDocument();
     expect(screen.getByTestId('round-results-panel')).toBeInTheDocument();
+
+    expect(screen.getByTestId('comp-select-comp_carioca')).toBeInTheDocument();
+    expect(screen.getByTestId('comp-select-comp_paulistao')).toBeInTheDocument();
+    expect(screen.getByTestId('comp-select-comp_copa_nordeste')).toBeInTheDocument();
+    expect(screen.getByTestId('comp-select-comp_copa_brasil')).toBeInTheDocument();
+    expect(screen.getByTestId('comp-select-comp_libertadores')).toBeInTheDocument();
+    expect(screen.getByTestId('comp-select-comp_sul_americana')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByTestId('comp-select-comp_brasileirao_a'));
     expect(container.querySelectorAll('[data-zone-color="blue"]')).toHaveLength(4);
     expect(container.querySelectorAll('[data-zone-color="red"]')).toHaveLength(4);
+
+    // Trocar pais para Argentina exibe a liga argentina
+    fireEvent.change(screen.getByLabelText('País da visualização'), {
+      target: { value: 'country_arg' },
+    });
+    expect(screen.getByTestId('comp-select-comp_liga_argentina')).toBeInTheDocument();
 
     // Tela renomeada Historico & Trofeus (sem aba Classificacao dentro dela)
     fireEvent.click(within(nav).getByRole('button', { name: /Histórico & Troféus/i }));
@@ -176,6 +191,13 @@ describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de T
     expect(within(summaryModal).getByText(/Campeonatos Nacionais/i)).toBeInTheDocument();
     expect(within(summaryModal).getByText(/Campeonatos Internacionais Relacionados/i)).toBeInTheDocument();
     expect(within(summaryModal).getByText(/Campeonato Brasileiro Serie A/i)).toBeInTheDocument();
+    expect(within(summaryModal).getByText(/Copa Libertadores da America/i)).toBeInTheDocument();
+    expect(within(summaryModal).getByText(/Copa Sul-Americana/i)).toBeInTheDocument();
+
+    fireEvent.change(within(summaryModal).getByLabelText('País do resumo da temporada'), {
+      target: { value: 'country_arg' },
+    });
+    expect(within(summaryModal).getByText(/Liga Profesional Argentina/i)).toBeInTheDocument();
 
     fireEvent.click(within(summaryModal).getByRole('button', { name: /Iniciar Nova Temporada/i }));
     expect(screen.queryByTestId('season-summary-modal')).not.toBeInTheDocument();
