@@ -129,7 +129,11 @@ export function MatchHistoryScreen() {
                   >
                     <div className="min-w-0">
                       <div className="text-[10px] text-slate-400">
-                        {compsById.get(m.competitionId)?.shortName ?? m.competitionId} · Rodada {m.round}
+                        {compsById.get(m.competitionId)?.shortName ?? m.competitionId} ·{' '}
+                        {m.stageName ?? `Rodada ${m.round}`}
+                        {m.penaltyWinnerClubId
+                          ? ` · Pên: ${clubsById.get(m.penaltyWinnerClubId)?.shortName ?? m.penaltyWinnerClubId}`
+                          : ''}
                       </div>
                       <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-slate-100">
                         <ClubBadge club={hClub} size="xs" />

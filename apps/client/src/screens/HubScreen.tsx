@@ -169,7 +169,9 @@ export function HubScreen() {
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-emerald-400">
               <Calendar className="h-3.5 w-3.5" />
-              {matchComp?.name ?? 'Próxima Partida'} · Semana {nextFixture?.week ?? save.season.currentWeek}
+              {matchComp?.name ?? 'Próxima Partida'}
+              {nextFixture?.stageName ? ` · ${nextFixture.stageName}` : ''}
+              {' · '}Semana {nextFixture?.week ?? save.season.currentWeek}
             </span>
 
             {nextFixture && (

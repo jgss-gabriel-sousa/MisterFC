@@ -87,6 +87,47 @@ export function StandingsScreen() {
         : [],
     [activeComp, save.season.fixtures],
   );
+  const activeTournament = activeComp ? save.season.tournaments?.[activeComp.id] : undefined;
+
+  const groupTables = useMemo(() => {
+    if (!activeComp || !activeTournament || activeTournament.groups.length === 0) {
+      return [];
+    }
+    return activeTournament.groups.map((groupClubs, gIdx) => {
+      const gFixtures = save.season.fixtures.filter(
+        (f) => f.competitionId === activeComp.id && f.groupIndex === gIdx + 1,
+      );
+      const syntheticRule = {
+        ...activeComp,
+        clubIds: groupClubs,
+      };
+      return {
+        letter: String.fromCharCode(65 + gIdx),
+        rows: computeLeagueStandings(syntheticRule, gFixtures),
+      };
+    });
+  }, [activeComp, activeTournament, save.season.fixtures]);
+
+  const knockoutMatchesByStage = useMemo(() => {
+    if (!activeComp) return [];
+    const ko = save.season.fixtures.filter(
+      (f) => f.competitionId === activeComp.id && f.isKnockout,
+    );
+    const byRound = new Map<number, { title: string; fixtures: typeof ko }>();
+    for (const f of ko) {
+      const groupTitle = (f.stageName ?? `Fase ${f.round}`).replace(/\s*\((Ida|Volta)\)$/i, '');
+      const existing = byRound.get(f.round);
+      if (existing) {
+        existing.fixtures.push(f);
+      } else {
+        byRound.set(f.round, { title: groupTitle, fixtures: [f] });
+      }
+    }
+    return Array.from(byRound.entries())
+      .sort((a, b) => a[0] - b[0])
+      .map(([, v]) => v);
+  }, [activeComp, save.season.fixtures]);
+
   const maxRound = useMemo(
     () => compFixtures.reduce((max, f) => Math.max(max, f.round), 1),
     [compFixtures],
@@ -257,21 +298,129 @@ export function StandingsScreen() {
             </>
           ) : (
             <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto rounded-lg border border-slate-800 bg-slate-950/60 p-4 text-xs">
-              <div>
-                <p className="font-semibold text-emerald-400">
-                  Torneio Mata-Mata ({activeComp.type === 'continental' ? 'Continental Multinacional' : 'Copa Nacional'})
-                </p>
-                <p className="mt-0.5 text-slate-400">
-                  As fases eliminatórias e o campeão de {activeComp.name} são definidos ao longo do encerramento da temporada.
-                </p>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="font-semibold text-emerald-400">
+                    {activeComp.type === 'continental'
+                      ? 'Torneio Continental (Grupos & Mata-Mata no Calendário)'
+                      : 'Copa Nacional Mata-Mata (Calendário da Temporada)'}
+                  </p>
+                  <p className="mt-0.5 text-slate-400">
+                    Partidas integradas ao calendário semanal de {save.season.year}.
+                  </p>
+                </div>
+                {activeTournament?.phase === 'finished' && activeTournament.championClubId && (
+                  <span className="rounded-lg border border-amber-500/40 bg-amber-950/30 px-2.5 py-1 font-bold text-amber-300">
+                    Campeão: {clubsById.get(activeTournament.championClubId)?.name ?? activeTournament.championClubId}
+                  </span>
+                )}
               </div>
+
+              {groupTables.length > 0 && (
+                <div className="grid gap-2.5 sm:grid-cols-2">
+                  {groupTables.map((group) => (
+                    <div
+                      key={group.letter}
+                      className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5"
+                    >
+                      <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                        Grupo {group.letter}
+                      </div>
+                      <table className="w-full text-left text-[11px]">
+                        <thead className="border-b border-slate-800 text-slate-400">
+                          <tr>
+                            <th className="py-1 pr-1">#</th>
+                            <th className="py-1 px-1">Clube</th>
+                            <th className="py-1 px-1 text-right">Pts</th>
+                            <th className="py-1 px-1 text-right">J</th>
+                            <th className="py-1 pl-1 text-right">SG</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-800/60">
+                          {group.rows.map((row) => {
+                            const c = clubsById.get(row.clubId);
+                            const isQual = row.position <= 2;
+                            return (
+                              <tr
+                                key={row.clubId}
+                                className={
+                                  row.clubId === humanClub.id
+                                    ? 'bg-emerald-950/40 font-bold'
+                                    : isQual
+                                      ? 'border-l-2 border-l-sky-500'
+                                      : ''
+                                }
+                              >
+                                <td className="py-1 pl-1 pr-1 tabular-nums text-slate-400">
+                                  {row.position}
+                                </td>
+                                <td className="py-1 px-1 text-slate-100">
+                                  <span className="inline-flex items-center gap-1">
+                                    <ClubBadge club={c} size="xs" />
+                                    <span className="truncate">{c?.shortName ?? row.clubId}</span>
+                                  </span>
+                                </td>
+                                <td className="py-1 px-1 text-right tabular-nums font-bold text-emerald-400">
+                                  {row.points}
+                                </td>
+                                <td className="py-1 px-1 text-right tabular-nums text-slate-300">
+                                  {row.played}
+                                </td>
+                                <td className="py-1 pl-1 text-right tabular-nums text-slate-300">
+                                  {row.goalDiff}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {knockoutMatchesByStage.length > 0 && (
+                <div className="space-y-2.5">
+                  {knockoutMatchesByStage.map((stageGroup, sIdx) => (
+                    <div key={`${stageGroup.title}-${sIdx}`} className="space-y-1.5">
+                      <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                        {stageGroup.title}
+                      </div>
+                      <div className="grid gap-1.5 sm:grid-cols-2">
+                        {stageGroup.fixtures.map((f) => {
+                          const hc = clubsById.get(f.homeClubId);
+                          const ac = clubsById.get(f.awayClubId);
+                          return (
+                            <div
+                              key={f.id}
+                              className="flex items-center justify-between rounded-md border border-slate-800 bg-slate-900/80 px-2.5 py-1.5 text-[11px]"
+                            >
+                              <span className="flex min-w-0 flex-1 items-center gap-1.5 font-medium text-slate-100">
+                                <ClubBadge club={hc} size="xs" />
+                                <span className="truncate">{hc?.shortName ?? f.homeClubId}</span>
+                              </span>
+                              <span className="mx-1.5 tabular-nums font-bold text-amber-300">
+                                {f.played ? `${f.homeGoals}×${f.awayGoals}` : `Sem.${f.week}`}
+                              </span>
+                              <span className="flex min-w-0 flex-1 items-center justify-end gap-1.5 font-medium text-slate-100">
+                                <span className="truncate">{ac?.shortName ?? f.awayClubId}</span>
+                                <ClubBadge club={ac} size="xs" />
+                              </span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div>
                 <div className="mb-2 font-bold text-slate-200">
-                  Clubes Participantes ({activeComp.clubIds.length})
+                  Clubes Participantes ({activeTournament?.participants.length ?? activeComp.clubIds.length})
                 </div>
                 <div className="grid gap-1.5 sm:grid-cols-2">
-                  {activeComp.clubIds.map((cid) => {
+                  {(activeTournament?.participants ?? activeComp.clubIds).map((cid) => {
                     const c = clubsById.get(cid);
                     return (
                       <div

@@ -141,6 +141,12 @@ export function MatchDayScreen() {
   const homeClub = save.database.clubs.find((c) => c.id === input.homeTeam.clubId);
   const awayClub = save.database.clubs.find((c) => c.id === input.awayTeam.clubId);
   const comp = save.database.competitions.find((c) => c.id === fixture.competitionId);
+  const firstLegFixture =
+    fixture.leg === 2 && fixture.tieId
+      ? save.season.fixtures.find(
+          (f) => f.tieId === fixture.tieId && f.leg === 1 && f.played,
+        )
+      : undefined;
 
   const humanStarters =
     humanSide === 'home' ? sessionState.homeStarters : sessionState.awayStarters;
@@ -220,6 +226,10 @@ export function MatchDayScreen() {
               <MapPin className="h-3 w-3 text-emerald-400" />
               {fixture.neutralVenue ? 'Campo Neutro' : (homeClub?.stadiumName ?? 'Estádio')}
               {comp ? ` · ${comp.shortName}` : ''}
+              {fixture.stageName ? ` · ${fixture.stageName}` : ''}
+              {firstLegFixture
+                ? ` · Ida: ${firstLegFixture.homeGoals ?? 0}×${firstLegFixture.awayGoals ?? 0}`
+                : ''}
             </span>
           </div>
 

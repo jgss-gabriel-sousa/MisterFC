@@ -823,8 +823,15 @@ export function GameProvider({
 
     const draft = structuredClone(save);
     recordCompletedMatchResult(draft, activeMatch.fixture.id, result);
+    const anotherMatchSameWeek = getClubFixtureForWeek(
+      draft,
+      humanClub.id,
+      draft.season.currentWeek,
+    );
     const reportsBefore = draft.scoutReports.length;
-    advanceWeek(draft, undefined, { autoCloseSeason: false });
+    if (!anotherMatchSameWeek) {
+      advanceWeek(draft, undefined, { autoCloseSeason: false });
+    }
     const newReports = draft.scoutReports.length - reportsBefore;
 
     setSave(draft);
@@ -836,6 +843,9 @@ export function GameProvider({
       draft.database.clubs.find((c) => c.id === result.homeTeamId)?.shortName ?? result.homeTeamId;
     const awayName =
       draft.database.clubs.find((c) => c.id === result.awayTeamId)?.shortName ?? result.awayTeamId;
+    const penSuffix = result.penaltyShootout
+      ? ` (Pên: ${result.penaltyShootout.homeScore}×${result.penaltyShootout.awayScore})`
+      : '';
 
     if (newReports > 0) {
       pushMessage({
@@ -851,9 +861,11 @@ export function GameProvider({
 
     setToast({
       type: 'success',
-      message: `Partida concluída: ${homeName} ${result.homeGoals} × ${result.awayGoals} ${awayName}.`,
+      message: anotherMatchSameWeek
+        ? `Partida concluída: ${homeName} ${result.homeGoals} × ${result.awayGoals} ${awayName}${penSuffix}. Outro jogo aguarda nesta semana.`
+        : `Partida concluída: ${homeName} ${result.homeGoals} × ${result.awayGoals} ${awayName}${penSuffix}.`,
     });
-  }, [activeMatch, pushMessage, save]);
+  }, [activeMatch, humanClub.id, pushMessage, save]);
 
   const closeCurrentSeason = useCallback(() => {
     const closingYear = save.season.year;
