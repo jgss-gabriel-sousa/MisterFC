@@ -12,7 +12,7 @@ Simulador de gestão de futebol multiplataforma (**PC e Mobile**) que une a velo
 
 ---
 
-## Arquitetura Planejada (Monorepo TypeScript)
+## Arquitetura do Monorepo (TypeScript)
 
 ```text
 MisterFC/
@@ -26,11 +26,47 @@ MisterFC/
 │   ├── engine/                 # Match Engine pura (Macro + Cadeia de Markov, RNG por seed, Fast Sim)
 │   └── world/                  # Competições JSON, calendário, mercado, finanças, olheiros, base e histórico
 ├── apps/
-│   └── client/                 # React + Tailwind + Canvas 2D ("bolinhas") + Tauri (PC) + Capacitor (Mobile)
+│   └── client/                 # React + Vite + Canvas 2D ("bolinhas") + Tauri (PC) + Capacitor (Mobile)
 └── data/                       # Pacotes abertos de ligas, clubes, elencos e escudos (.png)
 ```
 
 > **Nota sobre referências locais:** Materiais de estudo e o protótipo legado ficam em `referencias/`, pasta ignorada pelo `.gitignore` e isolada do código de produção.
+
+---
+
+## Como Rodar
+
+### Pré-requisitos
+- **Node.js** `>= 22`
+- **pnpm** `>= 10` (caso não esteja instalado: `npm install -g pnpm@10`)
+
+### Instalação e Build
+```bash
+pnpm install
+pnpm build
+```
+
+### Executar o Cliente (Modo Desenvolvimento)
+```bash
+pnpm --filter @misterfc/client dev
+```
+O servidor Vite será iniciado localmente (padrão `http://localhost:5173`).
+
+### Testes, Calibração e Validação
+```bash
+# Suíte completa de testes (@misterfc/engine, @misterfc/world incl. 30 temporadas headless, @misterfc/client)
+pnpm test
+
+# Calibração Monte Carlo (10.000 jogos, RPS tático e benchmark Fast Sim)
+pnpm --filter @misterfc/engine test:calibration
+
+# Validar os arquivos JSON abertos em data/default/
+pnpm validate:data
+
+# Verificação de tipos e lint em todo o monorepo
+pnpm typecheck
+pnpm lint
+```
 
 ---
 
@@ -47,15 +83,15 @@ O núcleo de simulação de partidas opera em **dois níveis desacoplados de I/O
 
 O plano completo com entregas, dependências e critérios de aceite está em [docs/ROADMAP.md](./docs/ROADMAP.md):
 
-| Fase | Foco Principal |
-| :--- | :--- |
-| **Fase 0** | Fundação do monorepo TypeScript (`pnpm`), schemas Zod/JSON abertos e validador de banco |
-| **Fase 1** | Match Engine pura v1 (Cadeia de Markov, correção dos 8 bugs legados, pênaltis, `xG` e calibração Monte Carlo) |
-| **Fase 2** | Match Engine v2 (11 titulares, funções + 4 controles táticos, fadiga pós-65', eventos expandidos e *Fast Sim*) |
-| **Fase 3** | Motor de mundo, competições JSON, calendário, acesso/rebaixamento, rankings, Hall da Fama e compressão de saves |
-| **Fase 4** | Gestão de clube: finanças transparentes, mercado em ≤ 2 rodadas, olheiros (1–5 estrelas), treino mensal, base e 4 estruturas |
-| **Fase 5** | UI multiplataforma (6 telas da Regra dos 2 Cliques), campinho drag-and-drop e visualização 2D ("bolinhas") |
-| **Fase 6** | Editor Nativo, Hotseat (até 4 humanos), ciclo de Seleções (Copa de 48) e empacotamento PC (Tauri) + Mobile (Capacitor) |
+| Fase | Foco Principal | Status |
+| :--- | :--- | :--- |
+| **Fase 0** | Fundação do monorepo TypeScript (`pnpm`), schemas Zod/JSON abertos e validador de banco | Concluída |
+| **Fase 1** | Match Engine pura v1 (Cadeia de Markov, correção dos 8 bugs legados, pênaltis, `xG` e calibração Monte Carlo) | Concluída |
+| **Fase 2** | Match Engine v2 (11 titulares, funções + 4 controles táticos, fadiga pós-65', eventos expandidos e *Fast Sim*) | Concluída |
+| **Fase 3** | Motor de mundo, competições JSON, calendário, acesso/rebaixamento, rankings, Hall da Fama e compressão de saves | Concluída |
+| **Fase 4** | Gestão de clube: finanças transparentes, mercado em ≤ 2 rodadas, olheiros (1–5 estrelas), treino mensal, base e 4 estruturas | Pendente |
+| **Fase 5** | UI multiplataforma (6 telas da Regra dos 2 Cliques), campinho drag-and-drop e visualização 2D ("bolinhas") | Pendente |
+| **Fase 6** | Editor Nativo, Hotseat (até 4 humanos), ciclo de Seleções (Copa de 48) e empacotamento PC (Tauri) + Mobile (Capacitor) | Pendente |
 
 ---
 
