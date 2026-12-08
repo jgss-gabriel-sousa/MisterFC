@@ -71,4 +71,17 @@ export default tseslint.config(
       ],
     },
   },
+  {
+    files: ['apps/client/src/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        {
+          object: 'Math',
+          property: 'random',
+          message: 'Nenhuma lógica probabilística ou Math.random é permitida em apps/client.',
+        },
+      ],
+    },
+  },
 );
