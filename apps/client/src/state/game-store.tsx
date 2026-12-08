@@ -1,0 +1,795 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  createMatchSession,
+  simulateMatch,
+  type MatchInput,
+  type MatchResult,
+  type MatchSession,
+  type MatchSessionState,
+  type PlayerRole,
+  type PreferredSide,
+  type PrimaryPosition,
+  type TacticalSetup,
+} from '@misterfc/engine';
+import {
+  advanceWeek,
+  buildClubTeamSheet,
+  buildFixtureMatchInput,
+  createScoutAssignment,
+  getClubFixtureForWeek,
+  promoteYouthPlayer,
+  recalculateClubMonthlyPayroll,
+  recordCompletedMatchResult,
+  renewPlayerContract,
+  respondToCounterOffer,
+  submitTransferOffer,
+  upgradeInfrastructure,
+  type CalendarFixture,
+  type Club,
+  type CustomLineupOverride,
+  type InfrastructurePillar,
+  type MonthlyTrainingFocus,
+  type Player,
+  type SaveGame,
+  type ScoutRegion,
+  type SubmitOfferInput,
+  type TransferActionResult,
+} from '@misterfc/world';
+import { createInitialSave } from '../data/default-pack.js';
+import { WebStorageAdapter, type StorageAdapter } from '../platform/storage-adapter.js';
+import { getFormationSlots, type SupportedFormation } from '../utils/formations.js';
+
+export type ScreenId = 'hub' | 'squad' | 'matchday' | 'market' | 'club' | 'world';
+
+export interface ToastMessage {
+  type: 'info' | 'success' | 'error';
+  message: string;
+}
+
+export interface CustomLineupState {
+  starterIds: string[];
+  benchIds: string[];
+  roleBySlot: Record<string, PlayerRole>;
+}
+
+export interface ActiveMatchContext {
+  fixture: CalendarFixture;
+  input: MatchInput;
+  sessionState: MatchSessionState;
+  completedResult: MatchResult | null;
+  humanSide: 'home' | 'away';
+  isReplayDemo: boolean;
+}
+
+export interface GameContextValue {
+  save: SaveGame;
+  humanClub: Club;
+  clubPlayers: Player[];
+  activeScreen: ScreenId;
+  setActiveScreen: (screen: ScreenId) => void;
+  lineup: CustomLineupState;
+  activeMatch: ActiveMatchContext | null;
+  toast: ToastMessage | null;
+  dismissToast: () => void;
+  switchHumanClub: (clubId: string) => void;
+  saveCareer: () => Promise<void>;
+  loadCareer: () => Promise<void>;
+  swapLineupPlayers: (playerAId: string, playerBId: string) => void;
+  setSlotRole: (slotKey: string, role: PlayerRole) => void;
+  setFormation: (formation: SupportedFormation) => void;
+  updateCollectiveTactics: (patch: Partial<Omit<TacticalSetup, 'roleBySlot' | 'formation'>>) => void;
+  startHumanMatchDay: () => void;
+  startReplayDemo: () => void;
+  stepLiveMinute: () => void;
+  applyLiveSubstitution: (outPlayerId: string, inPlayerId: string, newRole?: PlayerRole) => boolean;
+  updateLiveTactics: (patch: Partial<TacticalSetup>) => void;
+  finishAndCommitMatch: () => void;
+  advanceWeekDirect: () => void;
+  submitOffer: (input: Omit<SubmitOfferInput, 'id' | 'buyerClubId'>) => TransferActionResult;
+  replyToCounter: (offerId: string, accept: boolean, revisedAmount?: number) => TransferActionResult;
+  renewContract: (playerId: string, durationMonths: 6 | 12 | 24, newWage: number) => boolean;
+  assignScout: (region: ScoutRegion, targetPosition?: PrimaryPosition, maxAge?: number) => boolean;
+  upgradePillar: (pillar: InfrastructurePillar) => boolean;
+  setTrainingFocus: (focus: MonthlyTrainingFocus) => void;
+  toggleYouthIndividualFocus: (playerId: string) => void;
+  promoteYouth: (playerId: string) => boolean;
+}
+
+const GameContext = createContext<GameContextValue | null>(null);
+
+function resolveHumanClub(save: SaveGame): Club {
+  const humanMgr =
+    save.database.managers.find((m) => save.humanManagerIds.includes(m.id) && m.clubId) ??
+    save.database.managers.find((m) => m.isHuman && m.clubId);
+
+  if (humanMgr?.clubId) {
+    const found = save.database.clubs.find((c) => c.id === humanMgr.clubId);
+    if (found) return found;
+  }
+  return save.database.clubs[0]!;
+}
+
+function buildDefaultLineupState(club: Club, clubPlayers: ReadonlyArray<Player>): CustomLineupState {
+  const sheet = buildClubTeamSheet(club, clubPlayers);
+  const starterIds = sheet.starters.map((p) => p.id);
+  const starterSet = new Set(starterIds);
+  const benchIds = clubPlayers
+    .filter((p) => !p.isYouth && !starterSet.has(p.id))
+    .map((p) => p.id);
+
+  const slots = getFormationSlots(club.defaultTactics.formation);
+  const roleBySlot: Record<string, PlayerRole> = {};
+  slots.forEach((slot) => {
+    roleBySlot[slot.slotKey] = club.defaultTactics.roleBySlot[slot.slotKey] ?? slot.defaultRole;
+  });
+
+  return {
+    starterIds,
+    benchIds,
+    roleBySlot,
+  };
+}
+
+function toLineupOverride(
+  club: Club,
+  lineup: CustomLineupState | undefined,
+): CustomLineupOverride | undefined {
+  if (!lineup || lineup.starterIds.length !== 11) {
+    return undefined;
+  }
+  const slots = getFormationSlots(club.defaultTactics.formation);
+  const assignedPositions: Record<string, PrimaryPosition> = {};
+  const assignedSides: Record<string, PreferredSide> = {};
+  const roles: Record<string, PlayerRole> = {};
+
+  lineup.starterIds.forEach((playerId, idx) => {
+    const meta = slots[idx];
+    if (!meta) return;
+    assignedPositions[playerId] = meta.position;
+    assignedSides[playerId] = meta.side;
+    roles[playerId] = lineup.roleBySlot[meta.slotKey] ?? meta.defaultRole;
+  });
+
+  return {
+    starterIds: lineup.starterIds,
+    benchIds: lineup.benchIds,
+    assignedPositions,
+    assignedSides,
+    roles,
+  };
+}
+
+export function GameProvider({
+  children,
+  initialSave,
+  storageAdapter,
+}: {
+  children: ReactNode;
+  initialSave?: SaveGame;
+  storageAdapter?: StorageAdapter;
+}) {
+  const storageRef = useRef<StorageAdapter>(storageAdapter ?? new WebStorageAdapter());
+  const sessionRef = useRef<MatchSession | null>(null);
+  const offerSeqRef = useRef(1);
+  const scoutSeqRef = useRef(1);
+
+  const [save, setSave] = useState<SaveGame>(() => initialSave ?? createInitialSave());
+  const [activeScreen, setActiveScreen] = useState<ScreenId>('hub');
+  const [lineupByClub, setLineupByClub] = useState<Record<string, CustomLineupState>>({});
+  const [activeMatch, setActiveMatch] = useState<ActiveMatchContext | null>(null);
+  const [toast, setToast] = useState<ToastMessage | null>(null);
+
+  const humanClub = useMemo(() => resolveHumanClub(save), [save]);
+  const clubPlayers = useMemo(
+    () => save.database.players.filter((p) => p.clubId === humanClub.id),
+    [save.database.players, humanClub.id],
+  );
+
+  const lineup = useMemo(() => {
+    const existing = lineupByClub[humanClub.id];
+    const proIds = new Set(clubPlayers.filter((p) => !p.isYouth).map((p) => p.id));
+    if (
+      existing &&
+      existing.starterIds.length === 11 &&
+      existing.starterIds.every((id) => proIds.has(id))
+    ) {
+      const used = new Set(existing.starterIds);
+      const validBench = existing.benchIds.filter((id) => proIds.has(id) && !used.has(id));
+      const missingBench = clubPlayers
+        .filter((p) => !p.isYouth && !used.has(p.id) && !validBench.includes(p.id))
+        .map((p) => p.id);
+      return {
+        ...existing,
+        benchIds: [...validBench, ...missingBench],
+      };
+    }
+    return buildDefaultLineupState(humanClub, clubPlayers);
+  }, [lineupByClub, humanClub, clubPlayers]);
+
+  const dismissToast = useCallback(() => setToast(null), []);
+
+  const mutateSave = useCallback((mutator: (draft: SaveGame) => void) => {
+    setSave((prev) => {
+      const draft = structuredClone(prev);
+      mutator(draft);
+      return draft;
+    });
+  }, []);
+
+  const switchHumanClub = useCallback((clubId: string) => {
+    sessionRef.current = null;
+    setActiveMatch(null);
+    mutateSave((draft) => {
+      const target = draft.database.clubs.find((c) => c.id === clubId);
+      if (!target) return;
+
+      for (const m of draft.database.managers) {
+        m.isHuman = false;
+      }
+
+      let mgr = draft.database.managers.find((m) => m.clubId === target.id);
+      if (!mgr) {
+        mgr = {
+          id: `mgr_human_${target.id}`,
+          name: 'Você (Treinador)',
+          nationality: target.countryId,
+          age: 36,
+          isHuman: true,
+          clubId: target.id,
+          nationalTeamId: null,
+          rankingPoints: 50,
+          titlesCount: 0,
+          isFormerPlayer: false,
+        };
+        draft.database.managers.push(mgr);
+      } else {
+        mgr.isHuman = true;
+      }
+      draft.humanManagerIds = [mgr.id];
+      draft.saveId = `save_${target.id}`;
+    });
+    setToast({ type: 'info', message: 'Clube ativo alterado.' });
+  }, [mutateSave]);
+
+  const saveCareer = useCallback(async () => {
+    await storageRef.current.writeJson('saves/active.json', save);
+    setToast({ type: 'success', message: `Carreira salva (Semana ${save.season.currentWeek}/${save.season.year}).` });
+  }, [save]);
+
+  const loadCareer = useCallback(async () => {
+    try {
+      const loaded = await storageRef.current.readJson<SaveGame>('saves/active.json');
+      sessionRef.current = null;
+      setActiveMatch(null);
+      setSave(loaded);
+      setToast({ type: 'success', message: `Save carregado (Semana ${loaded.season.currentWeek}/${loaded.season.year}).` });
+    } catch {
+      setToast({ type: 'error', message: 'Nenhum save salvo encontrado ainda.' });
+    }
+  }, []);
+
+  const swapLineupPlayers = useCallback(
+    (playerAId: string, playerBId: string) => {
+      if (playerAId === playerBId) return;
+      const pA = clubPlayers.find((p) => p.id === playerAId);
+      const pB = clubPlayers.find((p) => p.id === playerBId);
+      if (!pA || !pB) return;
+
+      const isBlocked = (p: Player) =>
+        p.isYouth ||
+        p.status !== 'disponivel' ||
+        p.suspensionGamesRemaining > 0 ||
+        p.injuryDaysRemaining > 0;
+      if (isBlocked(pA) || isBlocked(pB)) {
+        setToast({ type: 'error', message: 'Jogador indisponível (lesão, suspensão ou sem contrato).' });
+        return;
+      }
+
+      setLineupByClub((prev) => {
+        const current = prev[humanClub.id] ?? lineup;
+        const starters = [...current.starterIds];
+        const bench = [...current.benchIds];
+        const sA = starters.indexOf(playerAId);
+        const sB = starters.indexOf(playerBId);
+        const bA = bench.indexOf(playerAId);
+        const bB = bench.indexOf(playerBId);
+
+        if (sA >= 0 && sB >= 0) {
+          starters[sA] = playerBId;
+          starters[sB] = playerAId;
+        } else if (sA >= 0 && bB >= 0) {
+          starters[sA] = playerBId;
+          bench[bB] = playerAId;
+        } else if (bA >= 0 && sB >= 0) {
+          starters[sB] = playerAId;
+          bench[bA] = playerBId;
+        } else if (bA >= 0 && bB >= 0) {
+          bench[bA] = playerBId;
+          bench[bB] = playerAId;
+        }
+
+        return {
+          ...prev,
+          [humanClub.id]: {
+            ...current,
+            starterIds: starters,
+            benchIds: bench,
+          },
+        };
+      });
+    },
+    [clubPlayers, humanClub.id, lineup],
+  );
+
+  const setSlotRole = useCallback(
+    (slotKey: string, role: PlayerRole) => {
+      setLineupByClub((prev) => {
+        const current = prev[humanClub.id] ?? lineup;
+        return {
+          ...prev,
+          [humanClub.id]: {
+            ...current,
+            roleBySlot: { ...current.roleBySlot, [slotKey]: role },
+          },
+        };
+      });
+      mutateSave((draft) => {
+        const club = draft.database.clubs.find((c) => c.id === humanClub.id);
+        if (club) {
+          club.defaultTactics.roleBySlot[slotKey] = role;
+        }
+      });
+    },
+    [humanClub.id, lineup, mutateSave],
+  );
+
+  const setFormation = useCallback(
+    (formation: SupportedFormation) => {
+      const slots = getFormationSlots(formation);
+      const nextRoleBySlot: Record<string, PlayerRole> = {};
+      for (const s of slots) {
+        nextRoleBySlot[s.slotKey] = s.defaultRole;
+      }
+
+      setLineupByClub((prev) => {
+        const current = prev[humanClub.id] ?? lineup;
+        return {
+          ...prev,
+          [humanClub.id]: {
+            ...current,
+            roleBySlot: nextRoleBySlot,
+          },
+        };
+      });
+      mutateSave((draft) => {
+        const club = draft.database.clubs.find((c) => c.id === humanClub.id);
+        if (club) {
+          club.defaultTactics.formation = formation;
+          club.defaultTactics.roleBySlot = nextRoleBySlot;
+        }
+      });
+    },
+    [humanClub.id, lineup, mutateSave],
+  );
+
+  const updateCollectiveTactics = useCallback(
+    (patch: Partial<Omit<TacticalSetup, 'roleBySlot' | 'formation'>>) => {
+      mutateSave((draft) => {
+        const club = draft.database.clubs.find((c) => c.id === humanClub.id);
+        if (club) {
+          club.defaultTactics = {
+            ...club.defaultTactics,
+            ...patch,
+          };
+        }
+      });
+    },
+    [humanClub.id, mutateSave],
+  );
+
+  const startHumanMatchDay = useCallback(() => {
+    const fixture = getClubFixtureForWeek(save, humanClub.id, save.season.currentWeek);
+    if (!fixture) {
+      setActiveScreen('matchday');
+      return;
+    }
+
+    const customSheet = buildClubTeamSheet(
+      humanClub,
+      clubPlayers,
+      toLineupOverride(humanClub, lineup),
+    );
+    const input = buildFixtureMatchInput(save, fixture, {
+      [humanClub.id]: customSheet,
+    });
+    if (!input) {
+      setToast({ type: 'error', message: 'Não foi possível montar a partida desta semana.' });
+      return;
+    }
+
+    const session = createMatchSession(input);
+    sessionRef.current = session;
+    setActiveMatch({
+      fixture,
+      input,
+      sessionState: session.getState(),
+      completedResult: null,
+      humanSide: fixture.homeClubId === humanClub.id ? 'home' : 'away',
+      isReplayDemo: false,
+    });
+    setActiveScreen('matchday');
+  }, [clubPlayers, humanClub, lineup, save]);
+
+  const startReplayDemo = useCallback(() => {
+    const sampleClubA = humanClub;
+    const sampleClubB = save.database.clubs.find((c) => c.id !== sampleClubA.id) ?? sampleClubA;
+    const demoFixture: CalendarFixture = {
+      id: `demo_${save.season.year}_${save.season.currentWeek}`,
+      competitionId: save.database.competitions[0]!.id,
+      round: 1,
+      week: save.season.currentWeek,
+      homeClubId: sampleClubA.id,
+      awayClubId: sampleClubB.id,
+      neutralVenue: false,
+      isKnockout: false,
+      played: false,
+    };
+
+    const customSheet = buildClubTeamSheet(
+      sampleClubA,
+      clubPlayers,
+      toLineupOverride(sampleClubA, lineup),
+    );
+    const input = buildFixtureMatchInput(save, demoFixture, {
+      [sampleClubA.id]: customSheet,
+    });
+    if (!input) return;
+
+    const result = simulateMatch(input);
+    sessionRef.current = null;
+    setActiveMatch({
+      fixture: demoFixture,
+      input,
+      sessionState: {
+        currentMinute: result.durationMinutes,
+        durationMinutes: result.durationMinutes,
+        isFinished: true,
+        homeGoals: result.homeGoals,
+        awayGoals: result.awayGoals,
+        homeSubsUsed: 0,
+        awaySubsUsed: 0,
+        homeStarters: input.homeTeam.starters,
+        awayStarters: input.awayTeam.starters,
+        homeBench: input.homeTeam.bench,
+        awayBench: input.awayTeam.bench,
+        homeTactics: input.homeTeam.tactics,
+        awayTactics: input.awayTeam.tactics,
+        liveStats: {
+          homePossessionPct: result.stats.homePossessionPct,
+          awayPossessionPct: result.stats.awayPossessionPct,
+          homeShots: result.stats.homeShots,
+          awayShots: result.stats.awayShots,
+          homeShotsOnTarget: result.stats.homeShotsOnTarget,
+          awayShotsOnTarget: result.stats.awayShotsOnTarget,
+          homeXg: result.stats.homeXg,
+          awayXg: result.stats.awayXg,
+        },
+        events: result.events,
+      },
+      completedResult: result,
+      humanSide: 'home',
+      isReplayDemo: true,
+    });
+    setActiveScreen('matchday');
+  }, [clubPlayers, humanClub, lineup, save]);
+
+  const stepLiveMinute = useCallback(() => {
+    const session = sessionRef.current;
+    if (!session) return;
+
+    const nextState = session.stepMinute();
+    if (nextState.isFinished) {
+      const result = session.finish();
+      setActiveMatch((prev) =>
+        prev
+          ? {
+              ...prev,
+              sessionState: nextState,
+              completedResult: result,
+            }
+          : null,
+      );
+      return;
+    }
+
+    setActiveMatch((prev) =>
+      prev
+        ? {
+            ...prev,
+            sessionState: nextState,
+          }
+        : null,
+    );
+  }, []);
+
+  const applyLiveSubstitution = useCallback(
+    (outPlayerId: string, inPlayerId: string, newRole?: PlayerRole): boolean => {
+      const session = sessionRef.current;
+      if (!session || !activeMatch) return false;
+
+      const applied = session.applySubstitution(
+        activeMatch.humanSide,
+        outPlayerId,
+        inPlayerId,
+        newRole,
+      );
+      if (applied) {
+        const nextState = session.getState();
+        setActiveMatch((prev) => (prev ? { ...prev, sessionState: nextState } : null));
+        setToast({ type: 'success', message: 'Substituição realizada!' });
+      } else {
+        setToast({ type: 'error', message: 'Limite de 5 substituições ou atleta inválido.' });
+      }
+      return applied;
+    },
+    [activeMatch],
+  );
+
+  const updateLiveTactics = useCallback(
+    (patch: Partial<TacticalSetup>) => {
+      const session = sessionRef.current;
+      if (!session || !activeMatch) return;
+      session.updateTactics(activeMatch.humanSide, patch);
+      const nextState = session.getState();
+      setActiveMatch((prev) => (prev ? { ...prev, sessionState: nextState } : null));
+      setToast({ type: 'info', message: 'Instrução tática atualizada em campo.' });
+    },
+    [activeMatch],
+  );
+
+  const finishAndCommitMatch = useCallback(() => {
+    if (!activeMatch) return;
+
+    if (activeMatch.isReplayDemo) {
+      sessionRef.current = null;
+      setActiveMatch(null);
+      setActiveScreen('hub');
+      return;
+    }
+
+    const result = activeMatch.completedResult ?? sessionRef.current?.finish();
+    if (!result) return;
+
+    mutateSave((draft) => {
+      recordCompletedMatchResult(draft, activeMatch.fixture.id, result);
+      advanceWeek(draft);
+    });
+    sessionRef.current = null;
+    setActiveMatch(null);
+    setActiveScreen('hub');
+    setToast({
+      type: 'success',
+      message: `Rodada concluída: ${result.homeGoals} × ${result.awayGoals}.`,
+    });
+  }, [activeMatch, mutateSave]);
+
+  const advanceWeekDirect = useCallback(() => {
+    const pendingHumanFixture = getClubFixtureForWeek(save, humanClub.id, save.season.currentWeek);
+    if (pendingHumanFixture) {
+      startHumanMatchDay();
+      return;
+    }
+    mutateSave((draft) => {
+      advanceWeek(draft);
+    });
+    setToast({ type: 'info', message: 'Semana avançada com sucesso.' });
+  }, [humanClub.id, mutateSave, save, startHumanMatchDay]);
+
+  const submitOffer = useCallback(
+    (input: Omit<SubmitOfferInput, 'id' | 'buyerClubId'>): TransferActionResult => {
+      const offerId = `off_${save.season.year}_${offerSeqRef.current++}`;
+      const draft = structuredClone(save);
+      const outcome = submitTransferOffer(draft, {
+        ...input,
+        id: offerId,
+        buyerClubId: humanClub.id,
+      });
+
+      if (outcome.success) {
+        setSave(draft);
+        if (outcome.offer?.status === 'accepted') {
+          setToast({ type: 'success', message: 'Proposta aceita! Reforço integrado ao elenco.' });
+        } else if (outcome.offer?.status === 'countered') {
+          setToast({ type: 'info', message: 'Clube enviou contraproposta (Rodada 2/2).' });
+        } else if (outcome.offer?.status === 'rejected') {
+          setToast({ type: 'error', message: 'Proposta recusada imediatamente.' });
+        }
+      } else {
+        setToast({ type: 'error', message: outcome.reason ?? 'Não foi possível enviar a proposta.' });
+      }
+      return outcome;
+    },
+    [humanClub.id, save],
+  );
+
+  const replyToCounter = useCallback(
+    (offerId: string, accept: boolean, revisedAmount?: number): TransferActionResult => {
+      const draft = structuredClone(save);
+      const outcome = respondToCounterOffer(draft, offerId, {
+        accept,
+        revisedAmount,
+      });
+      setSave(draft);
+      if (outcome.offer?.status === 'accepted') {
+        setToast({ type: 'success', message: 'Contraproposta aceita! Contratação fechada.' });
+      } else {
+        setToast({ type: 'info', message: 'Negociação encerrada.' });
+      }
+      return outcome;
+    },
+    [save],
+  );
+
+  const renewContract = useCallback(
+    (playerId: string, durationMonths: 6 | 12 | 24, newWage: number): boolean => {
+      const draft = structuredClone(save);
+      const club = draft.database.clubs.find((c) => c.id === humanClub.id);
+      const player = draft.database.players.find((p) => p.id === playerId);
+      if (!club || !player) return false;
+
+      const ok = renewPlayerContract(club, player, durationMonths, newWage);
+      if (ok) {
+        recalculateClubMonthlyPayroll(
+          club,
+          draft.database.players.filter((p) => p.clubId === club.id),
+        );
+        setSave(draft);
+        setToast({ type: 'success', message: `Contrato de ${player.name} renovado (${durationMonths}m).` });
+      }
+      return ok;
+    },
+    [humanClub.id, save],
+  );
+
+  const assignScout = useCallback(
+    (region: ScoutRegion, targetPosition?: PrimaryPosition, maxAge?: number): boolean => {
+      const draft = structuredClone(save);
+      const id = `sct_${save.season.year}_${scoutSeqRef.current++}`;
+      const res = createScoutAssignment(draft, {
+        id,
+        clubId: humanClub.id,
+        region,
+        targetPosition,
+        maxAge,
+      });
+      if (res.success) {
+        setSave(draft);
+        setToast({ type: 'success', message: `Olheiro enviado para ${region}.` });
+        return true;
+      }
+      setToast({ type: 'error', message: res.reason ?? 'Não foi possível enviar o olheiro.' });
+      return false;
+    },
+    [humanClub.id, save],
+  );
+
+  const upgradePillar = useCallback(
+    (pillar: InfrastructurePillar): boolean => {
+      const draft = structuredClone(save);
+      const club = draft.database.clubs.find((c) => c.id === humanClub.id);
+      if (!club) return false;
+
+      const res = upgradeInfrastructure(club, pillar);
+      if (res.success) {
+        setSave(draft);
+        setToast({ type: 'success', message: `Estrutura '${pillar}' evoluída para nível ${res.newLevel}!` });
+        return true;
+      }
+      setToast({ type: 'error', message: res.reason ?? 'Upgrade indisponível.' });
+      return false;
+    },
+    [humanClub.id, save],
+  );
+
+  const setTrainingFocus = useCallback(
+    (focus: MonthlyTrainingFocus) => {
+      mutateSave((draft) => {
+        const club = draft.database.clubs.find((c) => c.id === humanClub.id);
+        if (club) {
+          club.monthlyTrainingFocus = focus;
+        }
+      });
+      setToast({ type: 'info', message: 'Foco mensal de treinamento atualizado.' });
+    },
+    [humanClub.id, mutateSave],
+  );
+
+  const toggleYouthIndividualFocus = useCallback(
+    (playerId: string) => {
+      mutateSave((draft) => {
+        const club = draft.database.clubs.find((c) => c.id === humanClub.id);
+        if (!club) return;
+        const idx = club.individualYouthFocusIds.indexOf(playerId);
+        if (idx >= 0) {
+          club.individualYouthFocusIds.splice(idx, 1);
+        } else if (club.individualYouthFocusIds.length < 3) {
+          club.individualYouthFocusIds.push(playerId);
+        }
+      });
+    },
+    [humanClub.id, mutateSave],
+  );
+
+  const promoteYouth = useCallback(
+    (playerId: string): boolean => {
+      const draft = structuredClone(save);
+      const club = draft.database.clubs.find((c) => c.id === humanClub.id);
+      const player = draft.database.players.find((p) => p.id === playerId);
+      if (!club || !player) return false;
+
+      const ok = promoteYouthPlayer(club, player);
+      if (ok) {
+        recalculateClubMonthlyPayroll(
+          club,
+          draft.database.players.filter((p) => p.clubId === club.id),
+        );
+        setSave(draft);
+        setToast({ type: 'success', message: `${player.name} promovido ao elenco profissional!` });
+      }
+      return ok;
+    },
+    [humanClub.id, save],
+  );
+
+  const value: GameContextValue = {
+    save,
+    humanClub,
+    clubPlayers,
+    activeScreen,
+    setActiveScreen,
+    lineup,
+    activeMatch,
+    toast,
+    dismissToast,
+    switchHumanClub,
+    saveCareer,
+    loadCareer,
+    swapLineupPlayers,
+    setSlotRole,
+    setFormation,
+    updateCollectiveTactics,
+    startHumanMatchDay,
+    startReplayDemo,
+    stepLiveMinute,
+    applyLiveSubstitution,
+    updateLiveTactics,
+    finishAndCommitMatch,
+    advanceWeekDirect,
+    submitOffer,
+    replyToCounter,
+    renewContract,
+    assignScout,
+    upgradePillar,
+    setTrainingFocus,
+    toggleYouthIndividualFocus,
+    promoteYouth,
+  };
+
+  return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
+}
+
+export function useGame(): GameContextValue {
+  const ctx = useContext(GameContext);
+  if (!ctx) {
+    throw new Error('useGame deve ser usado dentro de <GameProvider>.');
+  }
+  return ctx;
+}
