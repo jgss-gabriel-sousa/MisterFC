@@ -1,0 +1,16 @@
+export const MIN_TRANSITION_WEIGHT = 0.01;
+export const MAX_MARKOV_STEPS = 15;
+
+export const MIN_PLAY_CHANCE = 0.05;
+export const MAX_PLAY_CHANCE = 0.30;
+export const PLAY_CHANCE_BASE_OFFSET = 138;
+export const PLAY_CHANCE_DIVISOR = 500;
+
+export const HOME_ATTENDANCE_FACTOR_DIVISOR = 95_000;
+export const HOME_CONTEXT_ATTACK_BONUS = 1.18;
+export const HOME_DEFENSE_CROWD_WEIGHT = 0.75;
+export const HOME_FINISHING_CROWD_WEIGHT = 0.45;
+
+export const PENALTY_BASE_CONVERSION = 0.78;
+export const PENALTY_MIN_CONVERSION = 0.55;
+export const PENALTY_MAX_CONVERSION = 0.92;
