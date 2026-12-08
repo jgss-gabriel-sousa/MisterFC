@@ -97,6 +97,30 @@ export const CalendarFixtureSchema = z
     played: z.boolean().default(false),
     homeGoals: z.number().int().min(0).optional(),
     awayGoals: z.number().int().min(0).optional(),
+    stageName: z.string().min(1).optional(),
+    tieId: IdSchema.optional(),
+    leg: z.union([z.literal(1), z.literal(2)]).optional(),
+    groupIndex: z.number().int().min(1).optional(),
+    penaltyWinnerClubId: IdSchema.optional(),
+    isFinal: z.boolean().optional(),
+  })
+  .strict();
+
+export const TournamentBracketStateSchema = z
+  .object({
+    competitionId: IdSchema,
+    kind: z.enum(['cup', 'continental']),
+    phase: z.enum(['groups', 'knockout', 'finished']),
+    participants: z.array(IdSchema),
+    groups: z.array(z.array(IdSchema)).default([]),
+    alignedStages: z.array(CupStageRuleSchema).default([]),
+    currentStageIndex: z.number().int().min(0).default(0),
+    stageWeeks: z.array(z.number().int().min(1).max(52)).default([]),
+    roundOffset: z.number().int().min(0).default(0),
+    roundLosersHistory: z.array(z.array(IdSchema)).default([]),
+    droppedDownByTarget: z.record(z.string(), z.array(IdSchema)).default({}),
+    championClubId: IdSchema.optional(),
+    runnerUpClubId: IdSchema.optional(),
   })
   .strict();
 
@@ -105,6 +129,7 @@ export const CalendarSeasonSchema = z
     year: z.number().int().min(1900),
     currentWeek: z.number().int().min(1).max(52),
     fixtures: z.array(CalendarFixtureSchema),
+    tournaments: z.record(z.string(), TournamentBracketStateSchema).default({}),
   })
   .strict();
 
@@ -115,4 +140,5 @@ export type CupStageRule = z.infer<typeof CupStageRuleSchema>;
 export type CompetitionType = z.infer<typeof CompetitionTypeSchema>;
 export type CompetitionRule = z.infer<typeof CompetitionRuleSchema>;
 export type CalendarFixture = z.infer<typeof CalendarFixtureSchema>;
+export type TournamentBracketState = z.infer<typeof TournamentBracketStateSchema>;
 export type CalendarSeason = z.infer<typeof CalendarSeasonSchema>;

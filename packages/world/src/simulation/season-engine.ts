@@ -13,13 +13,17 @@ import {
   computeLeagueStandings,
   filterEligibleStateAndRegionalCompetitions,
   generateRoundRobinFixtures,
+  initializeSeasonTournaments,
+  progressLiveTournaments,
   resolveContinentalQualifiers,
   resolveDynamicNationalCupParticipants,
+  resolveFixtureAllowPenalties,
   resolveLeaguePromotionRelegation,
   simulateDynamicContinentalTournament,
   simulateKnockoutTournament,
   simulateSingleMatchTrophy,
   type ContinentalQualificationResult,
+  type InitializeTournamentsOptions,
   type LeagueStandingRow,
 } from '../competitions/index.js';
 import {
@@ -86,7 +90,11 @@ function buildInitialBoardGoals(database: DatabasePack, year: number) {
   return goals;
 }
 
-function buildSeasonFixtures(database: DatabasePack, year: number): CalendarFixture[] {
+function buildSeasonCalendar(
+  database: DatabasePack,
+  year: number,
+  options?: InitializeTournamentsOptions,
+) {
   const fixtures: CalendarFixture[] = [];
   const stateRegionalComps = filterEligibleStateAndRegionalCompetitions(
     database.competitions,
@@ -99,14 +107,21 @@ function buildSeasonFixtures(database: DatabasePack, year: number): CalendarFixt
 
   const hasStateRegional = stateRegionalComps.length > 0;
   const leagueStart = hasStateRegional ? 10 : 1;
-  const leagueEnd = hasStateRegional ? 51 : 52;
+  const leagueEnd = hasStateRegional ? 50 : 51;
 
   for (const comp of database.competitions) {
     if (comp.type === 'league' && comp.clubIds.length >= 2) {
       fixtures.push(...generateRoundRobinFixtures(comp, year, leagueStart, leagueEnd));
     }
   }
-  return fixtures;
+
+  const tournamentsInit = initializeSeasonTournaments(database, year, options);
+  fixtures.push(...tournamentsInit.fixtures);
+
+  return {
+    fixtures,
+    tournaments: tournamentsInit.tournaments,
+  };
 }
 
 /**
@@ -114,6 +129,7 @@ function buildSeasonFixtures(database: DatabasePack, year: number): CalendarFixt
  */
 export function createSaveGame(database: DatabasePack, options: CreateSaveOptions): SaveGame {
   const year = options.startYear ?? 2026;
+  const calendar = buildSeasonCalendar(database, year);
   const save: SaveGame = {
     schemaVersion: SCHEMA_VERSION,
     saveId: options.saveId,
@@ -123,7 +139,8 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     season: {
       year,
       currentWeek: 1,
-      fixtures: buildSeasonFixtures(database, year),
+      fixtures: calendar.fixtures,
+      tournaments: calendar.tournaments,
     },
     database: structuredClone(database),
     activeOffers: [],
@@ -267,6 +284,9 @@ function applyMatchEffectsToSave(
   fixture.played = true;
   fixture.homeGoals = result.homeGoals;
   fixture.awayGoals = result.awayGoals;
+  if (result.penaltyShootout?.winnerTeamId) {
+    fixture.penaltyWinnerClubId = result.penaltyShootout.winnerTeamId;
+  }
 
   recordHeadToHead(
     save.headToHead,
@@ -320,17 +340,28 @@ function applyMatchEffectsToSave(
   }
 }
 
+function compareScheduledFixtures(a: CalendarFixture, b: CalendarFixture): number {
+  return (
+    a.week - b.week ||
+    Number(b.isKnockout) - Number(a.isKnockout) ||
+    a.round - b.round ||
+    a.id.localeCompare(b.id)
+  );
+}
+
 export function getClubFixtureForWeek(
   save: SaveGame,
   clubId: string,
   week = save.season.currentWeek,
 ): CalendarFixture | undefined {
-  return save.season.fixtures.find(
-    (f) =>
-      !f.played &&
-      f.week === week &&
-      (f.homeClubId === clubId || f.awayClubId === clubId),
-  );
+  return save.season.fixtures
+    .filter(
+      (f) =>
+        !f.played &&
+        f.week === week &&
+        (f.homeClubId === clubId || f.awayClubId === clubId),
+    )
+    .sort(compareScheduledFixtures)[0];
 }
 
 export function getNextClubFixture(
@@ -339,7 +370,7 @@ export function getNextClubFixture(
 ): CalendarFixture | undefined {
   return save.season.fixtures
     .filter((f) => !f.played && (f.homeClubId === clubId || f.awayClubId === clubId))
-    .sort((a, b) => a.week - b.week || a.round - b.round)[0];
+    .sort(compareScheduledFixtures)[0];
 }
 
 export function buildFixtureMatchInput(
@@ -379,9 +410,9 @@ export function buildFixtureMatchInput(
     config: {
       seed: save.seed + save.season.year * 10_000 + fixture.week * 1_000 + fixture.round,
       neutralVenue: fixture.neutralVenue,
-      isFinal: false,
+      isFinal: Boolean(fixture.isFinal),
       isKnockout: fixture.isKnockout,
-      allowPenalties: fixture.isKnockout,
+      allowPenalties: resolveFixtureAllowPenalties(save, fixture),
       matchWeight: Math.min(5, comp.matchWeight * rivalryMult),
       stadiumCapacity: homeClub.stadiumCapacity,
       pitchCondition: homeClub.pitchCondition,
@@ -527,9 +558,9 @@ export function advanceWeek(
         config: {
           seed: save.seed + save.season.year * 10_000 + ++matchSeedOffset,
           neutralVenue: fixture.neutralVenue,
-          isFinal: false,
+          isFinal: Boolean(fixture.isFinal),
           isKnockout: fixture.isKnockout,
-          allowPenalties: fixture.isKnockout,
+          allowPenalties: resolveFixtureAllowPenalties(save, fixture),
           matchWeight: Math.min(5, comp.matchWeight * rivalryMult),
           stadiumCapacity: homeClub.stadiumCapacity,
           pitchCondition: homeClub.pitchCondition,
@@ -608,6 +639,8 @@ export function advanceWeek(
       save.monthlyFinances = save.monthlyFinances.slice(-maxFinanceEntries);
     }
   }
+
+  progressLiveTournaments(save, rng);
 
   if (save.season.currentWeek < 52) {
     save.season.currentWeek++;
@@ -770,57 +803,115 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     awards.topScorers[0]?.playerId,
   );
 
-  // 3) Resolve copas nacionais (escalonamento dinamico para maior potencia de 2 suportada)
+  // 2b) Garante que quaisquer jogos pendentes de torneios vivos sejam concluidos antes da premiacao
+  if (save.season.tournaments) {
+    let safetyRounds = 0;
+    while (
+      safetyRounds < 12 &&
+      Object.values(save.season.tournaments).some((t) => t.phase !== 'finished')
+    ) {
+      safetyRounds++;
+      const activeCompIds = new Set(
+        Object.values(save.season.tournaments)
+          .filter((t) => t.phase !== 'finished')
+          .map((t) => t.competitionId),
+      );
+      let simulatedAny = false;
+      for (const fixture of save.season.fixtures) {
+        if (fixture.played || !activeCompIds.has(fixture.competitionId)) continue;
+        const allowPens = resolveFixtureAllowPenalties(save, fixture);
+        const res = runMatch(fixture.homeClubId, fixture.awayClubId, {
+          neutralVenue: fixture.neutralVenue,
+          allowPenalties: allowPens,
+          isKnockout: fixture.isKnockout,
+          isFinal: Boolean(fixture.isFinal),
+          stageName: fixture.stageName ?? `fase_${fixture.round}`,
+        });
+        fixture.played = true;
+        fixture.homeGoals = res.homeGoals;
+        fixture.awayGoals = res.awayGoals;
+        if (res.winnerClubId) {
+          fixture.penaltyWinnerClubId = res.winnerClubId;
+        }
+        simulatedAny = true;
+      }
+      progressLiveTournaments(save, rng);
+      if (!simulatedAny) {
+        break;
+      }
+    }
+  }
+
+  // 3) Resolve copas nacionais (prioriza resultado do calendario vivo; fallback para simulacao direta)
   const cupChampionsById = new Map<string, string>();
   const cupChampionByCountryId = new Map<string, string>();
   for (const comp of save.database.competitions) {
     if (comp.type !== 'cup') {
       continue;
     }
-    const cupParticipants = resolveDynamicNationalCupParticipants(
-      comp,
-      save.database.clubs,
-      leagues,
-      standingsByLeagueId,
-    );
-    if (cupParticipants.length < 2) {
-      continue;
-    }
-    const cupRes = simulateKnockoutTournament(comp, cupParticipants, year, 10, runMatch);
-    cupChampionsById.set(comp.id, cupRes.championClubId);
-    if (comp.countryId) {
-      cupChampionByCountryId.set(comp.countryId, cupRes.championClubId);
+    const liveCup = save.season.tournaments?.[comp.id];
+    let cupChampionClubId: string;
+    let cupRunnerUpClubId: string;
+    let cupSemifinalistLoserIds: string[];
+    let cupFixtures: CalendarFixture[];
+
+    if (liveCup?.phase === 'finished' && liveCup.championClubId) {
+      cupChampionClubId = liveCup.championClubId;
+      cupRunnerUpClubId = liveCup.runnerUpClubId ?? cupChampionClubId;
+      const totalRounds = liveCup.roundLosersHistory.length;
+      cupSemifinalistLoserIds = totalRounds >= 2 ? liveCup.roundLosersHistory[totalRounds - 2]! : [];
+      cupFixtures = save.season.fixtures.filter((f) => f.competitionId === comp.id);
+    } else {
+      const cupParticipants = resolveDynamicNationalCupParticipants(
+        comp,
+        save.database.clubs,
+        leagues,
+        standingsByLeagueId,
+      );
+      if (cupParticipants.length < 2) {
+        continue;
+      }
+      const cupRes = simulateKnockoutTournament(comp, cupParticipants, year, 10, runMatch);
+      cupChampionClubId = cupRes.championClubId;
+      cupRunnerUpClubId = cupRes.runnerUpClubId;
+      cupSemifinalistLoserIds = cupRes.semifinalistLoserIds;
+      cupFixtures = cupRes.fixtures;
     }
 
-    const mgr = managersByClubId.get(cupRes.championClubId);
+    cupChampionsById.set(comp.id, cupChampionClubId);
+    if (comp.countryId) {
+      cupChampionByCountryId.set(comp.countryId, cupChampionClubId);
+    }
+
+    const mgr = managersByClubId.get(cupChampionClubId);
     if (mgr) {
       mgr.titlesCount++;
       mgr.rankingPoints += getManagerPlacementBonus('cup', 1, 1);
     }
-    const runnerMgr = managersByClubId.get(cupRes.runnerUpClubId);
+    const runnerMgr = managersByClubId.get(cupRunnerUpClubId);
     if (runnerMgr) {
       runnerMgr.rankingPoints += getManagerPlacementBonus('cup', 1, 2);
     }
-    for (const semiId of cupRes.semifinalistLoserIds) {
+    for (const semiId of cupSemifinalistLoserIds) {
       const sm = managersByClubId.get(semiId);
       if (sm) sm.rankingPoints += getManagerPlacementBonus('cup', 1, 'semi');
     }
 
-    addTitlePoints(save.clubTitlesRanking, cupRes.championClubId, getClubTitlePoints('cup', 1, 1));
-    addTitlePoints(save.clubTitlesRanking, cupRes.runnerUpClubId, getClubTitlePoints('cup', 1, 2));
-    for (const semiId of cupRes.semifinalistLoserIds) {
+    addTitlePoints(save.clubTitlesRanking, cupChampionClubId, getClubTitlePoints('cup', 1, 1));
+    addTitlePoints(save.clubTitlesRanking, cupRunnerUpClubId, getClubTitlePoints('cup', 1, 2));
+    for (const semiId of cupSemifinalistLoserIds) {
       addTitlePoints(save.clubTitlesRanking, semiId, getClubTitlePoints('cup', 1, 'semi'));
     }
 
-    const champClub = clubsById.get(cupRes.championClubId);
+    const champClub = clubsById.get(cupChampionClubId);
     if (champClub) {
       champClub.finances.balance += calculateSeasonPrizeMoney('cup', 1, 1);
     }
-    const runnerClub = clubsById.get(cupRes.runnerUpClubId);
+    const runnerClub = clubsById.get(cupRunnerUpClubId);
     if (runnerClub) {
       runnerClub.finances.balance += calculateSeasonPrizeMoney('cup', 1, 2);
     }
-    for (const semiId of cupRes.semifinalistLoserIds) {
+    for (const semiId of cupSemifinalistLoserIds) {
       const semiClub = clubsById.get(semiId);
       if (semiClub) semiClub.finances.balance += calculateSeasonPrizeMoney('cup', 1, 3);
     }
@@ -829,23 +920,23 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
       year,
       competitionId: comp.id,
       competitionName: comp.name,
-      clubId: cupRes.championClubId,
+      clubId: cupChampionClubId,
       managerId: mgr?.id,
     });
 
     save.archives.push({
       year,
       competitionId: comp.id,
-      championClubId: cupRes.championClubId,
-      runnerUpClubId: cupRes.runnerUpClubId,
+      championClubId: cupChampionClubId,
+      runnerUpClubId: cupRunnerUpClubId,
       goldenBallPlayerId: awards.goldenBallPlayerId,
       silverBallPlayerIds: {},
       standings: [],
       topScorers: [],
-      detailedFixtures: cupRes.fixtures,
+      detailedFixtures: cupFixtures,
       isPrimaryLeague: false,
       isCompressed: false,
-      detailedFixtureCount: cupRes.fixtures.length,
+      detailedFixtureCount: cupFixtures.length,
     });
   }
 
@@ -977,88 +1068,116 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
 
     for (const comp of orderedComps) {
       const isSecondary = isSecondaryContinental(comp);
-      const droppedIntoThis = droppedByTarget.get(comp.id) ?? [];
-      const droppedSet = new Set(droppedIntoThis);
+      const liveCont = save.season.tournaments?.[comp.id];
 
-      const excludedClubIds = isSecondary
-        ? new Set([...primaryParticipants].filter((cid) => !droppedSet.has(cid)))
-        : undefined;
+      let contChampId: string;
+      let contRunnerId: string;
+      let contFixtures: CalendarFixture[];
 
-      const availableCount = isSecondary
-        ? regionClubs.filter((c) => !excludedClubIds?.has(c.id)).length
-        : regionClubs.length;
+      if (liveCont?.phase === 'finished' && liveCont.championClubId) {
+        contChampId = liveCont.championClubId;
+        contRunnerId = liveCont.runnerUpClubId ?? contChampId;
+        contFixtures = save.season.fixtures.filter((f) => f.competitionId === comp.id);
+        if (!isSecondary) {
+          for (const cid of liveCont.participants) {
+            primaryParticipants.add(cid);
+          }
+        }
+        for (const [targetId, dropped] of Object.entries(liveCont.droppedDownByTarget)) {
+          const list = droppedByTarget.get(targetId) ?? [];
+          for (const did of dropped) {
+            if (!list.includes(did)) list.push(did);
+          }
+          droppedByTarget.set(targetId, list);
+        }
+      } else {
+        const droppedIntoThis = droppedByTarget.get(comp.id) ?? [];
+        const droppedSet = new Set(droppedIntoThis);
 
-      const targetSlots = computeDynamicContinentalTargetSize(
-        availableCount,
-        Math.max(2, comp.minClubsRequired),
-        Boolean(secondaryComp && secondaryComp.id !== primaryComp.id),
-        isSecondary,
-        primaryParticipants.size,
-      );
-      if (targetSlots < 2) {
-        continue;
-      }
+        const excludedClubIds = isSecondary
+          ? new Set([...primaryParticipants].filter((cid) => !droppedSet.has(cid)))
+          : undefined;
 
-      const pool = buildProportionalContinentalPool({
-        competitionId: comp.id,
-        targetSlots,
-        leagueEntries,
-        qualifiersByLeagueId,
-        fallbackClubIds: isSecondary
-          ? [...droppedIntoThis, ...nonLeagueRegionClubs]
-          : nonLeagueRegionClubs,
-        explicitSeedClubIds: comp.clubIds,
-        defendingChampionId: !isSecondary ? save.defendingChampions[comp.id] : undefined,
-        excludedClubIds,
-        allowedClubIds: regionClubIdsSet,
-      });
+        const availableCount = isSecondary
+          ? regionClubs.filter((c) => !excludedClubIds?.has(c.id)).length
+          : regionClubs.length;
 
-      if (pool.length < 2) {
-        continue;
-      }
+        const targetSlots = computeDynamicContinentalTargetSize(
+          availableCount,
+          Math.max(2, comp.minClubsRequired),
+          Boolean(secondaryComp && secondaryComp.id !== primaryComp.id),
+          isSecondary,
+          primaryParticipants.size,
+        );
+        if (targetSlots < 2) {
+          continue;
+        }
 
-      const contRes = simulateDynamicContinentalTournament(comp, pool, year, 25, runMatch);
-      save.defendingChampions[comp.id] = contRes.championClubId;
+        const pool = buildProportionalContinentalPool({
+          competitionId: comp.id,
+          targetSlots,
+          leagueEntries,
+          qualifiersByLeagueId,
+          fallbackClubIds: isSecondary
+            ? [...droppedIntoThis, ...nonLeagueRegionClubs]
+            : nonLeagueRegionClubs,
+          explicitSeedClubIds: comp.clubIds,
+          defendingChampionId: !isSecondary ? save.defendingChampions[comp.id] : undefined,
+          excludedClubIds,
+          allowedClubIds: regionClubIdsSet,
+        });
 
-      if (!isSecondary) {
-        for (const cid of contRes.participantsUsed) {
-          primaryParticipants.add(cid);
+        if (pool.length < 2) {
+          continue;
+        }
+
+        const contRes = simulateDynamicContinentalTournament(comp, pool, year, 25, runMatch);
+        contChampId = contRes.championClubId;
+        contRunnerId = contRes.runnerUpClubId;
+        contFixtures = contRes.fixtures;
+
+        if (!isSecondary) {
+          for (const cid of contRes.participantsUsed) {
+            primaryParticipants.add(cid);
+          }
+        }
+        for (const [targetId, dropped] of Object.entries(contRes.droppedDownByTarget)) {
+          const list = droppedByTarget.get(targetId) ?? [];
+          for (const did of dropped) {
+            if (!list.includes(did)) list.push(did);
+          }
+          droppedByTarget.set(targetId, list);
         }
       }
-      for (const [targetId, dropped] of Object.entries(contRes.droppedDownByTarget)) {
-        const list = droppedByTarget.get(targetId) ?? [];
-        for (const did of dropped) {
-          if (!list.includes(did)) list.push(did);
-        }
-        droppedByTarget.set(targetId, list);
-      }
 
-      const cmgr = managersByClubId.get(contRes.championClubId);
+      save.defendingChampions[comp.id] = contChampId;
+
+      const cmgr = managersByClubId.get(contChampId);
       if (cmgr) {
         cmgr.titlesCount++;
         cmgr.rankingPoints += getManagerPlacementBonus('continental', 1, 1, isSecondary);
       }
-      const crunner = managersByClubId.get(contRes.runnerUpClubId);
+      const crunner = managersByClubId.get(contRunnerId);
       if (crunner) {
         crunner.rankingPoints += getManagerPlacementBonus('continental', 1, 2, isSecondary);
       }
 
       addTitlePoints(
         save.clubTitlesRanking,
-        contRes.championClubId,
+        contChampId,
         getClubTitlePoints('continental', 1, 1, isSecondary),
       );
       addTitlePoints(
         save.clubTitlesRanking,
-        contRes.runnerUpClubId,
+        contRunnerId,
         getClubTitlePoints('continental', 1, 2, isSecondary),
       );
 
-      const contChampClub = clubsById.get(contRes.championClubId);
+      const contChampClub = clubsById.get(contChampId);
       if (contChampClub) {
         contChampClub.finances.balance += calculateSeasonPrizeMoney('continental', 1, 1);
       }
-      const contRunnerClub = clubsById.get(contRes.runnerUpClubId);
+      const contRunnerClub = clubsById.get(contRunnerId);
       if (contRunnerClub) {
         contRunnerClub.finances.balance += calculateSeasonPrizeMoney('continental', 1, 2);
       }
@@ -1067,23 +1186,23 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
         year,
         competitionId: comp.id,
         competitionName: comp.name,
-        clubId: contRes.championClubId,
+        clubId: contChampId,
         managerId: cmgr?.id,
       });
 
       save.archives.push({
         year,
         competitionId: comp.id,
-        championClubId: contRes.championClubId,
-        runnerUpClubId: contRes.runnerUpClubId,
+        championClubId: contChampId,
+        runnerUpClubId: contRunnerId,
         goldenBallPlayerId: awards.goldenBallPlayerId,
         silverBallPlayerIds: {},
         standings: [],
         topScorers: [],
-        detailedFixtures: contRes.fixtures,
+        detailedFixtures: contFixtures,
         isPrimaryLeague: false,
         isCompressed: false,
-        detailedFixtureCount: contRes.fixtures.length,
+        detailedFixtureCount: contFixtures.length,
       });
     }
   }
@@ -1301,10 +1420,16 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     ...save.boardGoals.filter((g) => g.seasonYear >= year - 2),
     ...buildInitialBoardGoals(save.database, nextYear),
   ];
+  const nextCalendar = buildSeasonCalendar(save.database, nextYear, {
+    standingsByLeagueId,
+    cupChampionByCountryId,
+    defendingChampions: save.defendingChampions,
+  });
   save.season = {
     year: nextYear,
     currentWeek: 1,
-    fixtures: buildSeasonFixtures(save.database, nextYear),
+    fixtures: nextCalendar.fixtures,
+    tournaments: nextCalendar.tournaments,
   };
 
   return save;
