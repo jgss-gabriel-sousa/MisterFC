@@ -4,6 +4,7 @@ import { SCHEMA_VERSION } from '@misterfc/engine';
 import {
   createSaveGame,
   simulateFullSeason,
+  validateDatabase,
   type Club,
   type DatabasePack,
   type Manager,
@@ -254,10 +255,11 @@ describe('simulacao headless de 30 temporadas consecutivas', () => {
       expect(arch.championClubId.startsWith('club_')).toBe(true);
     }
 
-    // Hall da Fama e historico de carreira preservados
+    // Hall da Fama, historico de carreira e integridade do banco apos 30 temporadas
     const totalHallEntries = save.database.clubs.reduce((acc, c) => acc + c.hallOfFame.length, 0);
     expect(totalHallEntries).toBeGreaterThan(0);
     expect(save.trophyRoom.length).toBeGreaterThanOrEqual(90);
-    expect(save.database.players[0]!.careerHistory.length).toBeGreaterThan(20);
+    expect(save.retiredPlayerIds.length).toBeGreaterThan(0);
+    expect(validateDatabase(save.database).valid).toBe(true);
   }, 20000);
 });
