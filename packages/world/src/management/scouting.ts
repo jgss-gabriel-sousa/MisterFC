@@ -1,4 +1,5 @@
 import type { PrimaryPosition, SeededRng } from '@misterfc/engine';
+import { ABILITY_PRECISION_TABLE, calculatePlayerAbility } from './ability.js';
 import {
   ScoutReportSchema,
   type Club,
@@ -27,31 +28,47 @@ export function getMaxScoutAssignments(scoutingLevel: number): number {
 }
 
 /**
- * Converte habilidade/potencial numerico em faixa de 1 a 5 estrelas com margem de erro
+ * Estima uma faixa numerica de Habilidade/Potencial (1-100) com margem de erro
  * inversamente proporcional ao nivel de infraestrutura de Olheiros (nunca vaza numero bruto).
  */
-export function estimateStarRange(
+export function estimateAbilityRange(
   trueValue: number,
   scoutingLevel: number,
   rng: SeededRng,
-): { minStars: number; maxStars: number; confidence: number } {
-  const clampedLevel = Math.max(1, Math.min(5, scoutingLevel));
-  const trueStars = Math.max(1, Math.min(5, Math.round(trueValue / 20)));
-  // Lv1: spread 2 (+-2 jitter, faixa largura <= 3); Lv3: +-1; Lv5: 0 (exato)
-  const maxSpread = Math.max(0, Math.floor((5 - clampedLevel) / 2));
-  const maxJitter = clampedLevel <= 2 ? 1 : clampedLevel <= 4 ? 1 : 0;
-  const jitter = maxJitter === 0 ? 0 : rng.nextInt(-maxJitter, maxJitter);
+  options?: { hideExactValue?: number },
+): { minAbility: number; maxAbility: number; confidence: number } {
+  const clampedLevel = Math.max(1, Math.min(5, Math.round(scoutingLevel)));
+  const cfg = ABILITY_PRECISION_TABLE[clampedLevel]!;
+  const jitter = cfg.jitterMax === 0 ? 0 : rng.nextInt(-cfg.jitterMax, cfg.jitterMax);
 
-  const center = Math.max(1, Math.min(5, trueStars + jitter));
-  const minStars = Math.max(1, center - maxSpread);
-  const maxStars = Math.min(5, center + maxSpread);
-  const confidence = Math.round(Math.min(1, 0.35 + clampedLevel * 0.13) * 100) / 100;
+  const hideTarget = options?.hideExactValue;
+  const maxCap = hideTarget === 99 && clampedLevel < 5 ? 98 : 99;
+  const center = Math.max(1, Math.min(maxCap, Math.round(trueValue) + jitter));
+  let minAbility = Math.max(1, center - cfg.spread);
+  let maxAbility = Math.min(maxCap, center + cfg.spread);
 
-  return { minStars, maxStars, confidence };
+  if (hideTarget !== undefined && clampedLevel < 5) {
+    if (maxAbility === hideTarget && maxAbility > minAbility + 1) {
+      maxAbility--;
+    }
+    if (minAbility === hideTarget && minAbility < maxAbility - 1) {
+      minAbility++;
+    }
+  }
+
+  if (minAbility >= maxAbility) {
+    if (maxAbility < maxCap) {
+      maxAbility = minAbility + 1;
+    } else {
+      minAbility = Math.max(1, maxAbility - 1);
+    }
+  }
+
+  return { minAbility, maxAbility, confidence: cfg.confidence };
 }
 
 /**
- * Gera um relatorio de olheiro sem expor hiddenPotential nem currentAbility brutos.
+ * Gera um relatorio de olheiro com faixas numericas de Habilidade sem expor hiddenPotential bruto.
  */
 export function generateScoutReport(
   player: Player,
@@ -60,16 +77,21 @@ export function generateScoutReport(
   rng: SeededRng,
 ): ScoutReport {
   const scoutingLevel = club.infrastructure.olheiros;
-  const currentEst = estimateStarRange(player.currentAbility, scoutingLevel, rng);
-  const potentialEst = estimateStarRange(player.hiddenPotential, scoutingLevel, rng);
+  const currentTrue = calculatePlayerAbility(player);
+  const currentEst = estimateAbilityRange(currentTrue, scoutingLevel, rng, {
+    hideExactValue: currentTrue,
+  });
+  const potentialEst = estimateAbilityRange(player.hiddenPotential, scoutingLevel, rng, {
+    hideExactValue: player.hiddenPotential,
+  });
 
   const report = {
     playerId: player.id,
     clubId: club.id,
-    currentMinStars: currentEst.minStars,
-    currentMaxStars: currentEst.maxStars,
-    potentialMinStars: Math.max(currentEst.minStars, potentialEst.minStars),
-    potentialMaxStars: Math.max(currentEst.minStars, potentialEst.maxStars),
+    currentMinAbility: currentEst.minAbility,
+    currentMaxAbility: currentEst.maxAbility,
+    potentialMinAbility: Math.max(currentEst.minAbility, potentialEst.minAbility),
+    potentialMaxAbility: Math.max(currentEst.maxAbility, potentialEst.maxAbility),
     confidence: currentEst.confidence,
     generatedWeek: Math.max(1, currentWeek),
   };

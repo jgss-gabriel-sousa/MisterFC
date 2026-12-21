@@ -6,6 +6,7 @@ import type {
   Player,
   SaveGame,
 } from '../schemas/index.js';
+import { calculatePlayerAbility } from './ability.js';
 import { recalculateClubMonthlyPayroll } from './finances.js';
 
 export const MAX_YOUTH_ACADEMY_SIZE = 18;
@@ -27,9 +28,7 @@ function clampAttr(v: number): number {
 }
 
 export function recalculatePlayerAbilityAndValue(player: Player): void {
-  const values = Object.values(player.attributes);
-  const avg = values.reduce((sum, n) => sum + n, 0) / Math.max(1, values.length);
-  player.currentAbility = clampAttr(avg);
+  player.currentAbility = calculatePlayerAbility(player);
 
   const ageFactor =
     player.age <= 21 ? 1.2 : player.age <= 27 ? 1.0 : player.age <= 31 ? 0.75 : 0.4;
@@ -240,6 +239,11 @@ export function generateAnnualNewgens(
             },
           };
 
+    recalculatePlayerAbilityAndValue(newgen);
+    newgen.hiddenPotential = clampAttr(
+      Math.max(newgen.currentAbility + 8, newgen.hiddenPotential),
+    );
+    newgen.contract.releaseClause = newgen.marketValue * 2;
     club.youthAcademyPlayerIds.push(newgen.id);
     created.push(newgen);
   }

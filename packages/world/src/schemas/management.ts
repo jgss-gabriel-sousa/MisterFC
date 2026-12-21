@@ -1,5 +1,10 @@
 import { z } from 'zod';
-import { IdSchema, PercentageValueSchema, PrimaryPositionSchema } from '@misterfc/engine';
+import {
+  AttributeValueSchema,
+  IdSchema,
+  PercentageValueSchema,
+  PrimaryPositionSchema,
+} from '@misterfc/engine';
 
 export const TransferModalitySchema = z.enum([
   'direct',
@@ -52,23 +57,23 @@ export const ScoutAssignmentSchema = z
   })
   .strict();
 
-export const StarRatingSchema = z.number().int().min(1).max(5);
-
 export const ScoutReportSchema = z
   .object({
     playerId: IdSchema,
     clubId: IdSchema,
-    currentMinStars: StarRatingSchema,
-    currentMaxStars: StarRatingSchema,
-    potentialMinStars: StarRatingSchema,
-    potentialMaxStars: StarRatingSchema,
+    currentMinAbility: AttributeValueSchema,
+    currentMaxAbility: AttributeValueSchema,
+    potentialMinAbility: AttributeValueSchema,
+    potentialMaxAbility: AttributeValueSchema,
     confidence: z.number().min(0).max(1),
     generatedWeek: z.number().int().min(1),
   })
   .strict()
   .refine(
-    (r) => r.currentMinStars <= r.currentMaxStars && r.potentialMinStars <= r.potentialMaxStars,
-    { message: 'Estrelas mínimas não podem exceder estrelas máximas.' },
+    (r) =>
+      r.currentMinAbility <= r.currentMaxAbility &&
+      r.potentialMinAbility <= r.potentialMaxAbility,
+    { message: 'Habilidade mínima não pode exceder habilidade máxima.' },
   );
 
 export const BoardGoalSchema = z

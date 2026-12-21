@@ -65,6 +65,7 @@ import {
   updateAnnualClubSponsorship,
   updatePostMatchReputationAndTrust,
 } from '../management/index.js';
+import { hydrateDatabasePlayers } from './roster-hydrator.js';
 import { buildClubTeamSheet, getRivalryWeightMultiplier } from './team-sheet-builder.js';
 
 export interface CreateSaveOptions {
@@ -129,7 +130,11 @@ function buildSeasonCalendar(
  */
 export function createSaveGame(database: DatabasePack, options: CreateSaveOptions): SaveGame {
   const year = options.startYear ?? 2026;
-  const calendar = buildSeasonCalendar(database, year);
+  const hydratedDatabase = hydrateDatabasePlayers(
+    structuredClone(database),
+    createSeededRng(options.seed + 7919),
+  );
+  const calendar = buildSeasonCalendar(hydratedDatabase, year);
   const save: SaveGame = {
     schemaVersion: SCHEMA_VERSION,
     saveId: options.saveId,
@@ -142,7 +147,7 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
       fixtures: calendar.fixtures,
       tournaments: calendar.tournaments,
     },
-    database: structuredClone(database),
+    database: hydratedDatabase,
     activeOffers: [],
     scoutAssignments: [],
     scoutReports: [],
@@ -153,7 +158,7 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     trophyRoom: [],
     playerSeasonStats: {},
     defendingChampions: {},
-    boardGoals: buildInitialBoardGoals(database, year),
+    boardGoals: buildInitialBoardGoals(hydratedDatabase, year),
     monthlyFinances: [],
     jobOffers: [],
     retiredPlayerIds: [],

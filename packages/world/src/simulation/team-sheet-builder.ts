@@ -98,14 +98,15 @@ export function buildClubTeamSheet(
     p.injuryDaysRemaining === 0;
 
   const byId = new Map(clubPlayers.map((p) => [p.id, p]));
-  const available = clubPlayers
-    .filter(isPlayerAvailable)
-    .sort((a, b) => b.currentAbility - a.currentAbility);
+  const comparePlayers = (a: Player, b: Player): number =>
+    b.currentAbility - a.currentAbility ||
+    Number(Boolean(b.isStarter)) - Number(Boolean(a.isStarter));
+  const available = clubPlayers.filter(isPlayerAvailable).sort(comparePlayers);
 
   const fallbackPool =
     available.length >= 11
       ? available
-      : [...clubPlayers].filter((p) => !p.isYouth).sort((a, b) => b.currentAbility - a.currentAbility);
+      : [...clubPlayers].filter((p) => !p.isYouth).sort(comparePlayers);
 
   const chosen: Player[] = [];
   const chosenIds = new Set<string>();

@@ -3,6 +3,7 @@ import {
   IdSchema,
   PercentageValueSchema,
   PitchConditionSchema,
+  PrimaryPositionSchema,
   TacticalSetupSchema,
 } from '@misterfc/engine';
 import {
@@ -35,6 +36,17 @@ export const ClubHallOfFameEntrySchema = z
   })
   .strict();
 
+export const ClubRosterEntrySchema = z
+  .object({
+    name: z.string().min(1),
+    position: PrimaryPositionSchema,
+    isStarter: z.boolean().default(false),
+    playerId: IdSchema.optional(),
+    nationality: IdSchema.optional(),
+    age: z.number().int().min(16).max(42).optional(),
+  })
+  .strict();
+
 export const ClubSchema = z
   .object({
     id: IdSchema,
@@ -57,6 +69,7 @@ export const ClubSchema = z
     monthlyTrainingFocus: MonthlyTrainingFocusSchema.default('entrosamento'),
     individualYouthFocusIds: z.array(IdSchema).max(3).default([]),
     defaultTactics: TacticalSetupSchema,
+    roster: z.array(ClubRosterEntrySchema).optional(),
     youthAcademyPlayerIds: z.array(IdSchema).max(18).default([]),
     hallOfFame: z.array(ClubHallOfFameEntrySchema).default([]),
   })
@@ -64,4 +77,5 @@ export const ClubSchema = z
 
 export type ClubFinances = z.infer<typeof ClubFinancesSchema>;
 export type ClubHallOfFameEntry = z.infer<typeof ClubHallOfFameEntrySchema>;
+export type ClubRosterEntry = z.infer<typeof ClubRosterEntrySchema>;
 export type Club = z.infer<typeof ClubSchema>;

@@ -73,6 +73,7 @@ const BasePlayerSchema = z.object({
   injuryDaysRemaining: z.number().int().min(0).default(0),
   suspensionGamesRemaining: z.number().int().min(0).default(0),
   isYouth: z.boolean().default(false),
+  isStarter: z.boolean().optional(),
   starTier: z.enum(['nenhuma', 'estrela', 'topMundial']).default('nenhuma'),
   contract: PlayerContractSchema,
   careerHistory: z.array(PlayerCareerSeasonSummarySchema).default([]),

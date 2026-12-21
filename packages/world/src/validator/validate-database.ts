@@ -1,3 +1,4 @@
+import { normalizePlayerName } from '../simulation/roster-hydrator.js';
 import {
   DatabasePackSchema,
   type Club,
@@ -90,7 +91,7 @@ export function validateDatabase(rawData: unknown): DatabaseValidationResult {
   const countryIds = collectUniqueIds(data.manifest.countries, 'country', errors);
   const competitionIds = collectUniqueIds(data.competitions, 'competition', errors);
   const clubIds = collectUniqueIds(data.clubs, 'club', errors);
-  collectUniqueIds(data.players, 'player', errors);
+  const playerIds = collectUniqueIds(data.players, 'player', errors);
   collectUniqueIds(data.managers, 'manager', errors);
   collectUniqueIds(data.rivalries, 'rivalry', errors);
 
@@ -107,6 +108,8 @@ export function validateDatabase(rawData: unknown): DatabaseValidationResult {
 
   const proGoalkeepersByClub = new Map<string, number>();
   const proOutfieldByClub = new Map<string, number>();
+  const countedPlayerIdsByClub = new Map<string, Set<string>>();
+  const countedNamesByClub = new Map<string, Set<string>>();
 
   for (const player of data.players) {
     if (player.isGoalkeeper !== (player.position === 'GOL')) {
@@ -136,6 +139,14 @@ export function validateDatabase(rawData: unknown): DatabaseValidationResult {
           entityId: player.id,
         });
       } else if (!player.isYouth) {
+        const clubIdSet = countedPlayerIdsByClub.get(player.clubId) ?? new Set<string>();
+        clubIdSet.add(player.id);
+        countedPlayerIdsByClub.set(player.clubId, clubIdSet);
+
+        const clubNameSet = countedNamesByClub.get(player.clubId) ?? new Set<string>();
+        clubNameSet.add(normalizePlayerName(player.name));
+        countedNamesByClub.set(player.clubId, clubNameSet);
+
         if (player.isGoalkeeper) {
           proGoalkeepersByClub.set(
             player.clubId,
@@ -144,6 +155,55 @@ export function validateDatabase(rawData: unknown): DatabaseValidationResult {
         } else {
           proOutfieldByClub.set(player.clubId, (proOutfieldByClub.get(player.clubId) ?? 0) + 1);
         }
+      }
+    }
+  }
+
+  for (const club of data.clubs) {
+    const countedIds = countedPlayerIdsByClub.get(club.id) ?? new Set<string>();
+    const countedNames = countedNamesByClub.get(club.id) ?? new Set<string>();
+    const seenRosterIds = new Set<string>();
+
+    for (const entry of club.roster ?? []) {
+      if (entry.nationality && !countryIds.has(entry.nationality)) {
+        errors.push({
+          code: 'MISSING_REFERENCE',
+          message: `Entrada de elenco '${entry.name}' no clube '${club.id}' referencia nacionalidade inexistente '${entry.nationality}'.`,
+          entityType: 'club',
+          entityId: club.id,
+        });
+      }
+      if (entry.playerId) {
+        if (!playerIds.has(entry.playerId)) {
+          errors.push({
+            code: 'MISSING_REFERENCE',
+            message: `Entrada de elenco '${entry.name}' no clube '${club.id}' referencia jogador inexistente '${entry.playerId}'.`,
+            entityType: 'club',
+            entityId: club.id,
+          });
+        } else if (seenRosterIds.has(entry.playerId)) {
+          errors.push({
+            code: 'DUPLICATE_ID',
+            message: `Jogador '${entry.playerId}' duplicado no elenco (roster) de '${club.id}'.`,
+            entityType: 'club',
+            entityId: club.id,
+          });
+        }
+        seenRosterIds.add(entry.playerId);
+      }
+
+      const normName = normalizePlayerName(entry.name);
+      const alreadyCounted =
+        (entry.playerId ? countedIds.has(entry.playerId) : false) || countedNames.has(normName);
+      if (alreadyCounted) {
+        continue;
+      }
+
+      countedNames.add(normName);
+      if (entry.position === 'GOL') {
+        proGoalkeepersByClub.set(club.id, (proGoalkeepersByClub.get(club.id) ?? 0) + 1);
+      } else {
+        proOutfieldByClub.set(club.id, (proOutfieldByClub.get(club.id) ?? 0) + 1);
       }
     }
   }

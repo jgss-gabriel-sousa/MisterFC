@@ -132,7 +132,7 @@ export const DatabasePackSchema = z
     manifest: DatabaseManifestSchema,
     competitions: z.array(CompetitionRuleSchema).min(1),
     clubs: z.array(ClubSchema).min(2),
-    players: z.array(PlayerSchema).min(24),
+    players: z.array(PlayerSchema).default([]),
     managers: z.array(ManagerSchema),
     rivalries: z.array(RivalrySchema).default([]),
   })
