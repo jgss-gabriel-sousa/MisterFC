@@ -315,4 +315,55 @@ describe('habilidade ponderada por posicao e hidratacao hibrida de elenco', () =
     expect(preserved.attributes).toEqual(starPlayer.attributes);
     expect(validateDatabase(save.database).valid).toBe(true);
   });
+
+  it('mantem elencos reais 2026 nos 30 clubes brasileiros com 16 atletas unicos e titulares validos', () => {
+    const pack = loadDefaultPack();
+    const brazilClubs = pack.clubs.filter((c) => c.countryId === 'country_bra');
+    expect(brazilClubs).toHaveLength(30);
+
+    for (const club of brazilClubs) {
+      const roster = club.roster ?? [];
+      expect(roster, `roster size ${club.id}`).toHaveLength(16);
+      expect(roster.filter((r) => r.isStarter), `starters ${club.id}`).toHaveLength(11);
+      expect(roster.filter((r) => !r.isStarter), `reserves ${club.id}`).toHaveLength(5);
+      expect(roster.filter((r) => r.position === 'GOL').length, `gks ${club.id}`).toBeGreaterThanOrEqual(2);
+      expect(new Set(roster.map((r) => r.name)).size, `unique names ${club.id}`).toBe(16);
+    }
+
+    const rosterNames = (clubId: string) =>
+      new Set((brazilClubs.find((c) => c.id === clubId)?.roster ?? []).map((r) => r.name));
+
+    for (const name of ['Agustín Rossi', 'Giorgian de Arrascaeta', 'Pedro', 'Lucas Paquetá']) {
+      expect(rosterNames('club_flamengo').has(name), `flamengo: ${name}`).toBe(true);
+    }
+    for (const name of ['Vitor Roque', 'Gustavo Gómez', 'Paulinho']) {
+      expect(rosterNames('club_palmeiras').has(name), `palmeiras: ${name}`).toBe(true);
+    }
+    for (const name of ['Memphis Depay', 'Rodrigo Garro', 'Hugo Souza']) {
+      expect(rosterNames('club_corinthians').has(name), `corinthians: ${name}`).toBe(true);
+    }
+    for (const name of ['Neymar Jr.', 'Gabigol']) {
+      expect(rosterNames('club_santos').has(name), `santos: ${name}`).toBe(true);
+    }
+    for (const name of ['Wallyson', 'Camacho']) {
+      expect(rosterNames('club_abc').has(name), `abc: ${name}`).toBe(true);
+    }
+
+    const braClubIds = new Set(brazilClubs.map((c) => c.id));
+    const braKeyPlayers = pack.players.filter((p) => braClubIds.has(p.clubId ?? ''));
+    expect(braKeyPlayers).toHaveLength(39);
+
+    const save = createSaveGame(pack, {
+      saveId: 'save_bra_real_2026',
+      seed: 202604,
+      humanManagerIds: ['mgr_flamengo'],
+    });
+    expect(validateDatabase(save.database).valid).toBe(true);
+
+    for (const kp of braKeyPlayers) {
+      const hydrated = save.database.players.find((p) => p.id === kp.id);
+      expect(hydrated, `hydrated ${kp.id}`).toBeDefined();
+      expect(hydrated!.attributes).toEqual(kp.attributes);
+    }
+  });
 });
