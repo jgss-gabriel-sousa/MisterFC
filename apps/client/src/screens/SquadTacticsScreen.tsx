@@ -9,18 +9,17 @@ import {
   type Posture,
   type PrimaryPosition,
 } from '@misterfc/engine';
-import { toPlayerMatchState, type Player } from '@misterfc/world';
+import { calculatePlayerAbility, toPlayerMatchState, type Player } from '@misterfc/world';
 import { PlayerDetailModal } from '../components/PlayerDetailModal.js';
 import { useGame } from '../state/game-store.js';
 import { getFormationSlots, SUPPORTED_FORMATIONS, type SupportedFormation } from '../utils/formations.js';
 import {
-  abilityToStars,
   DEFENSIVE_LINE_LABELS,
   formatMatchRating,
+  getAbilityBadgeClass,
   MARKING_INTENSITY_LABELS,
   PASSING_STYLE_LABELS,
   POSTURE_LABELS,
-  renderStarsText,
   ROLE_LABELS,
   ROLES_BY_POSITION,
   TRAIT_LABELS,
@@ -76,7 +75,7 @@ export function SquadTacticsScreen() {
     return proPlayers
       .filter((p) => (posFilter === 'TODOS' ? true : p.position === posFilter))
       .filter((p) => (q.length === 0 ? true : p.name.toLowerCase().includes(q)))
-      .sort((a, b) => b.currentAbility - a.currentAbility || b.moral - a.moral);
+      .sort((a, b) => calculatePlayerAbility(b) - calculatePlayerAbility(a) || b.moral - a.moral);
   }, [posFilter, proPlayers, searchQuery]);
 
   const handleSwapAction = (player: Player, slotKey?: string) => {
@@ -172,7 +171,7 @@ export function SquadTacticsScreen() {
               const blocked = isUnavailable(player);
               const isStarter = starterIdSet.has(player.id);
               const isSelected = selectedSwapId === player.id;
-              const stars = abilityToStars(player.currentAbility);
+              const ability = calculatePlayerAbility(player);
               const avgRating = formatMatchRating(getSeasonRating(player.id));
 
               return (
@@ -213,8 +212,15 @@ export function SquadTacticsScreen() {
                       )}
                     </div>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
-                      <span className="text-amber-400">{renderStarsText(stars)}</span>
-                      <span className="tabular-nums">Nota {avgRating}</span>
+                      <span
+                        data-testid={`squad-ability-${player.id}`}
+                        className={`rounded border px-1.5 py-0.5 text-[10px] font-black tabular-nums ${getAbilityBadgeClass(ability)}`}
+                      >
+                        HAB {ability}
+                      </span>
+                      <span className="tabular-nums font-semibold text-amber-300">
+                        Nota {avgRating}
+                      </span>
                       <span className="inline-flex items-center gap-0.5 text-sky-300">
                         <Sparkles className="h-2.5 w-2.5" />
                         {TRAIT_LABELS[player.traits[0]!]}

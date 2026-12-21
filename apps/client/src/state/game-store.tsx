@@ -23,6 +23,7 @@ import {
   advanceWeek,
   buildClubTeamSheet,
   buildFixtureMatchInput,
+  calculatePlayerAbility,
   closeSeason,
   createScoutAssignment,
   evaluateContractRenewalProposal,
@@ -494,7 +495,7 @@ export function GameProvider({
           p.suspensionGamesRemaining === 0 &&
           p.injuryDaysRemaining === 0,
       )
-      .sort((a, b) => b.currentAbility - a.currentAbility);
+      .sort((a, b) => calculatePlayerAbility(b) - calculatePlayerAbility(a));
 
     const pool =
       available.length >= 11
@@ -852,7 +853,7 @@ export function GameProvider({
         year: draft.season.year,
         week: draft.season.currentWeek,
         title: `${newReports} novo(s) relatório(s) de olheiros`,
-        body: 'Novas observações de atletas chegaram em escala de 1–5 estrelas.',
+        body: 'Novas avaliações de Habilidade (faixa estimada) chegaram do setor de olheiros.',
         category: 'olheiros',
         actionScreen: 'market',
         actionLabel: 'Abrir Olheiros',

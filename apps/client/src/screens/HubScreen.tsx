@@ -1,13 +1,15 @@
 import { AlertTriangle, Calendar, Flame, MapPin, Play, ShieldAlert, Trophy } from 'lucide-react';
 import {
+  calculatePlayerAbility,
   computeLeagueStandings,
+  estimatePlayerAbilityRange,
   getClubFixtureForWeek,
   getContractAlertLevel,
   getNextClubFixture,
 } from '@misterfc/world';
 import { ClubBadge } from '../components/ClubBadge.js';
 import { useGame, type ScreenId } from '../state/game-store.js';
-import { abilityToStars, renderStarsText } from '../utils/formatters.js';
+import { formatAbilityRange, getAbilityBadgeClass } from '../utils/formatters.js';
 
 interface CriticalAlert {
   id: string;
@@ -62,9 +64,13 @@ export function HubScreen() {
     : [];
   const opponentAvgAbility =
     opponentPlayers.length > 0
-      ? opponentPlayers.reduce((sum, p) => sum + p.currentAbility, 0) / opponentPlayers.length
+      ? opponentPlayers.reduce((sum, p) => sum + calculatePlayerAbility(p), 0) / opponentPlayers.length
       : 70;
-  const opponentStars = abilityToStars(opponentAvgAbility);
+  const opponentStrengthRange = estimatePlayerAbilityRange(
+    opponentAvgAbility,
+    humanClub.infrastructure.olheiros,
+    `${save.seed}_opp_${opponentId ?? 'none'}`,
+  );
 
   // Forma recente do adversario (ultimos 5 jogos disputados)
   const opponentForm = opponentId
@@ -233,8 +239,11 @@ export function HubScreen() {
                   </div>
                   <div className="text-lg font-bold text-white">{opponentClub.name}</div>
                   <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-300">
-                    <span className="text-amber-400" title={`Força: ${opponentStars}/5 estrelas`}>
-                      {renderStarsText(opponentStars)}
+                    <span
+                      data-testid="opponent-strength"
+                      className={`rounded border px-2 py-0.5 text-[11px] font-black tabular-nums ${getAbilityBadgeClass(Math.round((opponentStrengthRange.min + opponentStrengthRange.max) / 2))}`}
+                    >
+                      Força {formatAbilityRange(opponentStrengthRange.min, opponentStrengthRange.max)}
                     </span>
                     <span>Formação: {opponentClub.defaultTactics.formation}</span>
                   </div>
@@ -327,7 +336,6 @@ export function HubScreen() {
               <ShieldAlert className="h-4 w-4 text-amber-400" />
               Alertas Críticos ({visibleAlerts.length}/4)
             </h2>
-            <span className="text-[11px] text-slate-400">Ação em 1 clique</span>
           </div>
 
           {visibleAlerts.length === 0 ? (

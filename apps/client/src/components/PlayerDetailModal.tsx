@@ -1,11 +1,17 @@
 import { useEffect } from 'react';
 import { Activity, Shield, Sparkles, X } from 'lucide-react';
-import type { Club, Player, PlayerSeasonTracker } from '@misterfc/world';
 import {
-  abilityToStars,
+  calculatePlayerAbility,
+  estimatePlayerAbilityRange,
+  type Club,
+  type Player,
+  type PlayerSeasonTracker,
+} from '@misterfc/world';
+import {
+  formatAbilityRange,
   formatCurrency,
   formatMatchRating,
-  renderStarsText,
+  getAbilityBadgeClass,
   TRAIT_LABELS,
 } from '../utils/formatters.js';
 import { ClubBadge } from './ClubBadge.js';
@@ -14,6 +20,10 @@ export interface PlayerDetailModalProps {
   player: Player | null;
   club: Club | undefined;
   seasonTracker?: PlayerSeasonTracker;
+  /** Quando definido, exibe faixa de incerteza em vez da habilidade exata (ex.: base/outro clube). */
+  abilityRange?: { min: number; max: number };
+  /** Se true, permite exibir valor exato (elenco principal do clube humano). */
+  showExactAbility?: boolean;
   onClose: () => void;
   onSelectForSwap?: (playerId: string) => void;
 }
@@ -46,6 +56,8 @@ export function PlayerDetailModal({
   player,
   club,
   seasonTracker,
+  abilityRange,
+  showExactAbility = true,
   onClose,
   onSelectForSwap,
 }: PlayerDetailModalProps) {
@@ -79,6 +91,21 @@ export function PlayerDetailModal({
         }),
       );
 
+  const computedAbility = calculatePlayerAbility(player);
+  const displayRange =
+    abilityRange ??
+    (player.isYouth || !showExactAbility
+      ? estimatePlayerAbilityRange(
+          computedAbility,
+          club?.infrastructure.base ?? 2,
+          `modal_${player.id}`,
+          { hideExactValue: computedAbility },
+        )
+      : null);
+  const badgeMidAbility = displayRange
+    ? Math.round((displayRange.min + displayRange.max) / 2)
+    : computedAbility;
+
   return (
     <div
       role="dialog"
@@ -97,8 +124,13 @@ export function PlayerDetailModal({
                   {player.position}
                 </span>
                 <h2 className="text-lg font-bold text-white">{player.name}</h2>
-                <span className="text-sm text-amber-400">
-                  {renderStarsText(abilityToStars(player.currentAbility))}
+                <span
+                  data-testid="player-modal-ability"
+                  className={`rounded-md border px-2 py-0.5 text-xs font-black tabular-nums ${getAbilityBadgeClass(badgeMidAbility)}`}
+                >
+                  {displayRange
+                    ? `HAB ${formatAbilityRange(displayRange.min, displayRange.max)}`
+                    : `HAB ${computedAbility}`}
                 </span>
               </div>
               <p className="mt-1 text-xs text-slate-400">

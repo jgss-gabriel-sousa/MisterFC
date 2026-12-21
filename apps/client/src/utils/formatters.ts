@@ -27,13 +27,23 @@ export function formatMatchRating(rating: number): string {
   return clamped.toFixed(1);
 }
 
-export function abilityToStars(ability: number): number {
-  return Math.max(1, Math.min(5, Math.round(ability / 20)));
+export function formatAbilityRange(min: number, max: number): string {
+  const safeMin = Math.max(1, Math.min(100, Math.round(min)));
+  const safeMax = Math.max(safeMin, Math.min(100, Math.round(max)));
+  return safeMin === safeMax ? `${safeMin}` : `${safeMin}–${safeMax}`;
 }
 
-export function renderStarsText(stars: number): string {
-  const count = Math.max(1, Math.min(5, Math.round(stars)));
-  return '★'.repeat(count) + '☆'.repeat(5 - count);
+export function getAbilityBadgeClass(ability: number): string {
+  if (ability >= 82) {
+    return 'border-emerald-500/40 bg-emerald-500/20 text-emerald-300';
+  }
+  if (ability >= 74) {
+    return 'border-sky-500/40 bg-sky-500/20 text-sky-300';
+  }
+  if (ability >= 65) {
+    return 'border-amber-500/40 bg-amber-500/20 text-amber-300';
+  }
+  return 'border-slate-600/60 bg-slate-800 text-slate-200';
 }
 
 export const ROLE_LABELS: Readonly<Record<PlayerRole, string>> = {

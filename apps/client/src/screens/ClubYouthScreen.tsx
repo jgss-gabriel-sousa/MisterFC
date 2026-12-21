@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Building2, Dumbbell, FileSignature, Receipt, UserPlus } from 'lucide-react';
 import {
+  calculatePlayerAbility,
   estimateMonthlyQualityDelta,
+  estimatePlayerAbilityRange,
   getInfrastructureInvestment,
-  getInfrastructureNeutralUpkeep,
   getInfrastructureQuality,
   INFRASTRUCTURE_MAX_MONTHLY_INVESTMENT,
   type InfrastructurePillar,
@@ -13,9 +14,9 @@ import {
 import { NegotiationModal } from '../components/NegotiationModal.js';
 import { useGame } from '../state/game-store.js';
 import {
-  abilityToStars,
+  formatAbilityRange,
   formatCurrency,
-  renderStarsText,
+  getAbilityBadgeClass,
   TRAINING_FOCUS_LABELS,
 } from '../utils/formatters.js';
 
@@ -27,7 +28,7 @@ const PILLAR_META: ReadonlyArray<{
   { key: 'estadio', label: 'Estádio', effect: 'Capacidade, gramado e renda de bilheteria.' },
   { key: 'base', label: 'Academia de Base', effect: 'Evolução Sub-21 e qualidade dos newgens.' },
   { key: 'dm', label: 'Departamento Médico', effect: 'Prevenção e recuperação de lesões.' },
-  { key: 'olheiros', label: 'Rede de Olheiros', effect: 'Alcance regional e precisão em estrelas.' },
+  { key: 'olheiros', label: 'Rede de Olheiros', effect: 'Alcance regional e precisão na Habilidade.' },
 ];
 
 export function ClubYouthScreen() {
@@ -71,11 +72,11 @@ export function ClubYouthScreen() {
 
   const youthPlayers = clubPlayers
     .filter((p) => p.isYouth)
-    .sort((a, b) => b.currentAbility - a.currentAbility);
+    .sort((a, b) => calculatePlayerAbility(b) - calculatePlayerAbility(a));
 
   const sub21Candidates = clubPlayers
     .filter((p) => p.age <= 21)
-    .sort((a, b) => b.currentAbility - a.currentAbility);
+    .sort((a, b) => calculatePlayerAbility(b) - calculatePlayerAbility(a));
 
   const renewalQueue = clubPlayers
     .filter((p) => !p.isYouth && p.contract.monthsRemaining <= 18)
@@ -176,7 +177,6 @@ export function ClubYouthScreen() {
               {PILLAR_META.map((pillar) => {
                 const quality = qualities[pillar.key];
                 const investment = investments[pillar.key];
-                const neutralUpkeep = getInfrastructureNeutralUpkeep(quality);
                 const monthlyDelta = estimateMonthlyQualityDelta(quality, investment);
 
                 return (
@@ -215,7 +215,6 @@ export function ClubYouthScreen() {
                     <div className="mt-2.5 space-y-1 border-t border-slate-800/80 pt-2">
                       <div className="flex items-center justify-between text-[11px]">
                         <span className="text-slate-300">
-                          Aporte:{' '}
                           <strong className="tabular-nums text-white">
                             {formatCurrency(investment)}/mês
                           </strong>
@@ -250,9 +249,6 @@ export function ClubYouthScreen() {
                         }
                         className="h-2 w-full cursor-pointer accent-emerald-500"
                       />
-                      <div className="text-[10px] text-slate-500">
-                        Manutenção neutra: {formatCurrency(neutralUpkeep)}/mês
-                      </div>
                     </div>
                   </div>
                 );
@@ -289,6 +285,18 @@ export function ClubYouthScreen() {
               ) : (
                 sub21Candidates.map((p) => {
                   const selected = humanClub.individualYouthFocusIds.includes(p.id);
+                  const ability = calculatePlayerAbility(p);
+                  const youthRange = p.isYouth
+                    ? estimatePlayerAbilityRange(
+                        ability,
+                        humanClub.infrastructure.base,
+                        `${save.seed}_youth_${p.id}`,
+                        { hideExactValue: ability },
+                      )
+                    : null;
+                  const badgeMid = youthRange
+                    ? Math.round((youthRange.min + youthRange.max) / 2)
+                    : ability;
                   return (
                     <button
                       key={p.id}
@@ -303,8 +311,12 @@ export function ClubYouthScreen() {
                       <span>
                         {p.position} · {p.name} ({p.age}a)
                       </span>
-                      <span className="text-amber-400">
-                        {renderStarsText(abilityToStars(p.currentAbility))}
+                      <span
+                        className={`rounded border px-1.5 py-0.5 text-[10px] font-black tabular-nums ${getAbilityBadgeClass(badgeMid)}`}
+                      >
+                        {youthRange
+                          ? formatAbilityRange(youthRange.min, youthRange.max)
+                          : `HAB ${ability}`}
                       </span>
                     </button>
                   );
@@ -326,23 +338,40 @@ export function ClubYouthScreen() {
             </div>
 
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
-              {youthPlayers.map((y) => (
-                <div
-                  key={y.id}
-                  className="flex items-center justify-between rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-2.5 py-1.5 text-xs"
-                >
-                  <span>
-                    <strong className="text-emerald-400">{y.position}</strong> {y.name} ({y.age}a)
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => promoteYouth(y.id)}
-                    className="rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500"
+              {youthPlayers.map((y) => {
+                const yAbility = calculatePlayerAbility(y);
+                const yRange = estimatePlayerAbilityRange(
+                  yAbility,
+                  humanClub.infrastructure.base,
+                  `${save.seed}_youth_${y.id}`,
+                  { hideExactValue: yAbility },
+                );
+                return (
+                  <div
+                    key={y.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-2.5 py-1.5 text-xs"
                   >
-                    Promover
-                  </button>
-                </div>
-              ))}
+                    <span className="flex min-w-0 items-center gap-2">
+                      <span className="truncate">
+                        <strong className="text-emerald-400">{y.position}</strong> {y.name} ({y.age}a)
+                      </span>
+                      <span
+                        data-testid={`youth-ability-${y.id}`}
+                        className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] font-black tabular-nums ${getAbilityBadgeClass(Math.round((yRange.min + yRange.max) / 2))}`}
+                      >
+                        {formatAbilityRange(yRange.min, yRange.max)}
+                      </span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => promoteYouth(y.id)}
+                      className="shrink-0 rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-500"
+                    >
+                      Promover
+                    </button>
+                  </div>
+                );
+              })}
 
               {renewalQueue.length === 0 ? (
                 <p className="text-xs text-slate-400">

@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react';
 import { Binoculars, Briefcase, Search } from 'lucide-react';
 import type { PrimaryPosition } from '@misterfc/engine';
 import {
+  calculatePlayerAbility,
+  estimatePlayerAbilityRange,
   getMaxScoutAssignments,
   getUnlockedScoutRegions,
   type Player,
@@ -12,9 +14,9 @@ import { ClubBadge } from '../components/ClubBadge.js';
 import { NegotiationModal } from '../components/NegotiationModal.js';
 import { useGame } from '../state/game-store.js';
 import {
-  abilityToStars,
+  formatAbilityRange,
   formatCurrency,
-  renderStarsText,
+  getAbilityBadgeClass,
   SCOUT_REGION_LABELS,
 } from '../utils/formatters.js';
 
@@ -239,7 +241,7 @@ export function MarketScoutingScreen() {
                       <th className="py-2 px-2">Clube</th>
                       <th className="py-2 px-2">Pos</th>
                       <th className="py-2 px-2">Idade</th>
-                      <th className="py-2 px-2">Avaliação</th>
+                      <th className="py-2 px-2">Habilidade</th>
                       <th className="py-2 px-2">Contrato</th>
                       <th className="py-2 px-2 text-right">Valor</th>
                       <th className="py-2 pl-2 text-right">Ação</th>
@@ -249,9 +251,15 @@ export function MarketScoutingScreen() {
                     {marketPlayers.map((p) => {
                       const club = p.clubId ? clubsById.get(p.clubId) : undefined;
                       const report = reportByPlayerId.get(p.id);
-                      const starsText = report
-                        ? `${report.currentMinStars}–${report.currentMaxStars}★ (Pot ${report.potentialMinStars}–${report.potentialMaxStars}★)`
-                        : renderStarsText(abilityToStars(p.currentAbility));
+                      const fallbackRange = estimatePlayerAbilityRange(
+                        calculatePlayerAbility(p),
+                        0,
+                        `${save.seed}_mkt_${p.id}`,
+                        { hideExactValue: calculatePlayerAbility(p) },
+                      );
+                      const minAb = report ? report.currentMinAbility : fallbackRange.min;
+                      const maxAb = report ? report.currentMaxAbility : fallbackRange.max;
+                      const midAb = Math.round((minAb + maxAb) / 2);
                       return (
                         <tr key={p.id} className="hover:bg-slate-950/50">
                           <td className="py-2 pr-2 font-semibold text-slate-100">{p.name}</td>
@@ -263,7 +271,21 @@ export function MarketScoutingScreen() {
                           </td>
                           <td className="py-2 px-2 font-bold text-emerald-400">{p.position}</td>
                           <td className="py-2 px-2 tabular-nums text-slate-300">{p.age}</td>
-                          <td className="py-2 px-2 text-amber-400">{starsText}</td>
+                          <td className="py-2 px-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                data-testid={`market-ability-${p.id}`}
+                                className={`rounded border px-1.5 py-0.5 text-[11px] font-black tabular-nums ${getAbilityBadgeClass(midAb)}`}
+                              >
+                                {formatAbilityRange(minAb, maxAb)}
+                              </span>
+                              {report && (
+                                <span className="text-[10px] tabular-nums text-slate-400">
+                                  Pot {formatAbilityRange(report.potentialMinAbility, report.potentialMaxAbility)}
+                                </span>
+                              )}
+                            </div>
+                          </td>
                           <td className="py-2 px-2 tabular-nums text-slate-300">
                             {p.contract.monthsRemaining}m
                           </td>
@@ -381,17 +403,18 @@ export function MarketScoutingScreen() {
 
             <section className="flex min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900/90 p-4 lg:col-span-7">
               <h2 className="mb-2.5 shrink-0 text-sm font-bold text-slate-100">
-                Relatórios de Observação (Escala 1–5★)
+                Relatórios de Observação (Habilidade 0–100)
               </h2>
               <div className="min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
                 {myReports.length === 0 ? (
                   <p className="text-xs text-slate-400">
-                    Envie um olheiro e dispute partidas para receber observações em estrelas.
+                    Envie um olheiro e dispute partidas para receber faixas estimadas de Habilidade.
                   </p>
                 ) : (
                   myReports.map((r) => {
                     const p = playerById.get(r.playerId);
                     if (!p) return null;
+                    const midAb = Math.round((r.currentMinAbility + r.currentMaxAbility) / 2);
                     return (
                       <div
                         key={`${r.clubId}-${r.playerId}`}
@@ -403,14 +426,16 @@ export function MarketScoutingScreen() {
                           <span className="font-semibold text-slate-100">{p.name}</span>
                           <span className="ml-2 text-slate-400">{p.age}a</span>
                         </div>
-                        <div className="flex flex-wrap items-center gap-3 text-amber-400">
-                          <span>
-                            Atual: {r.currentMinStars}–{r.currentMaxStars}★
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <span
+                            className={`rounded border px-1.5 py-0.5 text-[11px] font-black tabular-nums ${getAbilityBadgeClass(midAb)}`}
+                          >
+                            HAB {formatAbilityRange(r.currentMinAbility, r.currentMaxAbility)}
                           </span>
-                          <span>
-                            Potencial: {r.potentialMinStars}–{r.potentialMaxStars}★
+                          <span className="tabular-nums text-sky-300">
+                            Pot: {formatAbilityRange(r.potentialMinAbility, r.potentialMaxAbility)}
                           </span>
-                          <span className="text-slate-400">
+                          <span className="tabular-nums text-slate-400">
                             Confiança {Math.round(r.confidence * 100)}%
                           </span>
                         </div>
