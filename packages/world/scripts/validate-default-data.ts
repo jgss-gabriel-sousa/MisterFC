@@ -33,6 +33,7 @@ if (!result.valid || !result.data) {
   process.exit(1);
 }
 
+const totalRosterEntries = result.data.clubs.reduce((acc, c) => acc + (c.roster?.length ?? 0), 0);
 console.log(
-  `Pacote '${result.data.manifest.packId}' válido: ${result.data.clubs.length} clubes, ${result.data.players.length} jogadores, ${result.data.competitions.length} competições, ${result.data.managers.length} técnicos, ${result.data.rivalries.length} rivalidades.`,
+  `Pacote '${result.data.manifest.packId}' válido: ${result.data.clubs.length} clubes, ${result.data.players.length} jogadores principais, ${totalRosterEntries} entradas de elenco (roster), ${result.data.competitions.length} competições, ${result.data.managers.length} técnicos, ${result.data.rivalries.length} rivalidades.`,
 );

@@ -2,8 +2,10 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCHEMA_VERSION } from '@misterfc/engine';
+import { calculatePlayerAbility } from '../src/index.js';
 import type {
   Club,
+  ClubRosterEntry,
   CompetitionRule,
   DatabaseManifest,
   Manager,
@@ -294,18 +296,41 @@ const SQUAD_TEMPLATE: Array<{
 
 const TRAIT_POOL = ['decisivo', 'lider', 'inconsistente', 'vidro', 'racudo'] as const;
 
+const STARTER_SLOT_INDICES = new Set([0, 2, 3, 4, 5, 7, 8, 9, 12, 13, 14]);
+const KEY_PLAYER_PRIORITY_SLOTS = [13, 9, 0, 3, 12] as const;
+
+function getKeyPlayerSlotSet(reputation: number): Set<number> {
+  const count =
+    reputation >= 88
+      ? 5
+      : reputation >= 84
+        ? 4
+        : reputation >= 80
+          ? 3
+          : reputation >= 74
+            ? 1
+            : 0;
+  return new Set(KEY_PLAYER_PRIORITY_SLOTS.slice(0, count));
+}
+
 for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
   const def = ALL_CLUB_DEFS[cIdx]!;
   const tier = def.tier;
   const isBrazil = def.countryId === 'country_bra';
   const isBraSerieA = isBrazil && cIdx < 20;
-
   const isEuropean = EUROPEAN_NATIONALITIES.includes(
     def.countryId as (typeof EUROPEAN_NATIONALITIES)[number],
   );
+  const keySlots = getKeyPlayerSlotSet(def.reputation);
 
-  const clubPlayers: Player[] = SQUAD_TEMPLATE.map((slot, pIdx) => {
+  const clubRoster: ClubRosterEntry[] = [];
+  const clubKeyPlayers: Player[] = [];
+  let estimatedPayroll = 0;
+
+  SQUAD_TEMPLATE.forEach((slot, pIdx) => {
     const id = `ply_${def.id.replace('club_', '')}_${String(pIdx + 1).padStart(2, '0')}`;
+    const isStarter = STARTER_SLOT_INDICES.has(pIdx);
+    const isKeyPlayer = keySlots.has(pIdx);
     // Clubes brasileiros da Serie A contam com 2 estrangeiros sul-americanos e grandes europeus com 2 internacionais
     const isBraForeigner = isBraSerieA && (pIdx === 9 || pIdx === 13);
     const isEuroForeigner = isEuropean && (pIdx === 10 || pIdx === 14);
@@ -320,17 +345,32 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
     const pool = NAME_POOLS[nationality] ?? { first: LATAM_FIRST_NAMES, last: LATAM_LAST_NAMES };
     const first = pool.first[(cIdx + pIdx) % pool.first.length]!;
     const last = pool.last[(cIdx * 3 + pIdx) % pool.last.length]!;
+    const fullName = `${first} ${last}`;
 
     const ability = clampAttr(tier + slot.abilityOffset);
-    const potential = clampAttr(Math.max(ability, ability + (slot.ageOffset < 0 ? 10 : 3)));
     const age = Math.max(17, Math.min(35, 24 + slot.ageOffset));
-    const wage = Math.round(15000 + ability * 1800);
+    const wage = Math.round((12000 + ability * 1650) * (isStarter ? 1.15 : 0.85));
+    estimatedPayroll += wage;
+
+    const rosterEntry: ClubRosterEntry = {
+      name: fullName,
+      position: slot.position,
+      isStarter,
+      ...(isKeyPlayer ? { playerId: id } : {}),
+      ...(nationality !== def.countryId ? { nationality } : {}),
+    };
+    clubRoster.push(rosterEntry);
+
+    if (!isKeyPlayer) {
+      return;
+    }
+
     const marketValue = Math.round(ability * ability * 900);
     const trait = TRAIT_POOL[(cIdx + pIdx) % TRAIT_POOL.length]!;
 
     const common = {
       id,
-      name: `${first} ${last}`,
+      name: fullName,
       nationality,
       age,
       clubId: def.id,
@@ -340,14 +380,15 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
       preferredSide: slot.side,
       traits: [trait],
       currentAbility: ability,
-      hiddenPotential: potential,
+      hiddenPotential: clampAttr(Math.max(ability, ability + (slot.ageOffset < 0 ? 10 : 3))),
       marketValue,
-      moral: 75,
+      moral: 78,
       energy: 100,
       status: 'disponivel' as const,
       injuryDaysRemaining: 0,
       suspensionGamesRemaining: 0,
       isYouth: false,
+      isStarter,
       starTier: ability >= 85 ? ('estrela' as const) : ('nenhuma' as const),
       contract: {
         clubId: def.id,
@@ -361,8 +402,9 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
       careerHistory: [],
     };
 
+    let createdPlayer: Player;
     if (slot.position === 'GOL') {
-      return {
+      createdPlayer = {
         ...common,
         isGoalkeeper: true as const,
         attributes: {
@@ -375,30 +417,40 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
           defesaPenaltis: clampAttr(ability + 1),
         },
       };
+    } else {
+      const isDef = slot.position === 'ZAG' || slot.position === 'LAT';
+      const isMid = slot.position === 'MEI';
+      const isAtk = slot.position === 'ATA';
+
+      createdPlayer = {
+        ...common,
+        isGoalkeeper: false as const,
+        attributes: {
+          finalizacao: clampAttr(ability + (isAtk ? 5 : isMid ? -4 : -18)),
+          passe: clampAttr(ability + (isMid ? 5 : isDef ? -2 : -3)),
+          drible: clampAttr(ability + (isAtk ? 3 : isMid ? 2 : -10)),
+          defesa: clampAttr(ability + (isDef ? 6 : isMid ? -2 : -22)),
+          velocidade: clampAttr(ability + (slot.position === 'LAT' || isAtk ? 4 : -4)),
+          fisico: clampAttr(ability + (isDef ? 4 : 0)),
+          visaoJogo: clampAttr(ability + (isMid ? 5 : -3)),
+        },
+      };
     }
 
-    const isDef = slot.position === 'ZAG' || slot.position === 'LAT';
-    const isMid = slot.position === 'MEI';
-    const isAtk = slot.position === 'ATA';
-
-    return {
-      ...common,
-      isGoalkeeper: false as const,
-      attributes: {
-        finalizacao: clampAttr(ability + (isAtk ? 5 : isMid ? -4 : -18)),
-        passe: clampAttr(ability + (isMid ? 5 : isDef ? -2 : -3)),
-        drible: clampAttr(ability + (isAtk ? 3 : isMid ? 2 : -10)),
-        defesa: clampAttr(ability + (isDef ? 6 : isMid ? -2 : -22)),
-        velocidade: clampAttr(ability + (slot.position === 'LAT' || isAtk ? 4 : -4)),
-        fisico: clampAttr(ability + (isDef ? 4 : 0)),
-        visaoJogo: clampAttr(ability + (isMid ? 5 : -3)),
-      },
-    };
+    createdPlayer.currentAbility = calculatePlayerAbility(createdPlayer);
+    createdPlayer.hiddenPotential = clampAttr(
+      Math.max(createdPlayer.currentAbility, createdPlayer.hiddenPotential),
+    );
+    createdPlayer.marketValue = Math.round(
+      createdPlayer.currentAbility * createdPlayer.currentAbility * 900,
+    );
+    createdPlayer.contract.releaseClause = createdPlayer.marketValue * 2;
+    clubKeyPlayers.push(createdPlayer);
   });
 
-  players.push(...clubPlayers);
+  players.push(...clubKeyPlayers);
 
-  const payroll = clubPlayers.reduce((acc, p) => acc + p.contract.monthlyWage, 0);
+  const payroll = Math.round(estimatedPayroll);
 
   clubs.push({
     id: def.id,
@@ -448,6 +500,7 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
         slot_11: 'falso9',
       },
     },
+    roster: clubRoster,
     youthAcademyPlayerIds: [],
     hallOfFame: [],
   });
@@ -1126,6 +1179,7 @@ writeFileSync(resolve(dataDir, 'managers.json'), JSON.stringify(managers, null, 
 writeFileSync(resolve(dataDir, 'rivalries.json'), JSON.stringify(rivalries, null, 2) + '\n', 'utf-8');
 writeFileSync(resolve(dataDir, 'escudos/.gitkeep'), '', 'utf-8');
 
+const totalRosterEntries = clubs.reduce((acc, c) => acc + (c.roster?.length ?? 0), 0);
 console.log(
-  `Gerados arquivos em ${dataDir}: ${clubs.length} clubes, ${players.length} jogadores, ${competitions.length} competicoes, ${rivalries.length} rivalidades`,
+  `Gerados arquivos em ${dataDir}: ${clubs.length} clubes, ${totalRosterEntries} entradas de elenco (roster), ${players.length} jogadores principais, ${competitions.length} competicoes, ${rivalries.length} rivalidades`,
 );
