@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { createSeededRng } from '@misterfc/engine';
-import { generateScoutReport, getNextClubFixture } from '@misterfc/world';
+import { calculatePlayerAbility, generateScoutReport, getNextClubFixture } from '@misterfc/world';
 import { App } from '../src/App.js';
 import { createInitialSave } from '../src/data/default-pack.js';
 import { MemoryStorageAdapter } from '../src/platform/storage-adapter.js';
@@ -32,9 +32,11 @@ describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de T
     expect(screen.queryByRole('button', { name: /Avançar Semana/i })).not.toBeInTheDocument();
 
     expect(screen.getByText(/Confiança da Torcida/i)).toBeInTheDocument();
+    expect(screen.getByTestId('opponent-strength').textContent).toMatch(/Força \d+–\d+/);
     expect(screen.getByText(/Campo Neutro/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /^Jogar$/i })).toBeInTheDocument();
     expect(screen.getAllByAltText(/Escudo/i).length).toBeGreaterThanOrEqual(2);
+    expect(document.body.textContent).not.toMatch(/[★☆]/);
 
     // Mensagens nao possui categoria Jogos dentro do main
     fireEvent.click(within(desktopNav).getByRole('button', { name: /Mensagens/i }));
@@ -57,11 +59,18 @@ describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de T
 
     const flaPros = save.database.players
       .filter((p) => p.clubId === 'club_flamengo' && !p.isYouth)
-      .sort((a, b) => b.currentAbility - a.currentAbility);
+      .sort((a, b) => calculatePlayerAbility(b) - calculatePlayerAbility(a));
     const firstRow = screen.getByTestId(`squad-player-${flaPros[0]!.id}`);
+    expect(screen.getByTestId(`squad-ability-${flaPros[0]!.id}`).textContent).toBe(
+      `HAB ${calculatePlayerAbility(flaPros[0]!)}`,
+    );
 
     fireEvent.click(firstRow);
     expect(screen.getByTestId('player-detail-modal')).toBeInTheDocument();
+    expect(screen.getByTestId('player-modal-ability').textContent).toBe(
+      `HAB ${calculatePlayerAbility(flaPros[0]!)}`,
+    );
+    expect(document.body.textContent).not.toMatch(/[★☆]/);
     fireEvent.click(screen.getByRole('button', { name: 'Fechar' }));
     expect(screen.queryByTestId('player-detail-modal')).not.toBeInTheDocument();
 
@@ -106,14 +115,28 @@ describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de T
     ownMid.contract.monthsRemaining = 4;
     ownMid.contract.monthlyWage = 90_000;
 
+    // Adiciona um jovem na base para validar intervalo numerico
+    const youthClone = structuredClone(ownMid);
+    youthClone.id = 'ply_youth_test_01';
+    youthClone.name = 'Garoto da Base';
+    youthClone.age = 17;
+    youthClone.isYouth = true;
+    save.database.players.push(youthClone);
+
     render(<App initialSave={save} storageAdapter={new MemoryStorageAdapter()} />);
     const nav = screen.getByRole('navigation', { name: 'Navegação principal' });
 
     fireEvent.click(within(nav).getByRole('button', { name: /Mercado & Olheiros/i }));
     fireEvent.click(screen.getByRole('button', { name: /Olheiros \(/i }));
-    expect(screen.getByTestId(`scout-report-${rivalPlayer.id}`).textContent).not.toContain('99');
+    const reportEl = screen.getByTestId(`scout-report-${rivalPlayer.id}`);
+    expect(reportEl.textContent).not.toContain('99');
+    expect(reportEl.textContent).toMatch(/HAB \d+–\d+/);
+    expect(document.body.textContent).not.toMatch(/[★☆]/);
 
     fireEvent.click(screen.getByRole('button', { name: /Mercado de Transferências/i }));
+    const marketAbilityBadges = screen.getAllByTestId(/^market-ability-/);
+    expect(marketAbilityBadges.length).toBeGreaterThanOrEqual(1);
+    expect(marketAbilityBadges[0]!.textContent).toMatch(/\d+–\d+/);
     fireEvent.click(screen.getAllByRole('button', { name: 'Negociar' })[0]!);
     const marketModal = screen.getByTestId('negotiation-modal');
     expect(within(marketModal).getAllByRole('slider').length).toBeGreaterThanOrEqual(2);
@@ -123,6 +146,7 @@ describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de T
     expect(screen.getByText('Finanças Mensais')).toBeInTheDocument();
     expect(screen.queryByText(/Metas & Torcida/i)).not.toBeInTheDocument();
     expect(screen.getByTestId('infra-quality-estadio').textContent).toMatch(/\d+%/);
+    expect(screen.getByTestId(`youth-ability-${youthClone.id}`).textContent).toMatch(/\d+–\d+/);
 
     // Aceita contraproposta de renovacao
     fireEvent.click(screen.getByTestId(`renew-btn-${ownMid.id}`));

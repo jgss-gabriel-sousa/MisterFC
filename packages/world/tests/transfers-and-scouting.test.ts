@@ -248,7 +248,7 @@ describe('mercado enxuto (max. 2 rodadas), contratos e olheiros', () => {
     const clubLv1 = save.database.clubs.find((c) => c.id === 'club_a')!;
     const clubLv5 = save.database.clubs.find((c) => c.id === 'club_b')!;
     const targetPlayer = save.database.players.find((p) => p.id === 'club_c_p_1')!;
-    const trueStars = Math.round(targetPlayer.hiddenPotential / 20);
+    const truePot = targetPlayer.hiddenPotential;
 
     const rng1 = createSeededRng(10);
     const rng5 = createSeededRng(10);
@@ -259,8 +259,14 @@ describe('mercado enxuto (max. 2 rodadas), contratos e olheiros', () => {
       const r1 = generateScoutReport(targetPlayer, clubLv1, 1, rng1);
       const r5 = generateScoutReport(targetPlayer, clubLv5, 1, rng5);
       expect('hiddenPotential' in r1).toBe(false);
-      errLv1 += (r1.potentialMaxStars - r1.potentialMinStars) + Math.abs((r1.potentialMinStars + r1.potentialMaxStars) / 2 - trueStars);
-      errLv5 += (r5.potentialMaxStars - r5.potentialMinStars) + Math.abs((r5.potentialMinStars + r5.potentialMaxStars) / 2 - trueStars);
+      expect(r1.currentMinAbility).toBeLessThan(r1.currentMaxAbility);
+      expect(r5.currentMinAbility).toBeLessThan(r5.currentMaxAbility);
+      errLv1 +=
+        (r1.potentialMaxAbility - r1.potentialMinAbility) +
+        Math.abs((r1.potentialMinAbility + r1.potentialMaxAbility) / 2 - truePot);
+      errLv5 +=
+        (r5.potentialMaxAbility - r5.potentialMinAbility) +
+        Math.abs((r5.potentialMinAbility + r5.potentialMaxAbility) / 2 - truePot);
     }
 
     expect(errLv5).toBeLessThan(errLv1);

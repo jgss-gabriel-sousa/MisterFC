@@ -38,11 +38,22 @@ describe('validador de banco aberto e schemas do mundo', () => {
     expect(result.valid).toBe(true);
     expect(result.invalidClubIds).toEqual([]);
     expect(result.data?.clubs).toHaveLength(118);
-    expect(result.data?.players).toHaveLength(1888);
+    expect(result.data?.players.length).toBeGreaterThan(150);
+    expect(result.data?.players.length).toBeLessThan(400);
+    expect(result.data?.clubs.every((c) => (c.roster?.length ?? 0) === 16)).toBe(true);
     expect(result.data?.manifest.countries).toHaveLength(12);
     expect(result.data?.competitions).toHaveLength(27);
 
-    const foreignPlayers = result.data!.players.filter((p) => p.nationality !== 'country_bra');
+    const hydrated = createSaveGame(pack, {
+      saveId: 'save_check_hydrated',
+      seed: 2026,
+      startYear: 2026,
+      humanManagerIds: ['mgr_flamengo'],
+    });
+    expect(hydrated.database.players).toHaveLength(1888);
+    const foreignPlayers = hydrated.database.players.filter(
+      (p) => p.nationality !== 'country_bra',
+    );
     expect(foreignPlayers.length).toBeGreaterThanOrEqual(1000);
   });
 
@@ -109,6 +120,11 @@ describe('validador de banco aberto e schemas do mundo', () => {
     const targetClubId = pack.clubs[0]!.id;
     const withoutGk = {
       ...pack,
+      clubs: pack.clubs.map((c) =>
+        c.id === targetClubId
+          ? { ...c, roster: (c.roster ?? []).filter((r) => r.position !== 'GOL') }
+          : c,
+      ),
       players: pack.players.filter((p) => !(p.clubId === targetClubId && p.isGoalkeeper)),
     };
 
@@ -125,20 +141,24 @@ describe('validador de banco aberto e schemas do mundo', () => {
   it('rejeita clube com menos de 11 jogadores de linha profissionais', () => {
     const pack = loadDefaultPack();
     const targetClubId = pack.clubs[1]!.id;
-    let keptOutfield = 0;
+    const targetClub = pack.clubs[1]!;
+    const keptOutfieldRoster = (targetClub.roster ?? [])
+      .filter((r) => r.position !== 'GOL')
+      .slice(0, 10);
+    const keptGkRoster = (targetClub.roster ?? []).filter((r) => r.position === 'GOL');
+    const keptRosterNames = new Set([...keptGkRoster, ...keptOutfieldRoster].map((r) => r.name));
 
-    const filteredPlayers = pack.players.filter((p) => {
-      if (p.clubId !== targetClubId || p.isGoalkeeper) {
-        return true;
-      }
-      if (keptOutfield < 10) {
-        keptOutfield++;
-        return true;
-      }
-      return false;
+    const result = validateDatabase({
+      ...pack,
+      clubs: pack.clubs.map((c) =>
+        c.id === targetClubId
+          ? { ...c, roster: [...keptGkRoster, ...keptOutfieldRoster] }
+          : c,
+      ),
+      players: pack.players.filter(
+        (p) => p.clubId !== targetClubId || p.isGoalkeeper || keptRosterNames.has(p.name),
+      ),
     });
-
-    const result = validateDatabase({ ...pack, players: filteredPlayers });
     expect(result.valid).toBe(false);
     expect(result.invalidClubIds).toContain(targetClubId);
     expect(
