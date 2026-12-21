@@ -365,5 +365,39 @@ describe('habilidade ponderada por posicao e hidratacao hibrida de elenco', () =
       expect(hydrated, `hydrated ${kp.id}`).toBeDefined();
       expect(hydrated!.attributes).toEqual(kp.attributes);
     }
+
+    const expectedNationalities: ReadonlyArray<[string, string, string]> = [
+      ['club_flamengo', 'Jorginho', 'country_ita'],
+      ['club_botafogo', 'Nahuel Ferraresi', 'country_ven'],
+      ['club_sao_paulo', 'Rafael Tolói', 'country_ita'],
+      ['club_corinthians', 'André Carrillo', 'country_per'],
+      ['club_corinthians', 'Memphis Depay', 'country_ned'],
+      ['club_gremio', 'Filip Krovinović', 'country_cro'],
+      ['club_gremio', 'Martin Braithwaite', 'country_den'],
+      ['club_gremio', 'Francis Amuzu', 'country_bel'],
+      ['club_fluminense', 'Jefferson Savarino', 'country_ven'],
+      ['club_vasco', 'Nuno Moreira', 'country_por'],
+      ['club_ceara', 'Rafael Ramos', 'country_por'],
+      ['club_coritiba', 'Josué', 'country_por'],
+    ];
+
+    for (const [clubId, playerName, expectedNat] of expectedNationalities) {
+      const rosterEntry = brazilClubs
+        .find((c) => c.id === clubId)
+        ?.roster?.find((r) => r.name === playerName);
+      expect(rosterEntry?.nationality, `roster ${clubId} ${playerName}`).toBe(expectedNat);
+
+      const packKeyPlayer = pack.players.find(
+        (p) => p.clubId === clubId && p.name === playerName,
+      );
+      if (packKeyPlayer) {
+        expect(packKeyPlayer.nationality, `pack key ${clubId} ${playerName}`).toBe(expectedNat);
+      }
+
+      const hydratedPlayer = save.database.players.find(
+        (p) => p.clubId === clubId && p.name === playerName,
+      );
+      expect(hydratedPlayer?.nationality, `hydrated ${clubId} ${playerName}`).toBe(expectedNat);
+    }
   });
 });

@@ -176,7 +176,11 @@ describe('Interface Ajustada (8 Telas de Menu, Classificacao Separada e Fim de T
 
     // Tela separada Classificacao: Flamengo inicia na semana 1 pelo Campeonato Carioca e pode alternar campeonatos e pais
     fireEvent.click(within(nav).getByRole('button', { name: /Classificação/i }));
-    expect(screen.getByLabelText('País da visualização')).toBeInTheDocument();
+    const countrySelect = screen.getByLabelText('País da visualização');
+    expect(countrySelect).toBeInTheDocument();
+    expect(within(countrySelect).getAllByRole('option')).toHaveLength(12);
+    expect(within(countrySelect).queryByRole('option', { name: /Dinamarca/i })).not.toBeInTheDocument();
+    expect(within(countrySelect).queryByRole('option', { name: /Japao/i })).not.toBeInTheDocument();
     expect(screen.getByRole('group', { name: 'Campeonatos' })).toBeInTheDocument();
     expect(screen.getByTestId('competition-top-scorers')).toBeInTheDocument();
     expect(screen.getByTestId('round-results-panel')).toBeInTheDocument();

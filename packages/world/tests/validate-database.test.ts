@@ -41,7 +41,28 @@ describe('validador de banco aberto e schemas do mundo', () => {
     expect(result.data?.players.length).toBeGreaterThan(150);
     expect(result.data?.players.length).toBeLessThan(400);
     expect(result.data?.clubs.every((c) => (c.roster?.length ?? 0) === 16)).toBe(true);
-    expect(result.data?.manifest.countries).toHaveLength(12);
+    expect(result.data?.manifest.countries).toHaveLength(49);
+    const continents = new Set(result.data?.manifest.countries.map((c) => c.continent));
+    expect(continents).toEqual(
+      new Set(['americaSul', 'europa', 'americaNorte', 'africa', 'asia', 'oceania']),
+    );
+    const countryIds = new Set(result.data?.manifest.countries.map((c) => c.id));
+    for (const expectedCountryId of [
+      'country_ned',
+      'country_den',
+      'country_ven',
+      'country_per',
+      'country_por',
+      'country_cro',
+      'country_bel',
+      'country_bol',
+      'country_mex',
+      'country_mar',
+      'country_jpn',
+      'country_nzl',
+    ]) {
+      expect(countryIds.has(expectedCountryId), `country ${expectedCountryId}`).toBe(true);
+    }
     expect(result.data?.competitions).toHaveLength(27);
 
     const hydrated = createSaveGame(pack, {
