@@ -98,6 +98,7 @@
         "name": "Jorginho",
         "position": "MEI",
         "isStarter": true,
+        "nationality": "country_ita",
         "age": 34
       },
       {
@@ -389,6 +390,7 @@
         "name": "Nahuel Ferraresi",
         "position": "ZAG",
         "isStarter": true,
+        "nationality": "country_ven",
         "age": 27
       },
       {
@@ -720,6 +722,7 @@
         "name": "Rafael Tolói",
         "position": "ZAG",
         "isStarter": false,
+        "nationality": "country_ita",
         "age": 35
       },
       {
@@ -1061,6 +1064,7 @@
         "name": "André Carrillo",
         "position": "MEI",
         "isStarter": false,
+        "nationality": "country_per",
         "age": 34
       },
       {
@@ -1080,6 +1084,7 @@
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_corinthians_14",
+        "nationality": "country_ned",
         "age": 32
       },
       {
@@ -1666,6 +1671,7 @@
         "name": "Filip Krovinović",
         "position": "MEI",
         "isStarter": true,
+        "nationality": "country_cro",
         "age": 30
       },
       {
@@ -1700,6 +1706,7 @@
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_gremio_14",
+        "nationality": "country_den",
         "age": 34
       },
       {
@@ -1712,6 +1719,7 @@
         "name": "Francis Amuzu",
         "position": "ATA",
         "isStarter": false,
+        "nationality": "country_bel",
         "age": 26
       }
     ],
@@ -1861,6 +1869,7 @@
         "name": "Jefferson Savarino",
         "position": "ATA",
         "isStarter": true,
+        "nationality": "country_ven",
         "age": 29
       },
       {
@@ -2003,6 +2012,7 @@
         "name": "Nuno Moreira",
         "position": "ATA",
         "isStarter": true,
+        "nationality": "country_por",
         "age": 26
       },
       {
@@ -2672,7 +2682,8 @@
       {
         "name": "Rafael Ramos",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_por"
       },
       {
         "name": "Luiz Otávio",
@@ -3269,7 +3280,8 @@
       {
         "name": "Josué",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_por"
       },
       {
         "name": "Thiago Santos",

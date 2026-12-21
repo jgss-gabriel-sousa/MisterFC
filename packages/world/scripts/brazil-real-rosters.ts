@@ -1,17 +1,61 @@
 import type { PersonalityTrait, PrimaryPosition } from '@misterfc/engine';
 
+export type SupportedCountryId =
+  | 'country_bra'
+  | 'country_arg'
+  | 'country_uru'
+  | 'country_par'
+  | 'country_col'
+  | 'country_chi'
+  | 'country_ecu'
+  | 'country_per'
+  | 'country_ven'
+  | 'country_bol'
+  | 'country_eng'
+  | 'country_esp'
+  | 'country_ita'
+  | 'country_ger'
+  | 'country_fra'
+  | 'country_por'
+  | 'country_ned'
+  | 'country_bel'
+  | 'country_cro'
+  | 'country_den'
+  | 'country_sui'
+  | 'country_aut'
+  | 'country_pol'
+  | 'country_swe'
+  | 'country_nor'
+  | 'country_srb'
+  | 'country_ukr'
+  | 'country_tur'
+  | 'country_sco'
+  | 'country_cze'
+  | 'country_mex'
+  | 'country_usa'
+  | 'country_can'
+  | 'country_crc'
+  | 'country_jam'
+  | 'country_mar'
+  | 'country_sen'
+  | 'country_nga'
+  | 'country_civ'
+  | 'country_cmr'
+  | 'country_egy'
+  | 'country_gha'
+  | 'country_ang'
+  | 'country_jpn'
+  | 'country_kor'
+  | 'country_aus'
+  | 'country_irn'
+  | 'country_ksa'
+  | 'country_nzl';
+
 export interface RealRosterPlayerDef {
   name: string;
   position: PrimaryPosition;
   isStarter: boolean;
-  nationality?:
-    | 'country_bra'
-    | 'country_arg'
-    | 'country_uru'
-    | 'country_par'
-    | 'country_col'
-    | 'country_chi'
-    | 'country_ecu';
+  nationality?: SupportedCountryId;
   age?: number;
   isKeyPlayer?: boolean;
   abilityOffset?: number;
@@ -26,7 +70,7 @@ export interface RealRosterPlayerDef {
  *  7 MEI*, 8 MEI*, 9 MEI*, 10 MEI, 11 MEI,
  * 12 ATA*, 13 ATA*, 14 ATA*, 15 ATA.
  *
- * Nacionalidades omitidas assumem 'country_bra' (evitando codigos fora dos 12 paises do manifest).
+ * Nacionalidades omitidas assumem 'country_bra'.
  */
 export const BRAZIL_REAL_ROSTERS: Readonly<Record<string, ReadonlyArray<RealRosterPlayerDef>>> = {
   // 1. Flamengo (rep 88 -> 5 key players)
@@ -38,7 +82,7 @@ export const BRAZIL_REAL_ROSTERS: Readonly<Record<string, ReadonlyArray<RealRost
     { name: 'Léo Pereira', position: 'ZAG', isStarter: true, age: 30 },
     { name: 'Alex Sandro', position: 'LAT', isStarter: true, age: 35 },
     { name: 'Danilo', position: 'ZAG', isStarter: false, age: 34 },
-    { name: 'Jorginho', position: 'MEI', isStarter: true, age: 34 },
+    { name: 'Jorginho', position: 'MEI', isStarter: true, nationality: 'country_ita', age: 34 },
     { name: 'Lucas Paquetá', position: 'MEI', isStarter: true, age: 28, isKeyPlayer: true, abilityOffset: 4, trait: 'decisivo' },
     { name: 'Giorgian de Arrascaeta', position: 'MEI', isStarter: true, nationality: 'country_uru', age: 31, isKeyPlayer: true, abilityOffset: 5, trait: 'decisivo' },
     { name: 'Erick Pulgar', position: 'MEI', isStarter: false, nationality: 'country_chi', age: 32 },
@@ -74,7 +118,7 @@ export const BRAZIL_REAL_ROSTERS: Readonly<Record<string, ReadonlyArray<RealRost
     { name: 'Gabriel Batista', position: 'GOL', isStarter: true, age: 27 },
     { name: 'Warleson', position: 'GOL', isStarter: false, age: 29 },
     { name: 'Vitinho', position: 'LAT', isStarter: true, age: 26 },
-    { name: 'Nahuel Ferraresi', position: 'ZAG', isStarter: true, age: 27 },
+    { name: 'Nahuel Ferraresi', position: 'ZAG', isStarter: true, nationality: 'country_ven', age: 27 },
     { name: 'Arthur Chaves', position: 'ZAG', isStarter: true, age: 25 },
     { name: 'Alex Telles', position: 'LAT', isStarter: true, age: 33, isKeyPlayer: true, abilityOffset: 2, trait: 'lider' },
     { name: 'Kaio Pantaleão', position: 'ZAG', isStarter: false, age: 30 },
@@ -117,7 +161,7 @@ export const BRAZIL_REAL_ROSTERS: Readonly<Record<string, ReadonlyArray<RealRost
     { name: 'Robert Arboleda', position: 'ZAG', isStarter: true, nationality: 'country_ecu', age: 34 },
     { name: 'Sabino', position: 'ZAG', isStarter: true, age: 29 },
     { name: 'Wendell', position: 'LAT', isStarter: true, age: 32 },
-    { name: 'Rafael Tolói', position: 'ZAG', isStarter: false, age: 35 },
+    { name: 'Rafael Tolói', position: 'ZAG', isStarter: false, nationality: 'country_ita', age: 35 },
     { name: 'Pablo Maia', position: 'MEI', isStarter: true, age: 24 },
     { name: 'Marcos Antônio', position: 'MEI', isStarter: true, age: 25 },
     { name: 'Damián Bobadilla', position: 'MEI', isStarter: true, nationality: 'country_par', age: 24 },
@@ -161,10 +205,10 @@ export const BRAZIL_REAL_ROSTERS: Readonly<Record<string, ReadonlyArray<RealRost
     { name: 'Raniele', position: 'MEI', isStarter: true, age: 29 },
     { name: 'Breno Bidon', position: 'MEI', isStarter: true, age: 21 },
     { name: 'Rodrigo Garro', position: 'MEI', isStarter: true, nationality: 'country_arg', age: 28, isKeyPlayer: true, abilityOffset: 4, trait: 'decisivo' },
-    { name: 'André Carrillo', position: 'MEI', isStarter: false, age: 34 },
+    { name: 'André Carrillo', position: 'MEI', isStarter: false, nationality: 'country_per', age: 34 },
     { name: 'Charles', position: 'MEI', isStarter: false, age: 29 },
     { name: 'Yuri Alberto', position: 'ATA', isStarter: true, age: 25 },
-    { name: 'Memphis Depay', position: 'ATA', isStarter: true, age: 32, isKeyPlayer: true, abilityOffset: 5, trait: 'decisivo' },
+    { name: 'Memphis Depay', position: 'ATA', isStarter: true, nationality: 'country_ned', age: 32, isKeyPlayer: true, abilityOffset: 5, trait: 'decisivo' },
     { name: 'Kaio César', position: 'ATA', isStarter: true, age: 22 },
     { name: 'Pedro Raul', position: 'ATA', isStarter: false, age: 29 },
   ],
@@ -239,14 +283,14 @@ export const BRAZIL_REAL_ROSTERS: Readonly<Record<string, ReadonlyArray<RealRost
     { name: 'Marlon', position: 'LAT', isStarter: true, age: 28 },
     { name: 'Wagner Leonardo', position: 'ZAG', isStarter: false, age: 26 },
     { name: 'Juan Nardoni', position: 'MEI', isStarter: true, nationality: 'country_arg', age: 23 },
-    { name: 'Filip Krovinović', position: 'MEI', isStarter: true, age: 30 },
+    { name: 'Filip Krovinović', position: 'MEI', isStarter: true, nationality: 'country_cro', age: 30 },
     { name: 'Mathías Villasanti', position: 'MEI', isStarter: true, nationality: 'country_par', age: 29, isKeyPlayer: true, abilityOffset: 3, trait: 'racudo' },
     { name: 'Dodi', position: 'MEI', isStarter: false, age: 29 },
     { name: 'Danilo Barbosa', position: 'MEI', isStarter: false, age: 30 },
     { name: 'Cristian Pavón', position: 'ATA', isStarter: true, nationality: 'country_arg', age: 30 },
-    { name: 'Martin Braithwaite', position: 'ATA', isStarter: true, age: 34, isKeyPlayer: true, abilityOffset: 4, trait: 'decisivo' },
+    { name: 'Martin Braithwaite', position: 'ATA', isStarter: true, nationality: 'country_den', age: 34, isKeyPlayer: true, abilityOffset: 4, trait: 'decisivo' },
     { name: 'Tetê', position: 'ATA', isStarter: true, age: 26 },
-    { name: 'Francis Amuzu', position: 'ATA', isStarter: false, age: 26 },
+    { name: 'Francis Amuzu', position: 'ATA', isStarter: false, nationality: 'country_bel', age: 26 },
   ],
 
   // 12. Fluminense (rep 79 -> 1 key player)
@@ -265,7 +309,7 @@ export const BRAZIL_REAL_ROSTERS: Readonly<Record<string, ReadonlyArray<RealRost
     { name: 'Facundo Bernal', position: 'MEI', isStarter: false, nationality: 'country_uru', age: 22 },
     { name: 'Agustín Canobbio', position: 'ATA', isStarter: true, nationality: 'country_uru', age: 27 },
     { name: 'Germán Cano', position: 'ATA', isStarter: true, nationality: 'country_arg', age: 38 },
-    { name: 'Jefferson Savarino', position: 'ATA', isStarter: true, age: 29 },
+    { name: 'Jefferson Savarino', position: 'ATA', isStarter: true, nationality: 'country_ven', age: 29 },
     { name: 'John Kennedy', position: 'ATA', isStarter: false, age: 23 },
   ],
 
@@ -283,7 +327,7 @@ export const BRAZIL_REAL_ROSTERS: Readonly<Record<string, ReadonlyArray<RealRost
     { name: 'Alan Lescano', position: 'MEI', isStarter: true, nationality: 'country_arg', age: 24 },
     { name: 'Tchê Tchê', position: 'MEI', isStarter: false, age: 33 },
     { name: 'Jair', position: 'MEI', isStarter: false, age: 31 },
-    { name: 'Nuno Moreira', position: 'ATA', isStarter: true, age: 26 },
+    { name: 'Nuno Moreira', position: 'ATA', isStarter: true, nationality: 'country_por', age: 26 },
     { name: 'Facundo Colidio', position: 'ATA', isStarter: true, nationality: 'country_arg', age: 26 },
     { name: 'Andrés Gómez', position: 'ATA', isStarter: true, nationality: 'country_col', age: 23 },
     { name: 'David', position: 'ATA', isStarter: false, age: 30 },
@@ -373,7 +417,7 @@ export const BRAZIL_REAL_ROSTERS: Readonly<Record<string, ReadonlyArray<RealRost
   club_ceara: [
     { name: 'Richard', position: 'GOL', isStarter: true },
     { name: 'Luan Polli', position: 'GOL', isStarter: false },
-    { name: 'Rafael Ramos', position: 'LAT', isStarter: true },
+    { name: 'Rafael Ramos', position: 'LAT', isStarter: true, nationality: 'country_por' },
     { name: 'Luiz Otávio', position: 'ZAG', isStarter: true },
     { name: 'Éder', position: 'ZAG', isStarter: true },
     { name: 'Sanchez', position: 'LAT', isStarter: true },
@@ -460,7 +504,7 @@ export const BRAZIL_REAL_ROSTERS: Readonly<Record<string, ReadonlyArray<RealRost
     { name: 'Tiago Cóser', position: 'ZAG', isStarter: false },
     { name: 'Sebastián Gómez', position: 'MEI', isStarter: true, nationality: 'country_col' },
     { name: 'Nicolás Fonseca', position: 'MEI', isStarter: true, nationality: 'country_uru' },
-    { name: 'Josué', position: 'MEI', isStarter: true },
+    { name: 'Josué', position: 'MEI', isStarter: true, nationality: 'country_por' },
     { name: 'Thiago Santos', position: 'MEI', isStarter: false },
     { name: 'Vini Paulista', position: 'MEI', isStarter: false },
     { name: 'Lucas Ronier', position: 'ATA', isStarter: true },

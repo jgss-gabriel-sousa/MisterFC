@@ -1037,7 +1037,7 @@
   {
     "id": "ply_corinthians_14",
     "name": "Memphis Depay",
-    "nationality": "country_bra",
+    "nationality": "country_ned",
     "age": 32,
     "clubId": "club_corinthians",
     "position": "ATA",
@@ -1397,7 +1397,7 @@
   {
     "id": "ply_gremio_14",
     "name": "Martin Braithwaite",
-    "nationality": "country_bra",
+    "nationality": "country_den",
     "age": 34,
     "clubId": "club_gremio",
     "position": "ATA",
