@@ -29,6 +29,13 @@ export function SeasonSummaryModal({ summary }: { summary: SeasonSummaryData | n
     [save.database.manifest.countries, selectedCountryId],
   );
 
+  const playableCountries = useMemo(() => {
+    const filtered = save.database.manifest.countries.filter((country) =>
+      save.database.competitions.some((comp) => comp.countryId === country.id),
+    );
+    return filtered.length > 0 ? filtered : save.database.manifest.countries;
+  }, [save.database.competitions, save.database.manifest.countries]);
+
   if (!summary) return null;
 
   const archivesByCompId = new Map(summary.archives.map((a) => [a.competitionId, a]));
@@ -95,7 +102,7 @@ export function SeasonSummaryModal({ summary }: { summary: SeasonSummaryData | n
               onChange={(e) => setSelectedCountryId(e.target.value)}
               className="min-h-[36px] rounded-lg border border-slate-700 bg-slate-950 px-2.5 text-xs text-white"
             >
-              {save.database.manifest.countries.map((country) => (
+              {playableCountries.map((country) => (
                 <option key={country.id} value={country.id}>
                   {country.name} ({country.code})
                 </option>

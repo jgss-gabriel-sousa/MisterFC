@@ -44,6 +44,13 @@ export function StandingsScreen() {
     [save.database.manifest.countries, selectedCountryId],
   );
 
+  const playableCountries = useMemo(() => {
+    const filtered = save.database.manifest.countries.filter((country) =>
+      save.database.competitions.some((comp) => comp.countryId === country.id),
+    );
+    return filtered.length > 0 ? filtered : save.database.manifest.countries;
+  }, [save.database.competitions, save.database.manifest.countries]);
+
   const competitionsInCountry = useMemo(
     () =>
       save.database.competitions.filter((c) => {
@@ -198,7 +205,7 @@ export function StandingsScreen() {
             }}
             className="min-h-[36px] rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs text-white"
           >
-            {save.database.manifest.countries.map((country) => (
+            {playableCountries.map((country) => (
               <option key={country.id} value={country.id}>
                 {country.name} ({country.code})
               </option>
