@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCHEMA_VERSION } from '@misterfc/engine';
 import { calculatePlayerAbility } from '../src/index.js';
+import { BRAZIL_REAL_ROSTERS } from './brazil-real-rosters.js';
 import type {
   Club,
   ClubRosterEntry,
@@ -322,6 +323,12 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
     def.countryId as (typeof EUROPEAN_NATIONALITIES)[number],
   );
   const keySlots = getKeyPlayerSlotSet(def.reputation);
+  const realRoster = BRAZIL_REAL_ROSTERS[def.id];
+  if (realRoster && realRoster.length !== SQUAD_TEMPLATE.length) {
+    throw new Error(
+      `Elenco real invalido para ${def.id}: esperado ${SQUAD_TEMPLATE.length} jogadores, recebido ${realRoster.length}.`,
+    );
+  }
 
   const clubRoster: ClubRosterEntry[] = [];
   const clubKeyPlayers: Player[] = [];
@@ -329,35 +336,57 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
 
   SQUAD_TEMPLATE.forEach((slot, pIdx) => {
     const id = `ply_${def.id.replace('club_', '')}_${String(pIdx + 1).padStart(2, '0')}`;
-    const isStarter = STARTER_SLOT_INDICES.has(pIdx);
-    const isKeyPlayer = keySlots.has(pIdx);
-    // Clubes brasileiros da Serie A contam com 2 estrangeiros sul-americanos e grandes europeus com 2 internacionais
-    const isBraForeigner = isBraSerieA && (pIdx === 9 || pIdx === 13);
-    const isEuroForeigner = isEuropean && (pIdx === 10 || pIdx === 14);
-    const nationality = isEuroForeigner
-      ? FOREIGN_NATIONALITIES[(cIdx + pIdx) % FOREIGN_NATIONALITIES.length]!
-      : !isBrazil
-        ? def.countryId
-        : isBraForeigner
-          ? FOREIGN_NATIONALITIES[(cIdx + pIdx) % FOREIGN_NATIONALITIES.length]!
-          : 'country_bra';
+    const realDef = realRoster?.[pIdx];
 
-    const pool = NAME_POOLS[nationality] ?? { first: LATAM_FIRST_NAMES, last: LATAM_LAST_NAMES };
-    const first = pool.first[(cIdx + pIdx) % pool.first.length]!;
-    const last = pool.last[(cIdx * 3 + pIdx) % pool.last.length]!;
-    const fullName = `${first} ${last}`;
+    let position = slot.position;
+    let isStarter = STARTER_SLOT_INDICES.has(pIdx);
+    let isKeyPlayer = keySlots.has(pIdx);
+    let nationality: string;
+    let fullName: string;
+    let ability: number;
+    let age: number;
+    let trait: (typeof TRAIT_POOL)[number];
 
-    const ability = clampAttr(tier + slot.abilityOffset);
-    const age = Math.max(17, Math.min(35, 24 + slot.ageOffset));
+    if (realDef) {
+      position = realDef.position;
+      isStarter = realDef.isStarter;
+      isKeyPlayer = Boolean(realDef.isKeyPlayer);
+      nationality = realDef.nationality ?? def.countryId;
+      fullName = realDef.name;
+      ability = clampAttr(tier + (realDef.abilityOffset ?? slot.abilityOffset));
+      age = realDef.age ?? Math.max(17, Math.min(35, 24 + slot.ageOffset));
+      trait = realDef.trait ?? TRAIT_POOL[(cIdx + pIdx) % TRAIT_POOL.length]!;
+    } else {
+      // Clubes brasileiros da Serie A contam com 2 estrangeiros sul-americanos e grandes europeus com 2 internacionais
+      const isBraForeigner = isBraSerieA && (pIdx === 9 || pIdx === 13);
+      const isEuroForeigner = isEuropean && (pIdx === 10 || pIdx === 14);
+      nationality = isEuroForeigner
+        ? FOREIGN_NATIONALITIES[(cIdx + pIdx) % FOREIGN_NATIONALITIES.length]!
+        : !isBrazil
+          ? def.countryId
+          : isBraForeigner
+            ? FOREIGN_NATIONALITIES[(cIdx + pIdx) % FOREIGN_NATIONALITIES.length]!
+            : 'country_bra';
+
+      const pool = NAME_POOLS[nationality] ?? { first: LATAM_FIRST_NAMES, last: LATAM_LAST_NAMES };
+      const first = pool.first[(cIdx + pIdx) % pool.first.length]!;
+      const last = pool.last[(cIdx * 3 + pIdx) % pool.last.length]!;
+      fullName = `${first} ${last}`;
+      ability = clampAttr(tier + slot.abilityOffset);
+      age = Math.max(17, Math.min(35, 24 + slot.ageOffset));
+      trait = TRAIT_POOL[(cIdx + pIdx) % TRAIT_POOL.length]!;
+    }
+
     const wage = Math.round((12000 + ability * 1650) * (isStarter ? 1.15 : 0.85));
     estimatedPayroll += wage;
 
     const rosterEntry: ClubRosterEntry = {
       name: fullName,
-      position: slot.position,
+      position,
       isStarter,
       ...(isKeyPlayer ? { playerId: id } : {}),
       ...(nationality !== def.countryId ? { nationality } : {}),
+      ...(realDef?.age !== undefined ? { age: Math.min(42, Math.max(16, realDef.age)) } : {}),
     };
     clubRoster.push(rosterEntry);
 
@@ -366,7 +395,6 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
     }
 
     const marketValue = Math.round(ability * ability * 900);
-    const trait = TRAIT_POOL[(cIdx + pIdx) % TRAIT_POOL.length]!;
 
     const common = {
       id,
@@ -374,7 +402,7 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
       nationality,
       age,
       clubId: def.id,
-      position: slot.position,
+      position,
       secondaryPositions: [],
       preferredFoot: slot.side === 'esquerdo' ? ('esquerdo' as const) : ('direito' as const),
       preferredSide: slot.side,
@@ -403,7 +431,7 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
     };
 
     let createdPlayer: Player;
-    if (slot.position === 'GOL') {
+    if (position === 'GOL') {
       createdPlayer = {
         ...common,
         isGoalkeeper: true as const,
@@ -418,9 +446,9 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
         },
       };
     } else {
-      const isDef = slot.position === 'ZAG' || slot.position === 'LAT';
-      const isMid = slot.position === 'MEI';
-      const isAtk = slot.position === 'ATA';
+      const isDef = position === 'ZAG' || position === 'LAT';
+      const isMid = position === 'MEI';
+      const isAtk = position === 'ATA';
 
       createdPlayer = {
         ...common,
@@ -430,7 +458,7 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
           passe: clampAttr(ability + (isMid ? 5 : isDef ? -2 : -3)),
           drible: clampAttr(ability + (isAtk ? 3 : isMid ? 2 : -10)),
           defesa: clampAttr(ability + (isDef ? 6 : isMid ? -2 : -22)),
-          velocidade: clampAttr(ability + (slot.position === 'LAT' || isAtk ? 4 : -4)),
+          velocidade: clampAttr(ability + (position === 'LAT' || isAtk ? 4 : -4)),
           fisico: clampAttr(ability + (isDef ? 4 : 0)),
           visaoJogo: clampAttr(ability + (isMid ? 5 : -3)),
         },

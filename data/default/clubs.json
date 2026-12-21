@@ -15,7 +15,7 @@
     "fanTrust": 78,
     "finances": {
       "balance": 21000000,
-      "monthlyPayroll": 2542339,
+      "monthlyPayroll": 2557520,
       "annualSponsorship": 30800000,
       "ticketPrice": 90
     },
@@ -49,91 +49,111 @@
     },
     "roster": [
       {
-        "name": "Lucas Silva",
+        "name": "Agustín Rossi",
         "position": "GOL",
         "isStarter": true,
-        "playerId": "ply_flamengo_01"
+        "playerId": "ply_flamengo_01",
+        "nationality": "country_arg",
+        "age": 30
       },
       {
-        "name": "Gabriel Santos",
+        "name": "Andrew",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 24
       },
       {
-        "name": "Matheus Oliveira",
+        "name": "Guillermo Varela",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_uru",
+        "age": 32
       },
       {
-        "name": "Rafael Souza",
+        "name": "Léo Ortiz",
         "position": "ZAG",
         "isStarter": true,
-        "playerId": "ply_flamengo_04"
+        "playerId": "ply_flamengo_04",
+        "age": 30
       },
       {
-        "name": "Pedro Pereira",
+        "name": "Léo Pereira",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 30
       },
       {
-        "name": "Bruno Costa",
+        "name": "Alex Sandro",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 35
       },
       {
-        "name": "Gustavo Almeida",
+        "name": "Danilo",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 34
       },
       {
-        "name": "Thiago Ferreira",
+        "name": "Jorginho",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "age": 34
       },
       {
-        "name": "Leonardo Ribeiro",
+        "name": "Lucas Paquetá",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "playerId": "ply_flamengo_09",
+        "age": 28
       },
       {
-        "name": "Emiliano Sosa",
+        "name": "Giorgian de Arrascaeta",
         "position": "MEI",
         "isStarter": true,
         "playerId": "ply_flamengo_10",
-        "nationality": "country_chi"
+        "nationality": "country_uru",
+        "age": 31
       },
       {
-        "name": "Igor Gomes",
+        "name": "Erick Pulgar",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_chi",
+        "age": 32
       },
       {
-        "name": "Caio Martins",
+        "name": "Nicolás de la Cruz",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_uru",
+        "age": 28
       },
       {
-        "name": "Vitor Rocha",
+        "name": "Samuel Lino",
         "position": "ATA",
         "isStarter": true,
-        "playerId": "ply_flamengo_13"
+        "age": 26
       },
       {
-        "name": "Tomas Acosta",
+        "name": "Pedro",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_flamengo_14",
-        "nationality": "country_uru"
+        "age": 28
       },
       {
-        "name": "Rodrigo Mendes",
+        "name": "Gonzalo Plata",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_ecu",
+        "age": 25
       },
       {
-        "name": "Eduardo Teixeira",
+        "name": "Bruno Henrique",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "age": 35
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -155,7 +175,7 @@
     "fanTrust": 82,
     "finances": {
       "balance": 21000000,
-      "monthlyPayroll": 2542339,
+      "monthlyPayroll": 2551826,
       "annualSponsorship": 30450000,
       "ticketPrice": 89
     },
@@ -189,90 +209,110 @@
     },
     "roster": [
       {
-        "name": "Gabriel Souza",
+        "name": "Carlos Miguel",
         "position": "GOL",
         "isStarter": true,
-        "playerId": "ply_palmeiras_01"
+        "age": 27
       },
       {
-        "name": "Matheus Pereira",
+        "name": "Marcelo Lomba",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 39
       },
       {
-        "name": "Rafael Costa",
+        "name": "Agustín Giay",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 22
       },
       {
-        "name": "Pedro Almeida",
+        "name": "Gustavo Gómez",
         "position": "ZAG",
         "isStarter": true,
-        "playerId": "ply_palmeiras_04"
+        "playerId": "ply_palmeiras_04",
+        "nationality": "country_par",
+        "age": 32
       },
       {
-        "name": "Bruno Ferreira",
+        "name": "Murilo",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 29
       },
       {
-        "name": "Gustavo Ribeiro",
+        "name": "Joaquín Piquerez",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_uru",
+        "age": 27
       },
       {
-        "name": "Thiago Carvalho",
+        "name": "Bruno Fuchs",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 26
       },
       {
-        "name": "Leonardo Gomes",
+        "name": "Marlon Freitas",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "age": 31
       },
       {
-        "name": "Felipe Martins",
+        "name": "Emiliano Martínez",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_uru",
+        "age": 26
       },
       {
-        "name": "Maximiliano Benitez",
+        "name": "Maurício",
         "position": "MEI",
         "isStarter": true,
         "playerId": "ply_palmeiras_10",
-        "nationality": "country_par"
+        "age": 24
       },
       {
-        "name": "Caio Barbosa",
+        "name": "Lucas Evangelista",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 30
       },
       {
-        "name": "Vitor Mendes",
+        "name": "Larson",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 21
       },
       {
-        "name": "Danilo Teixeira",
+        "name": "Paulinho",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "playerId": "ply_palmeiras_13",
+        "age": 25
       },
       {
-        "name": "Rodrigo Gomez",
+        "name": "Vitor Roque",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_palmeiras_14",
-        "nationality": "country_col"
+        "age": 21
       },
       {
-        "name": "Eduardo Santos",
+        "name": "Flaco López",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 25
       },
       {
-        "name": "Lucas Oliveira",
+        "name": "Ramón Sosa",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_par",
+        "age": 26
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -294,7 +334,7 @@
     "fanTrust": 80,
     "finances": {
       "balance": 20250000,
-      "monthlyPayroll": 2458684,
+      "monthlyPayroll": 2462479,
       "annualSponsorship": 29050000,
       "ticketPrice": 81
     },
@@ -328,89 +368,105 @@
     },
     "roster": [
       {
-        "name": "Matheus Almeida",
+        "name": "Gabriel Batista",
         "position": "GOL",
         "isStarter": true,
-        "playerId": "ply_botafogo_01"
+        "age": 27
       },
       {
-        "name": "Rafael Ferreira",
+        "name": "Warleson",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 29
       },
       {
-        "name": "Pedro Ribeiro",
+        "name": "Vitinho",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 26
       },
       {
-        "name": "Bruno Carvalho",
+        "name": "Nahuel Ferraresi",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 27
       },
       {
-        "name": "Gustavo Gomes",
+        "name": "Arthur Chaves",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 25
       },
       {
-        "name": "Thiago Martins",
+        "name": "Alex Telles",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "playerId": "ply_botafogo_06",
+        "age": 33
       },
       {
-        "name": "Leonardo Rocha",
+        "name": "Kaio Pantaleão",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 30
       },
       {
-        "name": "Felipe Barbosa",
+        "name": "Allan",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "age": 35
       },
       {
-        "name": "Igor Mendes",
+        "name": "Danilo",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "age": 24
       },
       {
-        "name": "Ignacio Medina",
+        "name": "Cristian Medina",
         "position": "MEI",
         "isStarter": true,
         "playerId": "ply_botafogo_10",
-        "nationality": "country_ecu"
+        "nationality": "country_arg",
+        "age": 23
       },
       {
-        "name": "Vitor Silva",
+        "name": "Álvaro Montoro",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_arg",
+        "age": 19
       },
       {
-        "name": "Danilo Santos",
+        "name": "Edenilson",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 36
       },
       {
-        "name": "Rodrigo Oliveira",
+        "name": "Matheus Martins",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "age": 22
       },
       {
-        "name": "Diego Lopez",
+        "name": "Júnior Santos",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_botafogo_14",
-        "nationality": "country_chi"
+        "age": 31
       },
       {
-        "name": "Lucas Pereira",
+        "name": "Tiquinho Soares",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "age": 35
       },
       {
-        "name": "Gabriel Costa",
+        "name": "Arthur Cabral",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "age": 27
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -466,89 +522,107 @@
     },
     "roster": [
       {
-        "name": "Rafael Carvalho",
+        "name": "Éverson",
         "position": "GOL",
         "isStarter": true,
-        "playerId": "ply_atletico_mg_01"
+        "playerId": "ply_atletico_mg_01",
+        "age": 35
       },
       {
-        "name": "Pedro Gomes",
+        "name": "Gabriel Delfim",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 23
       },
       {
-        "name": "Bruno Martins",
+        "name": "Natanael",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 24
       },
       {
-        "name": "Gustavo Rocha",
+        "name": "Lyanco",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 29
       },
       {
-        "name": "Thiago Barbosa",
+        "name": "Ruan Tressoldi",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 26
       },
       {
-        "name": "Leonardo Mendes",
+        "name": "Renan Lodi",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 27
       },
       {
-        "name": "Felipe Teixeira",
+        "name": "Léo Duarte",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 29
       },
       {
-        "name": "Igor Silva",
+        "name": "Alan Franco",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_ecu",
+        "age": 27
       },
       {
-        "name": "Caio Santos",
+        "name": "Bernard",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "age": 33
       },
       {
-        "name": "Sebastian Fernandez",
+        "name": "Gustavo Scarpa",
         "position": "MEI",
         "isStarter": true,
         "playerId": "ply_atletico_mg_10",
-        "nationality": "country_arg"
+        "age": 32
       },
       {
-        "name": "Danilo Souza",
+        "name": "Alexsander",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 22
       },
       {
-        "name": "Rodrigo Pereira",
+        "name": "Igor Gomes",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 27
       },
       {
-        "name": "Eduardo Costa",
+        "name": "Tomás Cuello",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 26
       },
       {
-        "name": "Santiago Perez",
+        "name": "Mateo Cassierra",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_atletico_mg_14",
-        "nationality": "country_par"
+        "nationality": "country_col",
+        "age": 28
       },
       {
-        "name": "Gabriel Ferreira",
+        "name": "Dudu",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "age": 34
       },
       {
-        "name": "Matheus Ribeiro",
+        "name": "Alan Minda",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_ecu",
+        "age": 22
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -570,7 +644,7 @@
     "fanTrust": 75,
     "finances": {
       "balance": 19750000,
-      "monthlyPayroll": 2402914,
+      "monthlyPayroll": 2406709,
       "annualSponsorship": 29050000,
       "ticketPrice": 81
     },
@@ -604,89 +678,107 @@
     },
     "roster": [
       {
-        "name": "Pedro Rocha",
+        "name": "Rafael",
         "position": "GOL",
         "isStarter": true,
-        "playerId": "ply_sao_paulo_01"
+        "playerId": "ply_sao_paulo_01",
+        "age": 36
       },
       {
-        "name": "Bruno Barbosa",
+        "name": "Carlos Coronel",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_par",
+        "age": 29
       },
       {
-        "name": "Gustavo Mendes",
+        "name": "Lucas Ramon",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 32
       },
       {
-        "name": "Thiago Teixeira",
+        "name": "Robert Arboleda",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_ecu",
+        "age": 34
       },
       {
-        "name": "Leonardo Silva",
+        "name": "Sabino",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 29
       },
       {
-        "name": "Felipe Santos",
+        "name": "Wendell",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 32
       },
       {
-        "name": "Igor Oliveira",
+        "name": "Rafael Tolói",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 35
       },
       {
-        "name": "Caio Souza",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Vitor Pereira",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Tomas Diaz",
+        "name": "Pablo Maia",
         "position": "MEI",
         "isStarter": true,
-        "playerId": "ply_sao_paulo_10",
-        "nationality": "country_uru"
+        "age": 24
       },
       {
-        "name": "Rodrigo Almeida",
+        "name": "Marcos Antônio",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "age": 25
       },
       {
-        "name": "Eduardo Ferreira",
+        "name": "Damián Bobadilla",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "nationality": "country_par",
+        "age": 24
       },
       {
-        "name": "Lucas Ribeiro",
+        "name": "Danielzinho",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 31
+      },
+      {
+        "name": "Newton",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 25
+      },
+      {
+        "name": "Lucas Moura",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "playerId": "ply_sao_paulo_13",
+        "age": 33
       },
       {
-        "name": "Mateo Sosa",
+        "name": "Jonathan Calleri",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_sao_paulo_14",
-        "nationality": "country_ecu"
+        "nationality": "country_arg",
+        "age": 32
       },
       {
-        "name": "Matheus Gomes",
+        "name": "Luciano",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "age": 32
       },
       {
-        "name": "Rafael Martins",
+        "name": "Ferreirinha",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "age": 28
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -708,7 +800,7 @@
     "fanTrust": 76,
     "finances": {
       "balance": 19750000,
-      "monthlyPayroll": 2402914,
+      "monthlyPayroll": 2404812,
       "annualSponsorship": 28700000,
       "ticketPrice": 80
     },
@@ -742,89 +834,112 @@
     },
     "roster": [
       {
-        "name": "Bruno Teixeira",
+        "name": "Sergio Rochet",
         "position": "GOL",
         "isStarter": true,
-        "playerId": "ply_internacional_01"
+        "playerId": "ply_internacional_01",
+        "nationality": "country_uru",
+        "age": 33
       },
       {
-        "name": "Gustavo Silva",
+        "name": "Anthoni",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 24
       },
       {
-        "name": "Thiago Santos",
+        "name": "Braian Aguirre",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 25
       },
       {
-        "name": "Leonardo Oliveira",
+        "name": "Guillermo Maripán",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_chi",
+        "age": 31
       },
       {
-        "name": "Felipe Souza",
+        "name": "Félix Torres",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_ecu",
+        "age": 29
       },
       {
-        "name": "Igor Pereira",
+        "name": "Alexandro Bernabei",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 25
       },
       {
-        "name": "Caio Costa",
+        "name": "Gabriel Mercado",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_arg",
+        "age": 39
       },
       {
-        "name": "Vitor Almeida",
+        "name": "Thiago Maia",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "age": 29
       },
       {
-        "name": "Danilo Ferreira",
+        "name": "Rodrigo Villagra",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 25
       },
       {
-        "name": "Rodrigo Romero",
+        "name": "Alan Patrick",
         "position": "MEI",
         "isStarter": true,
         "playerId": "ply_internacional_10",
-        "nationality": "country_col"
+        "age": 34
       },
       {
-        "name": "Eduardo Carvalho",
+        "name": "Bruno Gomes",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 24
       },
       {
-        "name": "Lucas Gomes",
+        "name": "Bruno Tabata",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 29
       },
       {
-        "name": "Gabriel Martins",
+        "name": "Johan Carbonero",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_col",
+        "age": 26
       },
       {
-        "name": "Facundo Benitez",
+        "name": "Rafael Borré",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_internacional_14",
-        "nationality": "country_arg"
+        "nationality": "country_col",
+        "age": 30
       },
       {
-        "name": "Rafael Barbosa",
+        "name": "Vitinho",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "age": 26
       },
       {
-        "name": "Pedro Mendes",
+        "name": "Alerrandro",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "age": 26
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -846,7 +961,7 @@
     "fanTrust": 72,
     "finances": {
       "balance": 19500000,
-      "monthlyPayroll": 2375029,
+      "monthlyPayroll": 2382619,
       "annualSponsorship": 28700000,
       "ticketPrice": 80
     },
@@ -880,89 +995,104 @@
     },
     "roster": [
       {
-        "name": "Gustavo Oliveira",
+        "name": "Hugo Souza",
         "position": "GOL",
         "isStarter": true,
-        "playerId": "ply_corinthians_01"
+        "playerId": "ply_corinthians_01",
+        "age": 27
       },
       {
-        "name": "Thiago Souza",
+        "name": "Felipe Longo",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 21
       },
       {
-        "name": "Leonardo Pereira",
+        "name": "Matheuzinho",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 25
       },
       {
-        "name": "Felipe Costa",
+        "name": "André Ramalho",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 34
       },
       {
-        "name": "Igor Almeida",
+        "name": "Gustavo Henrique",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 33
       },
       {
-        "name": "Caio Ferreira",
+        "name": "Matheus Bidu",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 26
       },
       {
-        "name": "Vitor Ribeiro",
+        "name": "Gabriel Paulista",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 35
       },
       {
-        "name": "Danilo Carvalho",
+        "name": "Raniele",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "age": 29
       },
       {
-        "name": "Rodrigo Gomes",
+        "name": "Breno Bidon",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "age": 21
       },
       {
-        "name": "Diego Alvarez",
+        "name": "Rodrigo Garro",
         "position": "MEI",
         "isStarter": true,
         "playerId": "ply_corinthians_10",
-        "nationality": "country_chi"
+        "nationality": "country_arg",
+        "age": 28
       },
       {
-        "name": "Lucas Rocha",
+        "name": "André Carrillo",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 34
       },
       {
-        "name": "Gabriel Barbosa",
+        "name": "Charles",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 29
       },
       {
-        "name": "Matheus Mendes",
+        "name": "Yuri Alberto",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "age": 25
       },
       {
-        "name": "Lautaro Medina",
+        "name": "Memphis Depay",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_corinthians_14",
-        "nationality": "country_uru"
+        "age": 32
       },
       {
-        "name": "Pedro Silva",
+        "name": "Kaio César",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "age": 22
       },
       {
-        "name": "Bruno Santos",
+        "name": "Pedro Raul",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "age": 29
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -984,7 +1114,7 @@
     "fanTrust": 74,
     "finances": {
       "balance": 19250000,
-      "monthlyPayroll": 2347144,
+      "monthlyPayroll": 2349042,
       "annualSponsorship": 28000000,
       "ticketPrice": 76
     },
@@ -1018,89 +1148,106 @@
     },
     "roster": [
       {
-        "name": "Thiago Costa",
+        "name": "Cássio",
         "position": "GOL",
         "isStarter": true,
-        "playerId": "ply_cruzeiro_01"
+        "playerId": "ply_cruzeiro_01",
+        "age": 38
       },
       {
-        "name": "Leonardo Almeida",
+        "name": "Léo Aragão",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 23
       },
       {
-        "name": "Felipe Ferreira",
+        "name": "William",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 30
       },
       {
-        "name": "Igor Ribeiro",
+        "name": "Fabrício Bruno",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 30
       },
       {
-        "name": "Caio Carvalho",
+        "name": "João Marcelo",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 25
       },
       {
-        "name": "Vitor Gomes",
+        "name": "Matías Viña",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_uru",
+        "age": 28
       },
       {
-        "name": "Danilo Martins",
+        "name": "Jonathan Jesus",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 21
       },
       {
-        "name": "Rodrigo Rocha",
+        "name": "Lucas Romero",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 31
       },
       {
-        "name": "Eduardo Barbosa",
+        "name": "Matheus Henrique",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "age": 28
       },
       {
-        "name": "Santiago Morales",
+        "name": "Matheus Pereira",
         "position": "MEI",
         "isStarter": true,
         "playerId": "ply_cruzeiro_10",
-        "nationality": "country_par"
+        "age": 29
       },
       {
-        "name": "Gabriel Teixeira",
+        "name": "Gerson",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 28
       },
       {
-        "name": "Matheus Silva",
+        "name": "Lucas Silva",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 33
       },
       {
-        "name": "Rafael Santos",
+        "name": "Gabriel Pec",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "age": 25
       },
       {
-        "name": "Julian Fernandez",
+        "name": "Kaio Jorge",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_cruzeiro_14",
-        "nationality": "country_col"
+        "age": 24
       },
       {
-        "name": "Bruno Souza",
+        "name": "Luis Sinisterra",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_col",
+        "age": 26
       },
       {
-        "name": "Gustavo Pereira",
+        "name": "Bruno Rodrigues",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "age": 29
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -1156,87 +1303,106 @@
     },
     "roster": [
       {
-        "name": "Leonardo Ribeiro",
+        "name": "Ronaldo",
         "position": "GOL",
-        "isStarter": true
+        "isStarter": true,
+        "age": 29
       },
       {
-        "name": "Felipe Carvalho",
+        "name": "Guido Herrera",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_arg",
+        "age": 34
       },
       {
-        "name": "Igor Gomes",
+        "name": "Román Gómez",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 21
       },
       {
-        "name": "Caio Martins",
+        "name": "Kanu",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 29
       },
       {
-        "name": "Vitor Rocha",
+        "name": "David Duarte",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 31
       },
       {
-        "name": "Danilo Barbosa",
+        "name": "Luciano Juba",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 26
       },
       {
-        "name": "Rodrigo Mendes",
+        "name": "Marcos Victor",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 24
       },
       {
-        "name": "Eduardo Teixeira",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Lucas Silva",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Mateo Rodriguez",
+        "name": "Caio Alexandre",
         "position": "MEI",
         "isStarter": true,
-        "nationality": "country_ecu"
+        "age": 27
       },
       {
-        "name": "Matheus Oliveira",
+        "name": "Jean Lucas",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "age": 27
       },
       {
-        "name": "Rafael Souza",
+        "name": "Éverton Ribeiro",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "playerId": "ply_bahia_10",
+        "age": 36
       },
       {
-        "name": "Pedro Pereira",
-        "position": "ATA",
-        "isStarter": true
+        "name": "Rodrigo Nestor",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 25
       },
       {
-        "name": "Agustin Diaz",
+        "name": "Nicolás Acevedo",
+        "position": "MEI",
+        "isStarter": false,
+        "nationality": "country_uru",
+        "age": 26
+      },
+      {
+        "name": "Erick Pulga",
         "position": "ATA",
         "isStarter": true,
-        "playerId": "ply_bahia_14",
-        "nationality": "country_chi"
+        "age": 25
       },
       {
-        "name": "Gustavo Almeida",
+        "name": "Alejo Véliz",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 22
       },
       {
-        "name": "Thiago Ferreira",
+        "name": "Cristian Olivera",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": true,
+        "nationality": "country_uru",
+        "age": 23
+      },
+      {
+        "name": "Willian José",
+        "position": "ATA",
+        "isStarter": false,
+        "age": 34
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -1258,7 +1424,7 @@
     "fanTrust": 85,
     "finances": {
       "balance": 19250000,
-      "monthlyPayroll": 2347144,
+      "monthlyPayroll": 2349041,
       "annualSponsorship": 27300000,
       "ticketPrice": 72
     },
@@ -1292,87 +1458,104 @@
     },
     "roster": [
       {
-        "name": "Felipe Martins",
+        "name": "João Ricardo",
         "position": "GOL",
-        "isStarter": true
+        "isStarter": true,
+        "playerId": "ply_fortaleza_01",
+        "age": 37
       },
       {
-        "name": "Igor Rocha",
+        "name": "Vinícius Silvestre",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 32
       },
       {
-        "name": "Caio Barbosa",
+        "name": "Maílton",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 27
       },
       {
-        "name": "Vitor Mendes",
+        "name": "Lucas Gazal",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 26
       },
       {
-        "name": "Danilo Teixeira",
+        "name": "Tomás Cardona",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 30
       },
       {
-        "name": "Rodrigo Silva",
+        "name": "Gabriel Fuentes",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_col",
+        "age": 29
       },
       {
-        "name": "Eduardo Santos",
+        "name": "Neris",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 33
       },
       {
-        "name": "Lucas Oliveira",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Gabriel Souza",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Facundo Martinez",
+        "name": "Lucas Sasha",
         "position": "MEI",
         "isStarter": true,
-        "nationality": "country_arg"
+        "age": 36
       },
       {
-        "name": "Rafael Costa",
+        "name": "Ronald",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "age": 28
       },
       {
-        "name": "Pedro Almeida",
+        "name": "Lucas Crispim",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "age": 31
       },
       {
-        "name": "Bruno Ferreira",
-        "position": "ATA",
-        "isStarter": true
+        "name": "Pierre",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 24
       },
       {
-        "name": "Franco Romero",
+        "name": "Rodrigo Santos",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 25
+      },
+      {
+        "name": "Pedro Henrique",
         "position": "ATA",
         "isStarter": true,
-        "playerId": "ply_fortaleza_14",
-        "nationality": "country_par"
+        "age": 35
       },
       {
-        "name": "Thiago Carvalho",
+        "name": "Juan Miritello",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 27
       },
       {
-        "name": "Leonardo Gomes",
+        "name": "Luiz Fernando",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": true,
+        "age": 29
+      },
+      {
+        "name": "Nathan Fogaça",
+        "position": "ATA",
+        "isStarter": false,
+        "age": 26
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -1394,7 +1577,7 @@
     "fanTrust": 71,
     "finances": {
       "balance": 19000000,
-      "monthlyPayroll": 2319259,
+      "monthlyPayroll": 2323054,
       "annualSponsorship": 28000000,
       "ticketPrice": 76
     },
@@ -1428,89 +1611,108 @@
     },
     "roster": [
       {
-        "name": "Igor Mendes",
+        "name": "Weverton",
         "position": "GOL",
         "isStarter": true,
-        "playerId": "ply_gremio_01"
+        "playerId": "ply_gremio_01",
+        "age": 38
       },
       {
-        "name": "Caio Teixeira",
+        "name": "Gabriel Grando",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 26
       },
       {
-        "name": "Vitor Silva",
+        "name": "Marcos Rocha",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 37
       },
       {
-        "name": "Danilo Santos",
+        "name": "Walter Kannemann",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 35
       },
       {
-        "name": "Rodrigo Oliveira",
+        "name": "Fabián Balbuena",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_par",
+        "age": 34
       },
       {
-        "name": "Eduardo Souza",
+        "name": "Marlon",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 28
       },
       {
-        "name": "Lucas Pereira",
+        "name": "Wagner Leonardo",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 26
       },
       {
-        "name": "Gabriel Costa",
+        "name": "Juan Nardoni",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 23
       },
       {
-        "name": "Matheus Almeida",
+        "name": "Filip Krovinović",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "age": 30
       },
       {
-        "name": "Lautaro Sanchez",
+        "name": "Mathías Villasanti",
         "position": "MEI",
         "isStarter": true,
         "playerId": "ply_gremio_10",
-        "nationality": "country_uru"
+        "nationality": "country_par",
+        "age": 29
       },
       {
-        "name": "Pedro Ribeiro",
+        "name": "Dodi",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 29
       },
       {
-        "name": "Bruno Carvalho",
+        "name": "Danilo Barbosa",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": false,
+        "age": 30
       },
       {
-        "name": "Gustavo Gomes",
+        "name": "Cristian Pavón",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 30
       },
       {
-        "name": "Joaquin Alvarez",
+        "name": "Martin Braithwaite",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_gremio_14",
-        "nationality": "country_ecu"
+        "age": 34
       },
       {
-        "name": "Leonardo Rocha",
+        "name": "Tetê",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "age": 26
       },
       {
-        "name": "Felipe Barbosa",
+        "name": "Francis Amuzu",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "age": 26
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -1532,7 +1734,7 @@
     "fanTrust": 70,
     "finances": {
       "balance": 18750000,
-      "monthlyPayroll": 2291374,
+      "monthlyPayroll": 2295169,
       "annualSponsorship": 27650000,
       "ticketPrice": 74
     },
@@ -1566,87 +1768,106 @@
     },
     "roster": [
       {
-        "name": "Caio Santos",
+        "name": "Fábio",
         "position": "GOL",
-        "isStarter": true
+        "isStarter": true,
+        "age": 42
       },
       {
-        "name": "Vitor Oliveira",
+        "name": "Vitor Eudes",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 27
       },
       {
-        "name": "Danilo Souza",
+        "name": "Samuel Xavier",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 35
       },
       {
-        "name": "Rodrigo Pereira",
+        "name": "Thiago Silva",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "playerId": "ply_fluminense_04",
+        "age": 41
       },
       {
-        "name": "Eduardo Costa",
+        "name": "Ignácio",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 29
       },
       {
-        "name": "Lucas Almeida",
+        "name": "Guilherme Arana",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 28
       },
       {
-        "name": "Gabriel Ferreira",
+        "name": "Juan Freytes",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_arg",
+        "age": 26
       },
       {
-        "name": "Matheus Ribeiro",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Rafael Carvalho",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Julian Torres",
+        "name": "Martinelli",
         "position": "MEI",
         "isStarter": true,
-        "nationality": "country_col"
+        "age": 24
       },
       {
-        "name": "Bruno Martins",
+        "name": "Hércules",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "age": 25
       },
       {
-        "name": "Gustavo Rocha",
+        "name": "Lucho Acosta",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 31
       },
       {
-        "name": "Thiago Barbosa",
-        "position": "ATA",
-        "isStarter": true
+        "name": "Paulo Henrique Ganso",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 36
       },
       {
-        "name": "Nicolas Morales",
+        "name": "Facundo Bernal",
+        "position": "MEI",
+        "isStarter": false,
+        "nationality": "country_uru",
+        "age": 22
+      },
+      {
+        "name": "Agustín Canobbio",
         "position": "ATA",
         "isStarter": true,
-        "playerId": "ply_fluminense_14",
-        "nationality": "country_arg"
+        "nationality": "country_uru",
+        "age": 27
       },
       {
-        "name": "Felipe Teixeira",
+        "name": "Germán Cano",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 38
       },
       {
-        "name": "Igor Silva",
+        "name": "Jefferson Savarino",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": true,
+        "age": 29
+      },
+      {
+        "name": "John Kennedy",
+        "position": "ATA",
+        "isStarter": false,
+        "age": 23
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -1668,7 +1889,7 @@
     "fanTrust": 73,
     "finances": {
       "balance": 18500000,
-      "monthlyPayroll": 2263489,
+      "monthlyPayroll": 2265387,
       "annualSponsorship": 26950000,
       "ticketPrice": 71
     },
@@ -1702,87 +1923,107 @@
     },
     "roster": [
       {
-        "name": "Vitor Pereira",
+        "name": "Léo Jardim",
         "position": "GOL",
-        "isStarter": true
+        "isStarter": true,
+        "playerId": "ply_vasco_01",
+        "age": 31
       },
       {
-        "name": "Danilo Costa",
+        "name": "Daniel Fuzato",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 28
       },
       {
-        "name": "Rodrigo Almeida",
+        "name": "Paulo Henrique",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 29
       },
       {
-        "name": "Eduardo Ferreira",
+        "name": "Robert Renan",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 22
       },
       {
-        "name": "Lucas Ribeiro",
+        "name": "Carlos Cuesta",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_col",
+        "age": 27
       },
       {
-        "name": "Gabriel Carvalho",
+        "name": "Lucas Piton",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 25
       },
       {
-        "name": "Matheus Gomes",
+        "name": "Alan Saldivia",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_uru",
+        "age": 23
       },
       {
-        "name": "Rafael Martins",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Pedro Rocha",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Agustin Acosta",
+        "name": "Thiago Mendes",
         "position": "MEI",
         "isStarter": true,
-        "nationality": "country_chi"
+        "age": 34
       },
       {
-        "name": "Gustavo Mendes",
+        "name": "Santiago Sosa",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 26
       },
       {
-        "name": "Thiago Teixeira",
+        "name": "Alan Lescano",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 24
       },
       {
-        "name": "Leonardo Silva",
-        "position": "ATA",
-        "isStarter": true
+        "name": "Tchê Tchê",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 33
       },
       {
-        "name": "Emiliano Rodriguez",
+        "name": "Jair",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 31
+      },
+      {
+        "name": "Nuno Moreira",
         "position": "ATA",
         "isStarter": true,
-        "playerId": "ply_vasco_14",
-        "nationality": "country_uru"
+        "age": 26
       },
       {
-        "name": "Igor Oliveira",
+        "name": "Facundo Colidio",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 26
       },
       {
-        "name": "Caio Souza",
+        "name": "Andrés Gómez",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": true,
+        "nationality": "country_col",
+        "age": 23
+      },
+      {
+        "name": "David",
+        "position": "ATA",
+        "isStarter": false,
+        "age": 30
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -1838,87 +2079,105 @@
     },
     "roster": [
       {
-        "name": "Danilo Ferreira",
+        "name": "Cleiton",
         "position": "GOL",
-        "isStarter": true
+        "isStarter": true,
+        "age": 28
       },
       {
-        "name": "Rodrigo Ribeiro",
+        "name": "Tiago Volpi",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 35
       },
       {
-        "name": "Eduardo Carvalho",
+        "name": "Agustín Sant'Anna",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_uru",
+        "age": 28
       },
       {
-        "name": "Lucas Gomes",
+        "name": "Guzmán Rodríguez",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_uru",
+        "age": 26
       },
       {
-        "name": "Gabriel Martins",
+        "name": "Gustavo Marques",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 24
       },
       {
-        "name": "Matheus Rocha",
+        "name": "Juninho Capixaba",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 28
       },
       {
-        "name": "Rafael Barbosa",
+        "name": "Eduardo Santos",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 28
       },
       {
-        "name": "Pedro Mendes",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Bruno Teixeira",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Franco Gomez",
+        "name": "Eric Ramires",
         "position": "MEI",
         "isStarter": true,
-        "nationality": "country_par"
+        "age": 25
       },
       {
-        "name": "Thiago Santos",
+        "name": "Matheus Fernandes",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "age": 27
       },
       {
-        "name": "Leonardo Oliveira",
+        "name": "Rodriguinho",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "age": 22
       },
       {
-        "name": "Felipe Souza",
+        "name": "Gabriel Girotto",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 33
+      },
+      {
+        "name": "Fabinho",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 23
+      },
+      {
+        "name": "Fernando",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "age": 27
       },
       {
-        "name": "Maximiliano Martinez",
+        "name": "Eduardo Sasha",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_bragantino_14",
-        "nationality": "country_col"
+        "age": 34
       },
       {
-        "name": "Caio Costa",
+        "name": "Isidro Pitta",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_par",
+        "age": 26
       },
       {
-        "name": "Vitor Almeida",
+        "name": "Henry Mosquera",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_col",
+        "age": 24
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -1974,87 +2233,108 @@
     },
     "roster": [
       {
-        "name": "Rodrigo Gomes",
+        "name": "Mycael",
         "position": "GOL",
-        "isStarter": true
+        "isStarter": true,
+        "age": 21
       },
       {
-        "name": "Eduardo Martins",
+        "name": "Santos",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 36
       },
       {
-        "name": "Lucas Rocha",
+        "name": "Gilberto",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 33
       },
       {
-        "name": "Gabriel Barbosa",
+        "name": "Arthur Dias",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 22
       },
       {
-        "name": "Matheus Mendes",
+        "name": "Léo Pelé",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 30
       },
       {
-        "name": "Rafael Teixeira",
+        "name": "Lucas Esquivel",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 24
       },
       {
-        "name": "Pedro Silva",
+        "name": "Carlos Terán",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_col",
+        "age": 25
       },
       {
-        "name": "Bruno Santos",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Gustavo Oliveira",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Joaquin Lopez",
+        "name": "Luiz Gustavo",
         "position": "MEI",
         "isStarter": true,
-        "nationality": "country_ecu"
+        "age": 38
       },
       {
-        "name": "Leonardo Pereira",
+        "name": "Felipinho",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "age": 24
       },
       {
-        "name": "Felipe Costa",
+        "name": "Bruno Zapelli",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "playerId": "ply_athletico_pr_10",
+        "nationality": "country_arg",
+        "age": 23
       },
       {
-        "name": "Igor Almeida",
-        "position": "ATA",
-        "isStarter": true
+        "name": "João Cruz",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 20
       },
       {
-        "name": "Ignacio Sanchez",
+        "name": "Juan Portilla",
+        "position": "MEI",
+        "isStarter": false,
+        "nationality": "country_col",
+        "age": 27
+      },
+      {
+        "name": "Stiven Mendoza",
         "position": "ATA",
         "isStarter": true,
-        "playerId": "ply_athletico_pr_14",
-        "nationality": "country_chi"
+        "nationality": "country_col",
+        "age": 33
       },
       {
-        "name": "Vitor Ribeiro",
+        "name": "Kevin Viveros",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_col",
+        "age": 25
       },
       {
-        "name": "Danilo Carvalho",
+        "name": "Kerwin Vargas",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": true,
+        "nationality": "country_col",
+        "age": 24
+      },
+      {
+        "name": "Renan Viana",
+        "position": "ATA",
+        "isStarter": false,
+        "age": 23
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -2110,84 +2390,84 @@
     },
     "roster": [
       {
-        "name": "Eduardo Barbosa",
+        "name": "Lucas Arcanjo",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Lucas Mendes",
+        "name": "Gabriel",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Gabriel Teixeira",
+        "name": "Nathan Mendes",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Matheus Silva",
+        "name": "Camutanga",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Rafael Santos",
+        "name": "Riccieli",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Pedro Oliveira",
+        "name": "Ramon",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Bruno Souza",
+        "name": "Edu",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Gustavo Pereira",
+        "name": "Gabriel Baralhas",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Thiago Costa",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Nicolas Perez",
+        "name": "Emmanuel Martínez",
         "position": "MEI",
         "isStarter": true,
         "nationality": "country_arg"
       },
       {
-        "name": "Felipe Ferreira",
+        "name": "Matheuzinho",
+        "position": "MEI",
+        "isStarter": true
+      },
+      {
+        "name": "Tomás Pochettino",
+        "position": "MEI",
+        "isStarter": false,
+        "nationality": "country_arg"
+      },
+      {
+        "name": "Caíque Gonçalves",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Igor Ribeiro",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Caio Carvalho",
+        "name": "Marinho",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Sebastian Torres",
-        "position": "ATA",
-        "isStarter": true,
-        "nationality": "country_par"
-      },
-      {
-        "name": "Danilo Martins",
+        "name": "Renato Kayzer",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Rodrigo Rocha",
+        "name": "Erick",
+        "position": "ATA",
+        "isStarter": true
+      },
+      {
+        "name": "Osvaldo",
         "position": "ATA",
         "isStarter": false
       }
@@ -2245,86 +2525,86 @@
     },
     "roster": [
       {
-        "name": "Lucas Silva",
+        "name": "Jandrei",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Gabriel Santos",
+        "name": "Ruan Carneiro",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Matheus Oliveira",
+        "name": "Aderlan",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Rafael Souza",
+        "name": "Rodrigo Sam",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Pedro Pereira",
+        "name": "Messias",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Bruno Costa",
+        "name": "Diogo Barbosa",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Gustavo Almeida",
+        "name": "Titi",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Thiago Ferreira",
+        "name": "Lucas Mineiro",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Leonardo Ribeiro",
+        "name": "Rezende",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Emiliano Sosa",
+        "name": "Raí",
         "position": "MEI",
+        "isStarter": true
+      },
+      {
+        "name": "Luis Mandaca",
+        "position": "MEI",
+        "isStarter": false
+      },
+      {
+        "name": "Pablo Roberto",
+        "position": "MEI",
+        "isStarter": false
+      },
+      {
+        "name": "Manuel Castro",
+        "position": "ATA",
         "isStarter": true,
         "nationality": "country_uru"
       },
       {
-        "name": "Igor Gomes",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Caio Martins",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Vitor Rocha",
+        "name": "Alisson Safira",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Tomas Acosta",
-        "position": "ATA",
-        "isStarter": true,
-        "nationality": "country_ecu"
-      },
-      {
-        "name": "Rodrigo Mendes",
+        "name": "Alan Kardec",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Eduardo Teixeira",
+        "name": "Luis Amarilla",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_par"
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -2380,84 +2660,83 @@
     },
     "roster": [
       {
-        "name": "Gabriel Souza",
+        "name": "Richard",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Matheus Pereira",
+        "name": "Luan Polli",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Rafael Costa",
+        "name": "Rafael Ramos",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Pedro Almeida",
+        "name": "Luiz Otávio",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Bruno Ferreira",
+        "name": "Éder",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Gustavo Ribeiro",
+        "name": "Sanchez",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Thiago Carvalho",
+        "name": "Kaique Rocha",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Leonardo Gomes",
+        "name": "Richardson",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Felipe Martins",
+        "name": "Vinicius Zanocelo",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Maximiliano Benitez",
+        "name": "Vina",
         "position": "MEI",
-        "isStarter": true,
-        "nationality": "country_col"
-      },
-      {
-        "name": "Caio Barbosa",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Vitor Mendes",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Danilo Teixeira",
-        "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Rodrigo Gomez",
-        "position": "ATA",
-        "isStarter": true,
+        "name": "Lucas Mugni",
+        "position": "MEI",
+        "isStarter": false,
         "nationality": "country_arg"
       },
       {
-        "name": "Eduardo Santos",
+        "name": "Matheus Araújo",
+        "position": "MEI",
+        "isStarter": false
+      },
+      {
+        "name": "Lenny Lobato",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Lucas Oliveira",
+        "name": "Wendel Silva",
+        "position": "ATA",
+        "isStarter": true
+      },
+      {
+        "name": "Lucca",
+        "position": "ATA",
+        "isStarter": true
+      },
+      {
+        "name": "Nicolas Careca",
         "position": "ATA",
         "isStarter": false
       }
@@ -2515,84 +2794,82 @@
     },
     "roster": [
       {
-        "name": "Matheus Almeida",
+        "name": "Thiago Couto",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Rafael Ferreira",
+        "name": "Brenno",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Pedro Ribeiro",
+        "name": "Augusto Pucci",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Bruno Carvalho",
+        "name": "Rafael Thyere",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Gustavo Gomes",
+        "name": "Marcelo Ajul",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Thiago Martins",
+        "name": "Felipinho",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Leonardo Rocha",
+        "name": "Marcelo Benevenuto",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Felipe Barbosa",
+        "name": "José Gabriel",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Igor Mendes",
+        "name": "Fernando Sobral",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Ignacio Medina",
+        "name": "Juan Alano",
         "position": "MEI",
-        "isStarter": true,
-        "nationality": "country_chi"
+        "isStarter": true
       },
       {
-        "name": "Vitor Silva",
+        "name": "Patrick de Paula",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Danilo Santos",
+        "name": "Willian Oliveira",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Rodrigo Oliveira",
+        "name": "Chrystian Barletta",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Diego Lopez",
-        "position": "ATA",
-        "isStarter": true,
-        "nationality": "country_uru"
-      },
-      {
-        "name": "Lucas Pereira",
+        "name": "Pedro Perotti",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Gabriel Costa",
+        "name": "Marlon Douglas",
+        "position": "ATA",
+        "isStarter": true
+      },
+      {
+        "name": "Clayson",
         "position": "ATA",
         "isStarter": false
       }
@@ -2616,7 +2893,7 @@
     "fanTrust": 74,
     "finances": {
       "balance": 18750000,
-      "monthlyPayroll": 2291374,
+      "monthlyPayroll": 2306554,
       "annualSponsorship": 28000000,
       "ticketPrice": 76
     },
@@ -2650,89 +2927,106 @@
     },
     "roster": [
       {
-        "name": "Rafael Carvalho",
+        "name": "Gabriel Brazão",
         "position": "GOL",
         "isStarter": true,
-        "playerId": "ply_santos_01"
+        "age": 25
       },
       {
-        "name": "Pedro Gomes",
+        "name": "João Paulo",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "age": 30
       },
       {
-        "name": "Bruno Martins",
+        "name": "Rodinei",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "age": 34
       },
       {
-        "name": "Gustavo Rocha",
+        "name": "Lucas Veríssimo",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "playerId": "ply_santos_04",
+        "age": 30
       },
       {
-        "name": "Thiago Barbosa",
+        "name": "Luan Peres",
         "position": "ZAG",
-        "isStarter": true
+        "isStarter": true,
+        "age": 31
       },
       {
-        "name": "Leonardo Mendes",
+        "name": "Gonzalo Escobar",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 29
       },
       {
-        "name": "Felipe Teixeira",
+        "name": "João Ananias",
         "position": "ZAG",
-        "isStarter": false
+        "isStarter": false,
+        "age": 21
       },
       {
-        "name": "Igor Silva",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Caio Santos",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Sebastian Fernandez",
+        "name": "Willian Arão",
         "position": "MEI",
         "isStarter": true,
-        "playerId": "ply_santos_10",
-        "nationality": "country_par"
+        "age": 34
       },
       {
-        "name": "Danilo Souza",
+        "name": "João Schmidt",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "age": 32
       },
       {
-        "name": "Rodrigo Pereira",
+        "name": "Thaciano",
         "position": "MEI",
-        "isStarter": false
+        "isStarter": true,
+        "age": 30
       },
       {
-        "name": "Eduardo Costa",
+        "name": "Benjamín Rollheiser",
+        "position": "MEI",
+        "isStarter": false,
+        "nationality": "country_arg",
+        "age": 26
+      },
+      {
+        "name": "Gabriel Bontempo",
+        "position": "MEI",
+        "isStarter": false,
+        "age": 21
+      },
+      {
+        "name": "Gabigol",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "playerId": "ply_santos_13",
+        "age": 29
       },
       {
-        "name": "Santiago Perez",
+        "name": "Neymar Jr.",
         "position": "ATA",
         "isStarter": true,
         "playerId": "ply_santos_14",
-        "nationality": "country_col"
+        "age": 34
       },
       {
-        "name": "Gabriel Ferreira",
+        "name": "Álvaro Barreal",
         "position": "ATA",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg",
+        "age": 25
       },
       {
-        "name": "Matheus Ribeiro",
+        "name": "Moisés",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "age": 29
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -2788,82 +3082,86 @@
     },
     "roster": [
       {
-        "name": "Pedro Rocha",
+        "name": "Gustavo",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Bruno Barbosa",
+        "name": "Bruno Brígido",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Gustavo Mendes",
+        "name": "Maguinho",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Thiago Teixeira",
+        "name": "Ricardo Silva",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Leonardo Silva",
+        "name": "Emerson Santos",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Felipe Santos",
+        "name": "Tobías Ostchega",
         "position": "LAT",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg"
       },
       {
-        "name": "Igor Oliveira",
+        "name": "Manoel",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Caio Souza",
+        "name": "Felipe Amaral",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Vitor Pereira",
+        "name": "Alê",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Danilo Costa",
+        "name": "Fernando Elizari",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg"
       },
       {
-        "name": "Rodrigo Almeida",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Eduardo Ferreira",
+        "name": "Eduardo Person",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Lucas Ribeiro",
+        "name": "Gustavo Barreto",
+        "position": "MEI",
+        "isStarter": false
+      },
+      {
+        "name": "Matías Segovia",
+        "position": "ATA",
+        "isStarter": true,
+        "nationality": "country_par"
+      },
+      {
+        "name": "Gonzalo Mastriani",
+        "position": "ATA",
+        "isStarter": true,
+        "nationality": "country_uru"
+      },
+      {
+        "name": "Willian Bigode",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Gabriel Carvalho",
-        "position": "ATA",
-        "isStarter": true
-      },
-      {
-        "name": "Matheus Gomes",
-        "position": "ATA",
-        "isStarter": true
-      },
-      {
-        "name": "Rafael Martins",
+        "name": "Guilherme Parede",
         "position": "ATA",
         "isStarter": false
       }
@@ -2921,82 +3219,85 @@
     },
     "roster": [
       {
-        "name": "Bruno Teixeira",
+        "name": "Pedro Morisco",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Gustavo Silva",
+        "name": "Pedro Rangel",
         "position": "GOL",
         "isStarter": false
+      },
+      {
+        "name": "Fabricio Bustos",
+        "position": "LAT",
+        "isStarter": true,
+        "nationality": "country_arg"
+      },
+      {
+        "name": "Maicon",
+        "position": "ZAG",
+        "isStarter": true
+      },
+      {
+        "name": "Rodrigo Moledo",
+        "position": "ZAG",
+        "isStarter": true
+      },
+      {
+        "name": "Felipe Jonatan",
+        "position": "LAT",
+        "isStarter": true
+      },
+      {
+        "name": "Tiago Cóser",
+        "position": "ZAG",
+        "isStarter": false
+      },
+      {
+        "name": "Sebastián Gómez",
+        "position": "MEI",
+        "isStarter": true,
+        "nationality": "country_col"
+      },
+      {
+        "name": "Nicolás Fonseca",
+        "position": "MEI",
+        "isStarter": true,
+        "nationality": "country_uru"
+      },
+      {
+        "name": "Josué",
+        "position": "MEI",
+        "isStarter": true
       },
       {
         "name": "Thiago Santos",
-        "position": "LAT",
-        "isStarter": true
-      },
-      {
-        "name": "Leonardo Oliveira",
-        "position": "ZAG",
-        "isStarter": true
-      },
-      {
-        "name": "Felipe Souza",
-        "position": "ZAG",
-        "isStarter": true
-      },
-      {
-        "name": "Igor Pereira",
-        "position": "LAT",
-        "isStarter": true
-      },
-      {
-        "name": "Caio Costa",
-        "position": "ZAG",
-        "isStarter": false
-      },
-      {
-        "name": "Vitor Almeida",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Danilo Ferreira",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Rodrigo Ribeiro",
-        "position": "MEI",
-        "isStarter": true
-      },
-      {
-        "name": "Eduardo Carvalho",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Lucas Gomes",
+        "name": "Vini Paulista",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Gabriel Martins",
+        "name": "Lucas Ronier",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Matheus Rocha",
+        "name": "Pedro Rocha",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Rafael Barbosa",
+        "name": "Breno Lopes",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Pedro Mendes",
+        "name": "Keno",
         "position": "ATA",
         "isStarter": false
       }
@@ -3054,82 +3355,83 @@
     },
     "roster": [
       {
-        "name": "Gustavo Oliveira",
+        "name": "Caíque França",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Thiago Souza",
+        "name": "Fernando Miguel",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Leonardo Pereira",
+        "name": "Cicinho",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Felipe Costa",
+        "name": "Jonathan Costa",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Igor Almeida",
+        "name": "Maurício Antônio",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Caio Ferreira",
+        "name": "Emerson Barbosa",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Vitor Ribeiro",
+        "name": "Rafael Donato",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Danilo Carvalho",
+        "name": "Willian Farias",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Rodrigo Gomes",
+        "name": "Igor Pereira",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Eduardo Martins",
+        "name": "Diego Torres",
         "position": "MEI",
-        "isStarter": true
+        "isStarter": true,
+        "nationality": "country_arg"
       },
       {
-        "name": "Lucas Rocha",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Gabriel Barbosa",
+        "name": "João Paulo",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Matheus Mendes",
+        "name": "Nathan Melo",
+        "position": "MEI",
+        "isStarter": false
+      },
+      {
+        "name": "Guilherme Cachoeira",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Rafael Teixeira",
+        "name": "Maranhão",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Pedro Silva",
+        "name": "Dentinho",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Bruno Santos",
+        "name": "Mirandinha",
         "position": "ATA",
         "isStarter": false
       }
@@ -3187,82 +3489,82 @@
     },
     "roster": [
       {
-        "name": "Thiago Costa",
+        "name": "Thiago Coelho",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Leonardo Almeida",
+        "name": "Vinicius Ferrari",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Felipe Ferreira",
+        "name": "Bryan Borges",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Igor Ribeiro",
+        "name": "David Braz",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Caio Carvalho",
+        "name": "Lucas Cunha",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Vitor Gomes",
+        "name": "Lucas Justen",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Danilo Martins",
+        "name": "Walisson Maia",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Rodrigo Rocha",
+        "name": "Pedro Martins",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Eduardo Barbosa",
+        "name": "Gustavo Telles",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Lucas Mendes",
+        "name": "Elvis",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Gabriel Teixeira",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Matheus Silva",
+        "name": "Cristiano",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Rafael Santos",
+        "name": "Ryan Andrade",
+        "position": "MEI",
+        "isStarter": false
+      },
+      {
+        "name": "Vitor Pernambucano",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Pedro Oliveira",
+        "name": "Herbert",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Bruno Souza",
+        "name": "Vitor Ribeiro",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Gustavo Pereira",
+        "name": "Léo Passos",
         "position": "ATA",
         "isStarter": false
       }
@@ -3320,82 +3622,82 @@
     },
     "roster": [
       {
-        "name": "Leonardo Ribeiro",
+        "name": "Bruno Bertinato",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Felipe Carvalho",
+        "name": "Eduardo",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Igor Gomes",
+        "name": "Gustavo Sciência",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Caio Martins",
+        "name": "Eric Botteghin",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Vitor Rocha",
+        "name": "Eduardo Biazus",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Danilo Barbosa",
+        "name": "Caio Roque",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Rodrigo Mendes",
+        "name": "Carlos Lima",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Eduardo Teixeira",
+        "name": "Hudson",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Lucas Silva",
+        "name": "Gabriel Pires",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Gabriel Santos",
+        "name": "Cesinha",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Matheus Oliveira",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Rafael Souza",
+        "name": "Marcelo Freitas",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Pedro Pereira",
+        "name": "Wesley Dias",
+        "position": "MEI",
+        "isStarter": false
+      },
+      {
+        "name": "Igor Torres",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Bruno Costa",
+        "name": "Matheus Cadorini",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Gustavo Almeida",
+        "name": "Cauari",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Thiago Ferreira",
+        "name": "Lohan",
         "position": "ATA",
         "isStarter": false
       }
@@ -3453,84 +3755,85 @@
     },
     "roster": [
       {
-        "name": "Felipe Martins",
+        "name": "Felipe Avelino",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Igor Rocha",
+        "name": "Deivity",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Caio Barbosa",
+        "name": "Wellington Silva",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Vitor Mendes",
+        "name": "Lucas Adell",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Danilo Teixeira",
+        "name": "Alan Ferreira",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Rodrigo Silva",
+        "name": "Jean Victor",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Eduardo Santos",
+        "name": "Rafael Augusto",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Lucas Oliveira",
+        "name": "Bruno Barra",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Gabriel Souza",
+        "name": "Wagninho",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Matheus Pereira",
+        "name": "Luciano Naninho",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Rafael Costa",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Pedro Almeida",
+        "name": "Dener",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Bruno Ferreira",
-        "position": "ATA",
-        "isStarter": true
-      },
-      {
-        "name": "Gustavo Ribeiro",
-        "position": "ATA",
-        "isStarter": true
-      },
-      {
-        "name": "Thiago Carvalho",
-        "position": "ATA",
-        "isStarter": true
-      },
-      {
-        "name": "Leonardo Gomes",
-        "position": "ATA",
+        "name": "Du Fernandes",
+        "position": "MEI",
         "isStarter": false
+      },
+      {
+        "name": "Matheus Régis",
+        "position": "ATA",
+        "isStarter": true
+      },
+      {
+        "name": "Rafael Furtado",
+        "position": "ATA",
+        "isStarter": true
+      },
+      {
+        "name": "Romarinho",
+        "position": "ATA",
+        "isStarter": true
+      },
+      {
+        "name": "Yamilo Zúñiga",
+        "position": "ATA",
+        "isStarter": false,
+        "nationality": "country_col"
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -3586,82 +3889,82 @@
     },
     "roster": [
       {
-        "name": "Igor Mendes",
+        "name": "Willis Mota",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Caio Teixeira",
+        "name": "Matheus Miranda",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Vitor Silva",
+        "name": "Augusto",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Danilo Santos",
+        "name": "Davi Alves",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Rodrigo Oliveira",
+        "name": "Zé Gabriel",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Eduardo Souza",
+        "name": "Wender",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Lucas Pereira",
+        "name": "Daniel Zavoli",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Gabriel Costa",
+        "name": "Iago Lacerda",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Matheus Almeida",
+        "name": "Sidney",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Rafael Ferreira",
+        "name": "Pedro Thomaz",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Pedro Ribeiro",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Bruno Carvalho",
+        "name": "Jorge Pedra",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Gustavo Gomes",
+        "name": "Rickelme Lopes",
+        "position": "MEI",
+        "isStarter": false
+      },
+      {
+        "name": "Lucas Cruz",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Thiago Martins",
+        "name": "Luan Capanni",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Leonardo Rocha",
+        "name": "Bill",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Felipe Barbosa",
+        "name": "Xandinho",
         "position": "ATA",
         "isStarter": false
       }
@@ -3719,84 +4022,87 @@
     },
     "roster": [
       {
-        "name": "Caio Santos",
+        "name": "Muriel",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Vitor Oliveira",
+        "name": "Gastón Guruceaga",
         "position": "GOL",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_uru"
       },
       {
-        "name": "Danilo Souza",
+        "name": "Arnaldo",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Rodrigo Pereira",
+        "name": "Betão",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Eduardo Costa",
+        "name": "Mateus Silva",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Lucas Almeida",
+        "name": "Igor Fernandes",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Gabriel Ferreira",
+        "name": "Wanderson",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Matheus Ribeiro",
+        "name": "Auremir",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Rafael Carvalho",
+        "name": "Wenderson",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Pedro Gomes",
+        "name": "Jean Carlos",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Bruno Martins",
+        "name": "Patricio Núñez",
+        "position": "MEI",
+        "isStarter": false,
+        "nationality": "country_par"
+      },
+      {
+        "name": "Ramon Carvalho",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Gustavo Rocha",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Thiago Barbosa",
+        "name": "Vinícius",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Leonardo Mendes",
+        "name": "Paulo Sérgio",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Felipe Teixeira",
+        "name": "Júnior Todinho",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Igor Silva",
+        "name": "Benjamín Borasi",
         "position": "ATA",
-        "isStarter": false
+        "isStarter": false,
+        "nationality": "country_arg"
       }
     ],
     "youthAcademyPlayerIds": [],
@@ -3852,82 +4158,82 @@
     },
     "roster": [
       {
-        "name": "Vitor Pereira",
+        "name": "Matheus Albino",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Danilo Costa",
+        "name": "Vitor Caetano",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Rodrigo Almeida",
+        "name": "Hereda",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Eduardo Ferreira",
+        "name": "Bressan",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Lucas Ribeiro",
+        "name": "Fábio Alemão",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Gabriel Carvalho",
+        "name": "Lucas Lovat",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Matheus Gomes",
+        "name": "Henri",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Rafael Martins",
+        "name": "Crystopher",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Pedro Rocha",
+        "name": "Geovane",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Bruno Barbosa",
+        "name": "Daniel Sampaio",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Gustavo Mendes",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Thiago Teixeira",
+        "name": "Pedro Castro",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Leonardo Silva",
+        "name": "Patrick de Lucca",
+        "position": "MEI",
+        "isStarter": false
+      },
+      {
+        "name": "Dadá Belmonte",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Felipe Santos",
+        "name": "Mikael",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Igor Oliveira",
+        "name": "Douglas Baggio",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Caio Souza",
+        "name": "Guilherme Pato",
         "position": "ATA",
         "isStarter": false
       }
@@ -3985,82 +4291,82 @@
     },
     "roster": [
       {
-        "name": "Danilo Ferreira",
+        "name": "Matheus Alves",
         "position": "GOL",
         "isStarter": true
       },
       {
-        "name": "Rodrigo Ribeiro",
+        "name": "Rodolfo Castro",
         "position": "GOL",
         "isStarter": false
       },
       {
-        "name": "Eduardo Carvalho",
+        "name": "Cayo Tenório",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Lucas Gomes",
+        "name": "Wellington Carvalho",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Gabriel Martins",
+        "name": "Fabão",
         "position": "ZAG",
         "isStarter": true
       },
       {
-        "name": "Matheus Rocha",
+        "name": "Dudu Mandai",
         "position": "LAT",
         "isStarter": true
       },
       {
-        "name": "Rafael Barbosa",
+        "name": "Darlan Santos",
         "position": "ZAG",
         "isStarter": false
       },
       {
-        "name": "Pedro Mendes",
+        "name": "Camacho",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Bruno Teixeira",
+        "name": "Wellington Reis",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Gustavo Silva",
+        "name": "Ramires",
         "position": "MEI",
         "isStarter": true
       },
       {
-        "name": "Thiago Santos",
-        "position": "MEI",
-        "isStarter": false
-      },
-      {
-        "name": "Leonardo Oliveira",
+        "name": "Jhosefer",
         "position": "MEI",
         "isStarter": false
       },
       {
-        "name": "Felipe Souza",
+        "name": "Jonathan Barbosa",
+        "position": "MEI",
+        "isStarter": false
+      },
+      {
+        "name": "Wallyson",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Igor Pereira",
+        "name": "Igor Bahia",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Caio Costa",
+        "name": "Brunão",
         "position": "ATA",
         "isStarter": true
       },
       {
-        "name": "Vitor Almeida",
+        "name": "Esquerdinha",
         "position": "ATA",
         "isStarter": false
       }
