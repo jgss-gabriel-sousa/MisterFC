@@ -211,6 +211,11 @@ export function validateDatabase(rawData: unknown): DatabaseValidationResult {
   for (const club of data.clubs) {
     const gkCount = proGoalkeepersByClub.get(club.id) ?? 0;
     const outfieldCount = proOutfieldByClub.get(club.id) ?? 0;
+    const isCompletelyEmpty = gkCount === 0 && outfieldCount === 0;
+
+    if (isCompletelyEmpty || club.autoGenerateRoster === true) {
+      continue;
+    }
 
     if (gkCount < 1) {
       invalidClubIds.add(club.id);

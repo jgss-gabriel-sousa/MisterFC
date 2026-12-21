@@ -2,12 +2,15 @@ import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { SCHEMA_VERSION } from '@misterfc/engine';
 import {
   assembleDatabasePack,
   calculatePlayerAbility,
   createSaveGame,
   estimatePlayerAbilityRange,
+  simulateFullSeason,
   validateDatabase,
+  type Club,
   type DatabasePack,
 } from '../src/index.js';
 
@@ -142,5 +145,174 @@ describe('habilidade ponderada por posicao e hidratacao hibrida de elenco', () =
       (p) => p.clubId === 'club_real_madrid' && p.isStarter,
     );
     expect(avg(bigClubPlayers)).toBeGreaterThan(avg(smallStarters) + 15);
+  });
+
+  it('suporta clubes 100% vazios (sem players e sem roster) gerando elenco completo no inicio do save', () => {
+    const baseClub = (
+      id: string,
+      name: string,
+      shortName: string,
+      countryId: string,
+      reputation: number,
+    ): Club => ({
+      id,
+      name,
+      shortName,
+      countryId,
+      primaryColor: '#111111',
+      secondaryColor: '#ffffff',
+      stadiumName: `Estadio ${shortName}`,
+      stadiumCapacity: 25000,
+      pitchCondition: 'muitoBom',
+      reputation,
+      fanTrust: 75,
+      finances: {
+        balance: 5_000_000,
+        monthlyPayroll: 0,
+        annualSponsorship: 3_000_000,
+        ticketPrice: 40,
+      },
+      infrastructure: { estadio: 3, base: 3, dm: 3, olheiros: 2 },
+      monthlyTrainingFocus: 'entrosamento',
+      individualYouthFocusIds: [],
+      defaultTactics: {
+        formation: '4-4-2',
+        postura: 'equilibrado',
+        estiloPasse: 'misto',
+        linhaDefensiva: 'media',
+        intensidadeMarcacao: 'media',
+        roleBySlot: {},
+      },
+      youthAcademyPlayerIds: [],
+      hallOfFame: [],
+    });
+
+    const pack: DatabasePack = {
+      manifest: {
+        schemaVersion: SCHEMA_VERSION,
+        packId: 'empty_clubs_test',
+        packName: 'Empty Clubs Test',
+        author: 'MisterFC',
+        countries: [
+          { id: 'country_eng', name: 'Inglaterra', code: 'ENG', continent: 'europa' },
+          { id: 'country_bra', name: 'Brasil', code: 'BRA', continent: 'americaSul' },
+        ],
+      },
+      competitions: [
+        {
+          id: 'comp_test_league',
+          name: 'Liga Teste',
+          shortName: 'LT',
+          countryId: 'country_bra',
+          type: 'league',
+          divisionLevel: 1,
+          minClubsRequired: 2,
+          roundRobinTurns: 1,
+          tiebreakers: ['points', 'wins', 'goalDiff', 'goalsFor'],
+          matchWeight: 1,
+          clubIds: ['club_empty_eng', 'club_empty_bra'],
+          qualificationZones: [],
+          cupStages: [],
+        },
+      ],
+      clubs: [
+        baseClub('club_empty_eng', 'Empty England FC', 'EEF', 'country_eng', 86),
+        baseClub('club_empty_bra', 'Empty Brasil FC', 'EBF', 'country_bra', 64),
+      ],
+      players: [],
+      managers: [
+        {
+          id: 'mgr_empty_eng',
+          name: 'Coach ENG',
+          nationality: 'country_eng',
+          age: 42,
+          isHuman: true,
+          clubId: 'club_empty_eng',
+          nationalTeamId: null,
+          rankingPoints: 50,
+          titlesCount: 0,
+          isFormerPlayer: false,
+        },
+      ],
+      rivalries: [],
+    };
+
+    const validation = validateDatabase(pack);
+    expect(validation.errors).toEqual([]);
+    expect(validation.valid).toBe(true);
+
+    const saveA = createSaveGame(pack, {
+      saveId: 'save_empty_a',
+      seed: 4242,
+      humanManagerIds: ['mgr_empty_eng'],
+    });
+    const saveB = createSaveGame(pack, {
+      saveId: 'save_empty_b',
+      seed: 4242,
+      humanManagerIds: ['mgr_empty_eng'],
+    });
+
+    expect(saveA.database.players).toHaveLength(32);
+    expect(saveA.database.players).toEqual(saveB.database.players);
+    expect(validateDatabase(saveA.database).valid).toBe(true);
+
+    const engClub = saveA.database.clubs.find((c) => c.id === 'club_empty_eng')!;
+    const engPlayers = saveA.database.players.filter((p) => p.clubId === 'club_empty_eng');
+    const braPlayers = saveA.database.players.filter((p) => p.clubId === 'club_empty_bra');
+
+    expect(engClub.finances.monthlyPayroll).toBeGreaterThan(0);
+    expect(engPlayers.filter((p) => p.isGoalkeeper).length).toBeGreaterThanOrEqual(2);
+    expect(engPlayers.filter((p) => !p.isGoalkeeper).length).toBeGreaterThanOrEqual(14);
+    expect(engPlayers.filter((p) => p.isStarter)).toHaveLength(11);
+    expect(engPlayers.filter((p) => !p.isStarter)).toHaveLength(5);
+    expect(new Set(engPlayers.map((p) => p.name)).size).toBe(16);
+
+    const avg = (list: typeof engPlayers) =>
+      list.reduce((sum, p) => sum + calculatePlayerAbility(p), 0) / list.length;
+
+    expect(avg(engPlayers.filter((p) => p.isStarter))).toBeGreaterThan(
+      avg(engPlayers.filter((p) => !p.isStarter)),
+    );
+    expect(avg(engPlayers)).toBeGreaterThan(avg(braPlayers) + 10);
+
+    const afterSeason = simulateFullSeason(saveA);
+    expect(afterSeason.season.year).toBe(2027);
+  });
+
+  it('completa elenco parcial quando autoGenerateRoster esta ativo preservando principais', () => {
+    const basePack = loadDefaultPack();
+    const clubSource = basePack.clubs.find((c) => c.id === 'club_flamengo')!;
+    const starPlayer = basePack.players.find((p) => p.clubId === 'club_flamengo' && !p.isGoalkeeper)!;
+
+    const partialPack: DatabasePack = {
+      ...basePack,
+      clubs: basePack.clubs.map((c) =>
+        c.id === clubSource.id
+          ? { ...c, roster: undefined, autoGenerateRoster: true }
+          : c,
+      ),
+      players: basePack.players.filter(
+        (p) => p.clubId !== clubSource.id || p.id === starPlayer.id,
+      ),
+    };
+
+    const validation = validateDatabase(partialPack);
+    expect(validation.valid).toBe(true);
+    expect(validation.invalidClubIds).not.toContain(clubSource.id);
+
+    const save = createSaveGame(partialPack, {
+      saveId: 'save_partial_auto',
+      seed: 7777,
+      humanManagerIds: ['mgr_flamengo'],
+    });
+
+    const flaPlayers = save.database.players.filter((p) => p.clubId === clubSource.id);
+    expect(flaPlayers).toHaveLength(16);
+    expect(flaPlayers.filter((p) => p.isGoalkeeper).length).toBeGreaterThanOrEqual(2);
+    expect(flaPlayers.filter((p) => p.isStarter)).toHaveLength(11);
+
+    const preserved = flaPlayers.find((p) => p.id === starPlayer.id)!;
+    expect(preserved.attributes).toEqual(starPlayer.attributes);
+    expect(validateDatabase(save.database).valid).toBe(true);
   });
 });

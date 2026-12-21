@@ -5,6 +5,208 @@ import type { Club, ClubRosterEntry, DatabasePack, Player } from '../schemas/ind
 
 const TRAIT_POOL = ['decisivo', 'lider', 'inconsistente', 'vidro', 'racudo'] as const;
 
+interface NamePool {
+  first: ReadonlyArray<string>;
+  last: ReadonlyArray<string>;
+}
+
+const DEFAULT_LATAM_NAME_POOL: NamePool = {
+  first: [
+    'Santiago', 'Mateo', 'Facundo', 'Lautaro', 'Julian', 'Agustin', 'Franco', 'Joaquin',
+    'Nicolas', 'Emiliano', 'Maximiliano', 'Ignacio', 'Sebastian', 'Tomas', 'Rodrigo', 'Diego',
+  ],
+  last: [
+    'Gomez', 'Rodriguez', 'Fernandez', 'Lopez', 'Martinez', 'Diaz', 'Perez', 'Sanchez',
+    'Romero', 'Sosa', 'Torres', 'Alvarez', 'Benitez', 'Acosta', 'Morales', 'Medina',
+  ],
+};
+
+const NAME_POOLS_BY_COUNTRY: Readonly<Record<string, NamePool>> = {
+  country_bra: {
+    first: [
+      'Lucas', 'Gabriel', 'Matheus', 'Rafael', 'Pedro', 'Bruno', 'Gustavo', 'Thiago',
+      'Leonardo', 'Felipe', 'Igor', 'Caio', 'Vitor', 'Danilo', 'Rodrigo', 'Eduardo',
+    ],
+    last: [
+      'Silva', 'Santos', 'Oliveira', 'Souza', 'Pereira', 'Costa', 'Almeida', 'Ferreira',
+      'Ribeiro', 'Carvalho', 'Gomes', 'Martins', 'Rocha', 'Barbosa', 'Mendes', 'Teixeira',
+    ],
+  },
+  country_eng: {
+    first: [
+      'Harry', 'Jude', 'Bukayo', 'Phil', 'Declan', 'Cole', 'Jack', 'Trent',
+      'Mason', 'Marcus', 'Callum', 'Ollie', 'Luke', 'Reece', 'Jordan', 'Lewis',
+    ],
+    last: [
+      'Kane', 'Bellingham', 'Walker', 'Stones', 'Rice', 'Foden', 'Palmer', 'Bowen',
+      'Watkins', 'Grealish', 'Trippier', 'Ward', 'Clarke', 'Taylor', 'Bennett', 'Hughes',
+    ],
+  },
+  country_esp: {
+    first: [
+      'Rodri', 'Pedri', 'Gavi', 'Lamine', 'Alvaro', 'Dani', 'Mikel', 'Ferran',
+      'Nico', 'Marc', 'Iago', 'Pablo', 'Carlos', 'Unai', 'Sergio', 'Aleix',
+    ],
+    last: [
+      'Hernandez', 'Morata', 'Olmo', 'Merino', 'Oyarzabal', 'Torres', 'Williams', 'Ruiz',
+      'Simon', 'Laporte', 'Navas', 'Grimaldo', 'Cubarsi', 'Baena', 'Soler', 'Gaya',
+    ],
+  },
+  country_ita: {
+    first: [
+      'Nicolo', 'Federico', 'Alessandro', 'Gianluigi', 'Lorenzo', 'Matteo', 'Davide', 'Andrea',
+      'Giacomo', 'Marco', 'Riccardo', 'Samuele', 'Francesco', 'Luca', 'Stefano', 'Pietro',
+    ],
+    last: [
+      'Barella', 'Bastoni', 'Chiesa', 'Donnarumma', 'Pellegrini', 'Dimarco', 'Frattesi', 'Raspadori',
+      'Scamacca', 'Calafiori', 'Tonali', 'Ricci', 'Bellanova', 'Locatelli', 'Acerbi', 'Mancini',
+    ],
+  },
+  country_ger: {
+    first: [
+      'Jamal', 'Florian', 'Joshua', 'Kai', 'Ilkay', 'Antonio', 'Leroy', 'Serge',
+      'Leon', 'Nico', 'Julian', 'Robert', 'Jonathan', 'David', 'Pascal', 'Maximilian',
+    ],
+    last: [
+      'Musiala', 'Wirtz', 'Kimmich', 'Havertz', 'Gundogan', 'Rudiger', 'Sane', 'Gnabry',
+      'Goretzka', 'Schlotterbeck', 'Brandt', 'Andrich', 'Tah', 'Raum', 'Gross', 'Beier',
+    ],
+  },
+  country_fra: {
+    first: [
+      'Kylian', 'Antoine', 'Ousmane', 'Aurelien', 'Eduardo', 'William', 'Jules', 'Theo',
+      'Olivier', 'Marcus', 'Randal', 'Bradley', 'Adrien', 'Ibrahima', 'Benjamin', 'Lucas',
+    ],
+    last: [
+      'Mbappe', 'Griezmann', 'Dembele', 'Tchouameni', 'Camavinga', 'Saliba', 'Kounde', 'Hernandez',
+      'Giroud', 'Thuram', 'Barcola', 'Rabiot', 'Konate', 'Pavard', 'Maignan', 'Fofana',
+    ],
+  },
+};
+
+const AUTO_SQUAD_TEMPLATE: ReadonlyArray<{ position: PrimaryPosition; isStarter: boolean }> = [
+  { position: 'GOL', isStarter: true },
+  { position: 'GOL', isStarter: false },
+  { position: 'LAT', isStarter: true },
+  { position: 'ZAG', isStarter: true },
+  { position: 'ZAG', isStarter: true },
+  { position: 'LAT', isStarter: true },
+  { position: 'ZAG', isStarter: false },
+  { position: 'MEI', isStarter: true },
+  { position: 'MEI', isStarter: true },
+  { position: 'MEI', isStarter: true },
+  { position: 'MEI', isStarter: false },
+  { position: 'MEI', isStarter: false },
+  { position: 'ATA', isStarter: true },
+  { position: 'ATA', isStarter: true },
+  { position: 'ATA', isStarter: true },
+  { position: 'ATA', isStarter: false },
+];
+
+function pickUniqueCountryName(
+  countryId: string,
+  usedNames: Set<string>,
+  rng: SeededRng,
+): string {
+  const pool = NAME_POOLS_BY_COUNTRY[countryId] ?? DEFAULT_LATAM_NAME_POOL;
+  for (let attempt = 0; attempt < 64; attempt++) {
+    const first = pool.first[rng.nextInt(0, pool.first.length - 1)]!;
+    const last = pool.last[rng.nextInt(0, pool.last.length - 1)]!;
+    const candidate = `${first} ${last}`;
+    const normalized = normalizePlayerName(candidate);
+    if (!usedNames.has(normalized)) {
+      usedNames.add(normalized);
+      return candidate;
+    }
+  }
+  let suffix = 2;
+  const fallbackBase = `${pool.first[0]!} ${pool.last[0]!}`;
+  while (usedNames.has(normalizePlayerName(`${fallbackBase} ${suffix}`))) {
+    suffix++;
+  }
+  const fallback = `${fallbackBase} ${suffix}`;
+  usedNames.add(normalizePlayerName(fallback));
+  return fallback;
+}
+
+function planMissingAutoSlots(
+  existingPros: ReadonlyArray<Player>,
+): Array<{ position: PrimaryPosition; isStarter: boolean }> {
+  const unmatchedByPos: Record<PrimaryPosition, number> = {
+    GOL: 0,
+    ZAG: 0,
+    LAT: 0,
+    MEI: 0,
+    ATA: 0,
+  };
+  let existingStarters = 0;
+  for (const p of existingPros) {
+    unmatchedByPos[p.position]++;
+    if (p.isStarter) {
+      existingStarters++;
+    }
+  }
+
+  const slotsToGenerate: Array<{ position: PrimaryPosition; isStarter: boolean }> = [];
+  for (const tpl of AUTO_SQUAD_TEMPLATE) {
+    if (unmatchedByPos[tpl.position] > 0) {
+      unmatchedByPos[tpl.position]--;
+      continue;
+    }
+    slotsToGenerate.push({ position: tpl.position, isStarter: tpl.isStarter });
+  }
+
+  // Garante minimo de 2 goleiros e 16 profissionais no total
+  const gkPlanned =
+    existingPros.filter((p) => p.position === 'GOL').length +
+    slotsToGenerate.filter((s) => s.position === 'GOL').length;
+  for (let i = gkPlanned; i < 2; i++) {
+    slotsToGenerate.push({ position: 'GOL', isStarter: i === 0 && existingStarters < 11 });
+  }
+
+  const fillerPositions: ReadonlyArray<PrimaryPosition> = ['MEI', 'ZAG', 'ATA', 'LAT'];
+  let fillerIdx = 0;
+  while (existingPros.length + slotsToGenerate.length < AUTO_SQUAD_TEMPLATE.length) {
+    slotsToGenerate.push({
+      position: fillerPositions[fillerIdx % fillerPositions.length]!,
+      isStarter: false,
+    });
+    fillerIdx++;
+  }
+
+  // Ajusta marcadores de titularidade para totalizar exatamente 11 titulares quando possivel
+  let totalStarters = existingStarters + slotsToGenerate.filter((s) => s.isStarter).length;
+  if (totalStarters > 11) {
+    for (let i = slotsToGenerate.length - 1; i >= 0 && totalStarters > 11; i--) {
+      if (slotsToGenerate[i]!.isStarter && slotsToGenerate[i]!.position !== 'GOL') {
+        slotsToGenerate[i]!.isStarter = false;
+        totalStarters--;
+      }
+    }
+    for (let i = slotsToGenerate.length - 1; i >= 0 && totalStarters > 11; i--) {
+      if (slotsToGenerate[i]!.isStarter) {
+        slotsToGenerate[i]!.isStarter = false;
+        totalStarters--;
+      }
+    }
+  } else if (totalStarters < 11) {
+    for (let i = 0; i < slotsToGenerate.length && totalStarters < 11; i++) {
+      if (!slotsToGenerate[i]!.isStarter && slotsToGenerate[i]!.position !== 'GOL') {
+        slotsToGenerate[i]!.isStarter = true;
+        totalStarters++;
+      }
+    }
+    for (let i = 0; i < slotsToGenerate.length && totalStarters < 11; i++) {
+      if (!slotsToGenerate[i]!.isStarter) {
+        slotsToGenerate[i]!.isStarter = true;
+        totalStarters++;
+      }
+    }
+  }
+
+  return slotsToGenerate;
+}
+
 export function normalizePlayerName(name: string): string {
   return name
     .toLowerCase()
@@ -240,13 +442,11 @@ export function hydrateDatabasePlayers(
   }
 
   for (const club of database.clubs) {
-    if (!club.roster || club.roster.length === 0) {
-      continue;
-    }
-
     let generatedForClub = false;
-    for (let idx = 0; idx < club.roster.length; idx++) {
-      const entry = club.roster[idx]!;
+    const roster = club.roster ?? [];
+
+    for (let idx = 0; idx < roster.length; idx++) {
+      const entry = roster[idx]!;
       const byId = entry.playerId ? playersById.get(entry.playerId) : undefined;
       const byName = playersByClubAndName.get(
         `${club.id}::${normalizePlayerName(entry.name)}`,
@@ -268,6 +468,32 @@ export function hydrateDatabasePlayers(
         generated,
       );
       generatedForClub = true;
+    }
+
+    const clubPros = database.players.filter((p) => p.clubId === club.id && !p.isYouth);
+    const isCompletelyEmpty = clubPros.length === 0 && roster.length === 0;
+    const shouldAutoFill = isCompletelyEmpty || club.autoGenerateRoster === true;
+
+    if (shouldAutoFill) {
+      const usedNames = new Set(clubPros.map((p) => normalizePlayerName(p.name)));
+      const missingSlots = planMissingAutoSlots(clubPros);
+      let nextIndex = roster.length + clubPros.length;
+
+      for (const slot of missingSlots) {
+        const entry: ClubRosterEntry = {
+          name: pickUniqueCountryName(club.countryId, usedNames, rng),
+          position: slot.position,
+          isStarter: slot.isStarter,
+        };
+        const generated = buildProceduralPlayer(club, entry, nextIndex++, usedIds, rng);
+        database.players.push(generated);
+        playersById.set(generated.id, generated);
+        playersByClubAndName.set(
+          `${club.id}::${normalizePlayerName(generated.name)}`,
+          generated,
+        );
+        generatedForClub = true;
+      }
     }
 
     if (generatedForClub) {

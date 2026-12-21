@@ -70,6 +70,7 @@ export const ClubSchema = z
     individualYouthFocusIds: z.array(IdSchema).max(3).default([]),
     defaultTactics: TacticalSetupSchema,
     roster: z.array(ClubRosterEntrySchema).optional(),
+    autoGenerateRoster: z.boolean().optional(),
     youthAcademyPlayerIds: z.array(IdSchema).max(18).default([]),
     hallOfFame: z.array(ClubHallOfFameEntrySchema).default([]),
   })
