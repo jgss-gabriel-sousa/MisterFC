@@ -22,7 +22,7 @@ Este documento consolida a visão de produto, a arquitetura técnica da Match En
 | :--- | :--- | :--- | :--- |
 | **Match Engine Pura** | `packages/engine` | TypeScript estrito + Zod + Vitest | Motor de simulação de partidas em 2 níveis (Macro minuto a minuto + Micro Cadeia de Markov), RNG injetável por seed, `xG`, fadiga, notas `0.0–10.0`, pênaltis e *Fast Sim*. Zero dependências de UI ou I/O. |
 | **Domínio de Mundo & Gestão** | `packages/world` | TypeScript estrito + Zod + Vitest | Competições, calendário, acesso/rebaixamento, seleções, rankings, finanças, mercado (≤ 2 rodadas), olheiros, treino mensal, base/*newgens*, infraestrutura (4 pilares), memória histórica e compressão de saves. |
-| **Cliente Multiplataforma** | `apps/client` | React + TypeScript + Tailwind CSS + HTML5 Canvas 2D + Tauri (PC) + Capacitor (Mobile) | As **6 telas da Regra dos 2 Cliques**, campinho visual drag-and-drop, visualização 2D ("bolinhas") desacoplada, Editor Nativo integrado e modo Hotseat (até 4 treinadores). |
+| **Cliente Multiplataforma** | `apps/client` | React + TypeScript + Tailwind CSS + HTML5 Canvas 2D + Tauri (PC) + Capacitor (Mobile) | As **9 telas da Regra dos 2 Cliques**, campinho visual drag-and-drop, visualização 2D ("bolinhas") desacoplada, painel de Seleções e Editor Nativo integrado. |
 | **Dados Abertos** | `data/` | JSON versionado + escudos `.png` | Pacotes abertos de ligas, copas, clubes, jogadores, seleções e templates de regras fora do binário executável. |
 
 ### Decisões de Consolidação de Domínio
@@ -205,28 +205,27 @@ Este documento consolida a visão de produto, a arquitetura técnica da Match En
 
 ---
 
-### Fase 6 — Editor Nativo, Hotseat, Seleções e Release Multiplataforma
+### Fase 6 — Editor Nativo, Seleções e Release Multiplataforma
 
-- **Objetivo:** Completar os diferenciais de longevidade e comunidade (Editor Nativo, Hotseat até 4 treinadores, ciclo completo de Seleções) e entregar os pacotes instaláveis para PC e Mobile dentro das metas de performance.
+- **Objetivo:** Completar os diferenciais de longevidade e comunidade (Editor Nativo e ciclo completo de Seleções) e entregar os pacotes instaláveis para PC e Mobile dentro das metas de performance.
 - **Dependências:** Fase 5 concluída.
 - **Entregas Concretas:**
   1. **Editor Nativo Integrado:**
      - Criação e edição visual de clubes, jogadores, competições e regras diretamente nos arquivos JSON abertos em `data/`.
      - Validação em tempo real (clubes com `< 1` goleiro ou `< 11` jogadores de linha destacados em vermelho) e importação de pastas de escudos `.png`.
-  2. **Modo Multitreinador Local (Hotseat — até 4 Humanos):**
-     - Alternância fluida de turno na preparação de rodada, negociações entre humanos e exibição simultânea ou sequencial dos jogos da rodada.
-  3. **Ciclo de Seleções:**
+  2. **Ciclo de Seleções (Convocação Dinâmica Automática):**
+     - As seleções são montadas **automaticamente** com os melhores jogadores de cada país presentes no banco global (`player.nationality`), sem necessidade de cadastrar elencos separados como nos clubes.
      - Eliminatórias continentais (1 ano antes da Copa), **Copa do Mundo** (a cada 4 anos, formato de **48 seleções**), Copas Continentais (Copa América, Eurocopa, Copa Ouro, Ásia, África — a cada 2 anos) e **Liga das Nações** (divisões com acesso/descenso).
-     - Convites de seleções baseados no ranking do técnico, opção de convocação manual ou seleção padrão e Ranking Continental de Seleções.
-  4. **Empacotamento Multiplataforma & QA Final:**
+     - Convites de seleções baseados no ranking do técnico, opção de convocação manual (escolhendo jogadores elegíveis do país) ou restauração automática, e Ranking Mundial/Continental de Seleções.
+  3. **Empacotamento Multiplataforma & QA Final:**
      - Build Desktop via **Tauri** (leitura/escrita de pacotes JSON e escudos externos fora do executável) e build Mobile via **Capacitor** (Android/iOS).
      - Auditoria final de performance e ritmo: validar temporada completa em 1h30–3h, ausência de loadings perceptíveis e fluidez após 30+ temporadas salvas.
 - **Critérios de Aceite:**
   - Pacote criado no Editor Nativo carrega como novo jogo sem intervenção manual em código e passa por `validateDatabase`.
-  - Sessão Hotseat com 4 treinadores completa 1 temporada inteira sem dessincronização de turnos ou calendário.
+  - Ciclo de seleções (Liga das Nações, Copas Continentais, Eliminatórias e Copa do Mundo de 48 seleções) opera dinamicamente com os melhores atletas de cada país, sem exigir cadastro separado de elencos.
   - Builds de produção geram artefatos válidos para PC (Tauri) e Mobile (Capacitor) com suíte completa de testes verdes.
 - **Subagentes e Skills Acionados:**
-  - **Subagentes:** `engenheiro-ui-e-2d` (Editor, Hotseat UI, Tauri/Capacitor) + `engenheiro-mundo-e-gestao` (Seleções e motor Hotseat) + `qa-e-balanceamento` (QA final e benchmarks).
+  - **Subagentes:** `engenheiro-ui-e-2d` (Editor, UI de Seleções, Tauri/Capacitor) + `engenheiro-mundo-e-gestao` (Seleções) + `qa-e-balanceamento` (QA final e benchmarks).
   - **Skills:** `modelagem-competicoes-json`, `ui-matchday-2d`, `qa-revisao-misterfc`, `commitador`.
 
 ---
@@ -252,3 +251,13 @@ Este documento consolida a visão de produto, a arquitetura técnica da Match En
 | **Subagent** | `.agents/subagents/engenheiro-mundo-e-gestao.md` | Fases 3, 4 e Seleções na Fase 6 (`packages/world`). |
 | **Subagent** | `.agents/subagents/engenheiro-ui-e-2d.md` | Fase 5 e Editor/Hotseat/Builds na Fase 6 (`apps/client`). |
 | **Subagent** | `.agents/subagents/qa-e-balanceamento.md` | Revisão transversal, testes, Monte Carlo e benchmarks. |
+
+---
+
+## 4. Ideias Futuras
+
+Itens adiados deliberadamente para evolução posterior, fora do escopo imediato da Fase 6:
+
+1. **Modo Multitreinador Local (Hotseat — até 4 Humanos):**
+   - Alternância fluida de turno na preparação de rodada, negociações entre técnicos humanos e exibição simultânea ou sequencial dos jogos da rodada.
+   - Adiado para manter o foco atual em Editor Nativo, Seleções e empacotamento multiplataforma; o schema `humanManagerIds` (1–4) já permanece preparado em `SaveGame`.
