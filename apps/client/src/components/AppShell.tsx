@@ -1,16 +1,17 @@
 import { useEffect, type ReactNode } from 'react';
 import {
   Award,
-  BarChart3,
   Briefcase,
   Building2,
   FolderOpen,
+  GraduationCap,
   LayoutDashboard,
   ListOrdered,
   Lock,
   Mail,
   Save,
   Users,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useGame, type ScreenId } from '../state/game-store.js';
@@ -26,12 +27,15 @@ export const FIXED_NAV_SCREENS: ReadonlyArray<{
   { id: 'hub', label: 'Painel', shortLabel: 'Painel', shortcut: '1', icon: LayoutDashboard },
   { id: 'messages', label: 'Mensagens', shortLabel: 'Msgs', shortcut: '2', icon: Mail },
   { id: 'squad', label: 'Elenco & Tática', shortLabel: 'Elenco', shortcut: '3', icon: Users },
-  { id: 'results', label: 'Resultados & Estatísticas', shortLabel: 'Jogos', shortcut: '4', icon: BarChart3 },
-  { id: 'market', label: 'Mercado & Olheiros', shortLabel: 'Mercado', shortcut: '5', icon: Briefcase },
-  { id: 'club', label: 'Clube & Base', shortLabel: 'Clube', shortcut: '6', icon: Building2 },
-  { id: 'standings', label: 'Classificação', shortLabel: 'Tabela', shortcut: '7', icon: ListOrdered },
-  { id: 'world', label: 'Histórico & Troféus', shortLabel: 'Troféus', shortcut: '8', icon: Award },
+  { id: 'market', label: 'Mercado & Olheiros', shortLabel: 'Mercado', shortcut: '4', icon: Briefcase },
+  { id: 'finances', label: 'Finanças', shortLabel: 'Finanças', shortcut: '5', icon: Wallet },
+  { id: 'youth', label: 'Categorias de Base', shortLabel: 'Base', shortcut: '6', icon: GraduationCap },
+  { id: 'club', label: 'Clube', shortLabel: 'Clube', shortcut: '7', icon: Building2 },
+  { id: 'standings', label: 'Classificação', shortLabel: 'Tabela', shortcut: '8', icon: ListOrdered },
+  { id: 'world', label: 'Histórico & Troféus', shortLabel: 'Troféus', shortcut: '9', icon: Award },
 ];
+
+export const TOAST_AUTO_DISMISS_MS = 4500;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const {
@@ -72,6 +76,14 @@ export function AppShell({ children }: { children: ReactNode }) {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isMatchLocked, saveCareer, setActiveScreen]);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timerId = window.setTimeout(() => {
+      dismissToast();
+    }, TOAST_AUTO_DISMISS_MS);
+    return () => window.clearTimeout(timerId);
+  }, [dismissToast, toast]);
 
   const activeLabel =
     activeScreen === 'matchday'
@@ -152,7 +164,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </aside>
 
       {/* Conteudo Principal sem scroll externo */}
-      <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="shrink-0 border-b border-slate-800 bg-slate-950/95 px-4 py-2">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
@@ -216,15 +228,15 @@ export function AppShell({ children }: { children: ReactNode }) {
         </header>
 
         {toast && (
-          <div className="mx-auto mt-2 w-full max-w-7xl shrink-0 px-3">
+          <div className="pointer-events-none absolute inset-x-0 top-14 z-40 flex justify-center px-4">
             <div
               role="status"
-              className={`flex items-center justify-between rounded-lg border px-3 py-1.5 text-xs ${
+              className={`pointer-events-auto flex w-full max-w-lg items-center justify-between gap-3 rounded-lg border px-3.5 py-2 text-xs shadow-xl backdrop-blur-md ${
                 toast.type === 'error'
-                  ? 'border-rose-500/40 bg-rose-950/60 text-rose-200'
+                  ? 'border-rose-500/40 bg-rose-950/95 text-rose-200'
                   : toast.type === 'success'
-                    ? 'border-emerald-500/40 bg-emerald-950/60 text-emerald-200'
-                    : 'border-sky-500/40 bg-sky-950/60 text-sky-200'
+                    ? 'border-emerald-500/40 bg-emerald-950/95 text-emerald-200'
+                    : 'border-sky-500/40 bg-sky-950/95 text-sky-200'
               }`}
             >
               <span>{toast.message}</span>
@@ -248,7 +260,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Bottom Bar Mobile (< 1024px) */}
       <nav
         aria-label="Navegação mobile"
-        className={`fixed inset-x-0 bottom-0 z-30 grid grid-cols-8 border-t border-slate-800 bg-slate-900/95 backdrop-blur lg:hidden ${
+        className={`fixed inset-x-0 bottom-0 z-30 grid grid-cols-9 border-t border-slate-800 bg-slate-900/95 backdrop-blur lg:hidden ${
           isMatchLocked ? 'opacity-45' : 'opacity-100'
         }`}
       >

@@ -20,6 +20,7 @@ import {
   type TacticalSetup,
 } from '@misterfc/engine';
 import {
+  acceptNationalTeamOffer,
   advanceWeek,
   buildClubTeamSheet,
   buildFixtureMatchInput,
@@ -34,14 +35,17 @@ import {
   recalculateClubMonthlyPayroll,
   recordCompletedMatchResult,
   renewPlayerContract,
+  resignNationalTeam,
   respondToCounterOffer,
   setInfrastructureInvestment,
+  setNationalTeamCallUp,
   submitTransferOffer,
   type CalendarFixture,
   type Club,
   type ContractRenewalDecision,
   type CustomLineupOverride,
   type InfrastructurePillar,
+  type Manager,
   type MonthlyTrainingFocus,
   type Player,
   type SaveGame,
@@ -59,8 +63,9 @@ export type ScreenId =
   | 'hub'
   | 'messages'
   | 'squad'
-  | 'results'
   | 'market'
+  | 'finances'
+  | 'youth'
   | 'club'
   | 'standings'
   | 'world'
@@ -109,6 +114,7 @@ export interface ActiveMatchContext {
 export interface GameContextValue {
   save: SaveGame;
   humanClub: Club;
+  humanManager: Manager | undefined;
   clubPlayers: Player[];
   activeScreen: ScreenId;
   setActiveScreen: (screen: ScreenId) => void;
@@ -156,6 +162,9 @@ export interface GameContextValue {
   setTrainingFocus: (focus: MonthlyTrainingFocus) => void;
   toggleYouthIndividualFocus: (playerId: string) => void;
   promoteYouth: (playerId: string) => boolean;
+  acceptNationalOffer: (offerId: string) => boolean;
+  resignCurrentNationalTeam: () => boolean;
+  updateNationalCallUp: (countryId: string, playerIds: ReadonlyArray<string> | null) => boolean;
 }
 
 const GameContext = createContext<GameContextValue | null>(null);
@@ -227,7 +236,7 @@ function buildInitialMessages(save: SaveGame, club: Club): GameMessage[] {
       body: `Jogadores como ${expiring[0]!.name} estão nos meses finais de vínculo e podem assinar pré-contrato com rivais se não houver renovação.`,
       category: 'clube',
       read: false,
-      actionScreen: 'club',
+      actionScreen: 'finances',
       actionLabel: 'Abrir Contratos',
     });
   }
@@ -324,6 +333,12 @@ export function GameProvider({
   );
 
   const humanClub = useMemo(() => resolveHumanClub(save), [save]);
+  const humanManager = useMemo(
+    () =>
+      save.database.managers.find((m) => save.humanManagerIds.includes(m.id)) ??
+      save.database.managers.find((m) => m.isHuman),
+    [save.database.managers, save.humanManagerIds],
+  );
   const isSeasonReadyToClose = useMemo(
     () => getNextClubFixture(save, humanClub.id) === undefined,
     [humanClub.id, save],
@@ -840,14 +855,6 @@ export function GameProvider({
     setActiveMatch(null);
     setActiveScreenRaw('hub');
 
-    const homeName =
-      draft.database.clubs.find((c) => c.id === result.homeTeamId)?.shortName ?? result.homeTeamId;
-    const awayName =
-      draft.database.clubs.find((c) => c.id === result.awayTeamId)?.shortName ?? result.awayTeamId;
-    const penSuffix = result.penaltyShootout
-      ? ` (Pên: ${result.penaltyShootout.homeScore}×${result.penaltyShootout.awayScore})`
-      : '';
-
     if (newReports > 0) {
       pushMessage({
         year: draft.season.year,
@@ -859,13 +866,6 @@ export function GameProvider({
         actionLabel: 'Abrir Olheiros',
       });
     }
-
-    setToast({
-      type: 'success',
-      message: anotherMatchSameWeek
-        ? `Partida concluída: ${homeName} ${result.homeGoals} × ${result.awayGoals} ${awayName}${penSuffix}. Outro jogo aguarda nesta semana.`
-        : `Partida concluída: ${homeName} ${result.homeGoals} × ${result.awayGoals} ${awayName}${penSuffix}.`,
-    });
   }, [activeMatch, humanClub.id, pushMessage, save]);
 
   const closeCurrentSeason = useCallback(() => {
@@ -886,11 +886,25 @@ export function GameProvider({
       trophies,
       archives,
     });
+    const humanOffers = draft.nationalTeamOffers.filter((o) =>
+      draft.humanManagerIds.includes(o.managerId),
+    );
+    if (humanOffers.length > 0) {
+      pushMessage({
+        year: draft.season.year,
+        week: draft.season.currentWeek,
+        title: `${humanOffers.length} convite(s) de seleção disponíveis`,
+        body: 'Seleções nacionais enviaram propostas para você assumir o comando no próximo ciclo internacional.',
+        category: 'diretoria',
+        actionScreen: 'world',
+        actionLabel: 'Ver Seleções',
+      });
+    }
     setToast({
       type: 'success',
       message: `Temporada ${closingYear} encerrada! Confira os campeões.`,
     });
-  }, [save]);
+  }, [pushMessage, save]);
 
   const dismissSeasonSummary = useCallback(() => {
     setSeasonSummaryModal(null);
@@ -1106,9 +1120,61 @@ export function GameProvider({
     [humanClub.id, save],
   );
 
+  const acceptNationalOffer = useCallback(
+    (offerId: string): boolean => {
+      if (!humanManager) return false;
+      const draft = structuredClone(save);
+      const ok = acceptNationalTeamOffer(draft, humanManager.id, offerId);
+      if (ok) {
+        const updatedMgr = draft.database.managers.find((m) => m.id === humanManager.id);
+        const countryName =
+          draft.database.manifest.countries.find((c) => c.id === updatedMgr?.nationalTeamId)
+            ?.name ?? 'Seleção';
+        setSave(draft);
+        setToast({
+          type: 'success',
+          message: `Você assumiu o comando da seleção: ${countryName}!`,
+        });
+      }
+      return ok;
+    },
+    [humanManager, save],
+  );
+
+  const resignCurrentNationalTeam = useCallback((): boolean => {
+    if (!humanManager) return false;
+    const draft = structuredClone(save);
+    const ok = resignNationalTeam(draft, humanManager.id);
+    if (ok) {
+      setSave(draft);
+      setToast({ type: 'info', message: 'Você deixou o comando da seleção nacional.' });
+    }
+    return ok;
+  }, [humanManager, save]);
+
+  const updateNationalCallUp = useCallback(
+    (countryId: string, playerIds: ReadonlyArray<string> | null): boolean => {
+      const draft = structuredClone(save);
+      const ok = setNationalTeamCallUp(draft, countryId, playerIds);
+      if (ok) {
+        setSave(draft);
+        setToast({
+          type: 'success',
+          message:
+            playerIds === null
+              ? 'Convocação automática (melhores do país) restaurada.'
+              : 'Convocação da seleção atualizada.',
+        });
+      }
+      return ok;
+    },
+    [save],
+  );
+
   const value: GameContextValue = {
     save,
     humanClub,
+    humanManager,
     clubPlayers,
     activeScreen,
     setActiveScreen,
@@ -1148,6 +1214,9 @@ export function GameProvider({
     setTrainingFocus,
     toggleYouthIndividualFocus,
     promoteYouth,
+    acceptNationalOffer,
+    resignCurrentNationalTeam,
+    updateNationalCallUp,
   };
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;

@@ -1,15 +1,25 @@
-import { AlertTriangle, Calendar, Flame, MapPin, Play, ShieldAlert, Trophy } from 'lucide-react';
+import { useMemo } from 'react';
+import {
+  AlertTriangle,
+  Calendar,
+  Flame,
+  History,
+  MapPin,
+  Play,
+  ShieldAlert,
+  Trophy,
+} from 'lucide-react';
 import {
   calculatePlayerAbility,
   computeLeagueStandings,
   estimatePlayerAbilityRange,
+  generateBoardGoal,
   getClubFixtureForWeek,
   getContractAlertLevel,
   getNextClubFixture,
 } from '@misterfc/world';
 import { ClubBadge } from '../components/ClubBadge.js';
 import { useGame, type ScreenId } from '../state/game-store.js';
-import { formatAbilityRange, getAbilityBadgeClass } from '../utils/formatters.js';
 
 interface CriticalAlert {
   id: string;
@@ -18,6 +28,37 @@ interface CriticalAlert {
   severity: 'danger' | 'warning';
   targetScreen: Exclude<ScreenId, 'matchday'>;
   actionLabel: string;
+}
+
+export function getMatchupDifficultyMeta(diff: number): { label: string; badgeClass: string } {
+  if (diff >= 8) {
+    return {
+      label: 'Confronto Muito Difícil',
+      badgeClass: 'border-rose-500/40 bg-rose-500/20 text-rose-300',
+    };
+  }
+  if (diff >= 3) {
+    return {
+      label: 'Confronto Difícil',
+      badgeClass: 'border-amber-500/40 bg-amber-500/20 text-amber-300',
+    };
+  }
+  if (diff >= -2) {
+    return {
+      label: 'Confronto Parelho',
+      badgeClass: 'border-sky-500/40 bg-sky-500/20 text-sky-300',
+    };
+  }
+  if (diff >= -7) {
+    return {
+      label: 'Confronto Favorável',
+      badgeClass: 'border-emerald-500/40 bg-emerald-500/20 text-emerald-300',
+    };
+  }
+  return {
+    label: 'Confronto Muito Favorável',
+    badgeClass: 'border-emerald-400/50 bg-emerald-600/25 text-emerald-200',
+  };
 }
 
 function getFanMoodMeta(trust: number): { label: string; colorClass: string; barClass: string } {
@@ -71,6 +112,13 @@ export function HubScreen() {
     humanClub.infrastructure.olheiros,
     `${save.seed}_opp_${opponentId ?? 'none'}`,
   );
+  const humanProPlayers = clubPlayers.filter((p) => !p.isYouth);
+  const humanAvgAbility =
+    humanProPlayers.length > 0
+      ? humanProPlayers.reduce((sum, p) => sum + calculatePlayerAbility(p), 0) / humanProPlayers.length
+      : 70;
+  const opponentEstimatedStrength = (opponentStrengthRange.min + opponentStrengthRange.max) / 2;
+  const matchupDifficulty = getMatchupDifficultyMeta(opponentEstimatedStrength - humanAvgAbility);
 
   // Forma recente do adversario (ultimos 5 jogos disputados)
   const opponentForm = opponentId
@@ -94,13 +142,136 @@ export function HubScreen() {
   const primaryLeague = save.database.competitions.find(
     (c) => c.type === 'league' && c.clubIds.includes(humanClub.id),
   );
-  const standings = primaryLeague
-    ? computeLeagueStandings(primaryLeague, save.season.fixtures)
-    : [];
-  const clubRow = standings.find((r) => r.clubId === humanClub.id);
   const boardGoal = save.boardGoals.find(
     (g) => g.clubId === humanClub.id && g.seasonYear === save.season.year,
   );
+  const contextComp = matchComp ?? primaryLeague;
+
+  let positionGoalLabel = 'Posição & Meta';
+  let positionGoalValue = '—';
+  let compAlert: CriticalAlert | null = null;
+
+  if (contextComp) {
+    const isTableComp =
+      contextComp.type === 'league' ||
+      contextComp.type === 'state' ||
+      contextComp.type === 'regional';
+
+    if (isTableComp) {
+      const standings = computeLeagueStandings(contextComp, save.season.fixtures);
+      const clubRow = standings.find((r) => r.clubId === humanClub.id);
+      const targetMaxPos =
+        contextComp.id === primaryLeague?.id && boardGoal
+          ? boardGoal.targetMaxPosition
+          : generateBoardGoal(
+              humanClub,
+              Math.max(2, contextComp.clubIds.length),
+              save.season.year,
+            ).targetMaxPosition;
+
+      positionGoalLabel = `Posição & Meta · ${contextComp.shortName}`;
+      positionGoalValue = `${clubRow ? `${clubRow.position}º` : '—'} / Top ${targetMaxPos}`;
+
+      if (clubRow && clubRow.position > targetMaxPos) {
+        compAlert = {
+          id: 'alert_board_goal',
+          title: `Abaixo da meta em ${contextComp.shortName} (${clubRow.position}º / meta Top ${targetMaxPos})`,
+          detail: 'Ajuste os Comandos Táticos ou reforce o time.',
+          severity: 'warning',
+          targetScreen: 'standings',
+          actionLabel: 'Tabela',
+        };
+      }
+    } else if (contextComp.type === 'continental' && !nextFixture?.isKnockout) {
+      const tournament = save.season.tournaments?.[contextComp.id];
+      const groupIdx =
+        nextFixture?.groupIndex !== undefined
+          ? nextFixture.groupIndex - 1
+          : (tournament?.groups.findIndex((g) => g.includes(humanClub.id)) ?? -1);
+      const groupClubs = groupIdx >= 0 ? tournament?.groups[groupIdx] : undefined;
+
+      if (groupClubs) {
+        const groupFixtures = save.season.fixtures.filter(
+          (f) => f.competitionId === contextComp.id && f.groupIndex === groupIdx + 1,
+        );
+        const groupStandings = computeLeagueStandings(
+          { ...contextComp, clubIds: groupClubs },
+          groupFixtures,
+        );
+        const groupRow = groupStandings.find((r) => r.clubId === humanClub.id);
+        const groupLetter = String.fromCharCode(65 + groupIdx);
+
+        positionGoalLabel = `Posição & Meta · ${contextComp.shortName} (Grupo ${groupLetter})`;
+        positionGoalValue = `${groupRow ? `${groupRow.position}º` : '—'} / Top 2`;
+
+        if (groupRow && groupRow.position > 2) {
+          compAlert = {
+            id: 'alert_board_goal',
+            title: `Fora do G2 no Grupo ${groupLetter} (${groupRow.position}º · ${contextComp.shortName})`,
+            detail: 'Meta: terminar no Top 2 do grupo para avançar ao mata-mata.',
+            severity: 'warning',
+            targetScreen: 'standings',
+            actionLabel: 'Tabela',
+          };
+        }
+      } else {
+        positionGoalLabel = `Posição & Meta · ${contextComp.shortName}`;
+        positionGoalValue = nextFixture?.stageName ?? 'Fase de Grupos · Top 2';
+      }
+    } else {
+      const stageLabel = nextFixture?.stageName ?? 'Mata-Mata';
+      const goalLabel = nextFixture?.isFinal ? 'Título' : 'Avançar';
+      positionGoalLabel = `Posição & Meta · ${contextComp.shortName}`;
+      positionGoalValue = `${stageLabel} · Meta: ${goalLabel}`;
+
+      const leg1Fixture =
+        nextFixture?.leg === 2 && nextFixture.tieId
+          ? save.season.fixtures.find(
+              (f) =>
+                f.played &&
+                f.tieId === nextFixture.tieId &&
+                f.leg === 1 &&
+                f.homeGoals !== undefined &&
+                f.awayGoals !== undefined,
+            )
+          : undefined;
+
+      if (leg1Fixture) {
+        const wasHomeLeg1 = leg1Fixture.homeClubId === humanClub.id;
+        const myLeg1Goals = wasHomeLeg1 ? leg1Fixture.homeGoals! : leg1Fixture.awayGoals!;
+        const oppLeg1Goals = wasHomeLeg1 ? leg1Fixture.awayGoals! : leg1Fixture.homeGoals!;
+
+        if (myLeg1Goals < oppLeg1Goals) {
+          compAlert = {
+            id: 'alert_board_goal',
+            title: `Desvantagem na volta (${myLeg1Goals}×${oppLeg1Goals}) · ${contextComp.shortName}`,
+            detail: `Precisa reverter o placar em ${stageLabel} para avançar.`,
+            severity: 'danger',
+            targetScreen: 'standings',
+            actionLabel: 'Chave',
+          };
+        } else if (nextFixture?.isKnockout) {
+          compAlert = {
+            id: 'alert_board_goal',
+            title: `${nextFixture.isFinal ? 'Decisão de Título' : 'Duelo Eliminatório'} · ${contextComp.shortName}`,
+            detail: `${stageLabel} — ajuste a escalação para garantir a classificação.`,
+            severity: 'warning',
+            targetScreen: 'standings',
+            actionLabel: 'Chave',
+          };
+        }
+      } else if (nextFixture?.isKnockout) {
+        compAlert = {
+          id: 'alert_board_goal',
+          title: `${nextFixture.isFinal ? 'Decisão de Título' : 'Duelo Eliminatório'} · ${contextComp.shortName}`,
+          detail: `${stageLabel} — ajuste a escalação para buscar ${goalLabel.toLowerCase()}.`,
+          severity: 'warning',
+          targetScreen: 'standings',
+          actionLabel: 'Chave',
+        };
+      }
+    }
+  }
 
   // Ate 4 alertas criticos acionaveis
   const alerts: CriticalAlert[] = [];
@@ -128,7 +299,7 @@ export function HubScreen() {
       title: `${expiringContracts.length} contrato(s) vencendo ou expirado(s)`,
       detail: `${expiringContracts[0]!.name} exige atenção contratual.`,
       severity: expiringContracts.some((p) => p.contract.monthsRemaining <= 1) ? 'danger' : 'warning',
-      targetScreen: 'club',
+      targetScreen: 'finances',
       actionLabel: 'Renovar',
     });
   }
@@ -147,23 +318,49 @@ export function HubScreen() {
     });
   }
 
-  if (boardGoal && clubRow && clubRow.position > boardGoal.targetMaxPosition && alerts.length < 4) {
-    alerts.push({
-      id: 'alert_board_goal',
-      title: `Abaixo da meta (${clubRow.position}º / meta Top ${boardGoal.targetMaxPosition})`,
-      detail: 'Ajuste os Comandos Táticos ou reforce o time.',
-      severity: 'warning',
-      targetScreen: 'standings',
-      actionLabel: 'Tabela',
-    });
+  if (compAlert && alerts.length < 4) {
+    alerts.push(compAlert);
   }
 
   const visibleAlerts = alerts.slice(0, 4);
 
-  const recentMatches = save.season.fixtures
-    .filter((f) => f.played && (f.homeClubId === humanClub.id || f.awayClubId === humanClub.id))
-    .slice(-5)
-    .reverse();
+  const clubMatches = useMemo(
+    () =>
+      save.season.fixtures
+        .filter(
+          (f) =>
+            f.played &&
+            f.homeGoals !== undefined &&
+            f.awayGoals !== undefined &&
+            (f.homeClubId === humanClub.id || f.awayClubId === humanClub.id),
+        )
+        .slice()
+        .reverse(),
+    [humanClub.id, save.season.fixtures],
+  );
+
+  const seasonSummary = useMemo(() => {
+    let wins = 0;
+    let draws = 0;
+    let losses = 0;
+    let gf = 0;
+    let ga = 0;
+
+    for (const m of clubMatches) {
+      const isHome = m.homeClubId === humanClub.id;
+      const scored = isHome ? m.homeGoals! : m.awayGoals!;
+      const conceded = isHome ? m.awayGoals! : m.homeGoals!;
+      gf += scored;
+      ga += conceded;
+      if (scored > conceded) wins++;
+      else if (scored === conceded) draws++;
+      else losses++;
+    }
+    const played = clubMatches.length;
+    const pts = wins * 3 + draws;
+    const pct = played > 0 ? Math.round((pts / (played * 3)) * 100) : 0;
+    return { played, wins, draws, losses, gf, ga, pct };
+  }, [clubMatches, humanClub.id]);
 
   const fanMood = getFanMoodMeta(humanClub.fanTrust);
 
@@ -241,9 +438,9 @@ export function HubScreen() {
                   <div className="mt-1 flex flex-wrap items-center gap-3 text-xs text-slate-300">
                     <span
                       data-testid="opponent-strength"
-                      className={`rounded border px-2 py-0.5 text-[11px] font-black tabular-nums ${getAbilityBadgeClass(Math.round((opponentStrengthRange.min + opponentStrengthRange.max) / 2))}`}
+                      className={`rounded border px-2 py-0.5 text-[11px] font-bold ${matchupDifficulty.badgeClass}`}
                     >
-                      Força {formatAbilityRange(opponentStrengthRange.min, opponentStrengthRange.max)}
+                      {matchupDifficulty.label}
                     </span>
                     <span>Formação: {opponentClub.defaultTactics.formation}</span>
                   </div>
@@ -315,22 +512,22 @@ export function HubScreen() {
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs">
-            <span className="flex items-center gap-1.5 text-slate-300">
-              <Trophy className="h-3.5 w-3.5 text-amber-400" />
-              Posição & Meta
+          <div
+            data-testid="hub-position-goal"
+            className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/70 px-3 py-2 text-xs"
+          >
+            <span className="flex min-w-0 items-center gap-1.5 text-slate-300">
+              <Trophy className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <span className="truncate">{positionGoalLabel}</span>
             </span>
-            <span className="tabular-nums font-bold text-white">
-              {clubRow ? `${clubRow.position}º` : '—'}
-              {boardGoal ? ` / Top ${boardGoal.targetMaxPosition}` : ''}
-            </span>
+            <span className="shrink-0 tabular-nums font-bold text-white">{positionGoalValue}</span>
           </div>
         </div>
       </section>
 
-      {/* Corpo Inferior: Alertas Criticos + Ultimos Resultados */}
+      {/* Corpo Inferior: Alertas Criticos + Ultimos Jogos */}
       <section className="grid min-h-0 flex-1 gap-3 lg:grid-cols-12">
-        <div className="flex min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 lg:col-span-7">
+        <div className="flex min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 lg:col-span-5">
           <div className="mb-2 flex shrink-0 items-center justify-between">
             <h2 className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-200">
               <ShieldAlert className="h-4 w-4 text-amber-400" />
@@ -343,7 +540,7 @@ export function HubScreen() {
               Nenhum alerta crítico pendente no momento.
             </div>
           ) : (
-            <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto sm:grid-cols-2">
+            <div className="grid min-h-0 flex-1 content-start gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-1">
               {visibleAlerts.map((alert) => (
                 <div
                   key={alert.id}
@@ -379,33 +576,100 @@ export function HubScreen() {
           )}
         </div>
 
-        <div className="flex min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 lg:col-span-5">
-          <h2 className="mb-2 shrink-0 text-xs font-bold uppercase tracking-wider text-slate-200">
-            Últimos Jogos
+        <div
+          data-testid="hub-recent-matches"
+          className="flex min-h-0 flex-col gap-2.5 rounded-xl border border-slate-800 bg-slate-900/90 p-3.5 lg:col-span-7"
+        >
+          <h2 className="flex shrink-0 items-center gap-2 text-xs font-bold uppercase tracking-wider text-slate-200">
+            <History className="h-4 w-4 text-emerald-400" />
+            Últimos Jogos ({clubMatches.length})
           </h2>
-          {recentMatches.length === 0 ? (
-            <div className="flex flex-1 items-center justify-center rounded-lg border border-slate-800 bg-slate-950/40 p-4 text-xs text-slate-400">
-              Temporada prestes a começar. Clique em Jogar para disputar a primeira rodada!
+
+          {/* Resumo da Temporada */}
+          <div
+            data-testid="hub-season-summary"
+            className="grid shrink-0 grid-cols-2 gap-2 sm:grid-cols-5"
+          >
+            <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
+              <div className="text-[10px] text-slate-400">Partidas</div>
+              <div className="tabular-nums text-sm font-bold text-white">
+                {seasonSummary.played}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
+              <div className="text-[10px] text-slate-400">Campanha (V-E-D)</div>
+              <div className="tabular-nums text-sm font-bold text-emerald-400">
+                {seasonSummary.wins}-{seasonSummary.draws}-{seasonSummary.losses}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
+              <div className="text-[10px] text-slate-400">Gols Pró</div>
+              <div className="tabular-nums text-sm font-bold text-sky-400">
+                {seasonSummary.gf}
+              </div>
+            </div>
+            <div className="rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2">
+              <div className="text-[10px] text-slate-400">Gols Contra</div>
+              <div className="tabular-nums text-sm font-bold text-rose-400">
+                {seasonSummary.ga}
+              </div>
+            </div>
+            <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-950/70 px-2.5 py-2 sm:col-span-1">
+              <div className="text-[10px] text-slate-400">Aproveitamento</div>
+              <div className="tabular-nums text-sm font-bold text-amber-400">
+                {seasonSummary.pct}%
+              </div>
+            </div>
+          </div>
+
+          {clubMatches.length === 0 ? (
+            <div className="flex flex-1 items-center justify-center rounded-lg border border-slate-800 bg-slate-950/40 p-4 text-center text-xs text-slate-400">
+              Nenhuma partida disputada ainda na temporada {save.season.year}. Clique em Jogar para disputar a primeira rodada!
             </div>
           ) : (
             <div className="min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
-              {recentMatches.map((m) => {
+              {clubMatches.map((m) => {
                 const hClub = clubsById.get(m.homeClubId);
                 const aClub = clubsById.get(m.awayClubId);
+                const isHome = m.homeClubId === humanClub.id;
+                const gf = isHome ? m.homeGoals! : m.awayGoals!;
+                const ga = isHome ? m.awayGoals! : m.homeGoals!;
+                const badge = gf > ga ? 'V' : gf === ga ? 'E' : 'D';
+
                 return (
                   <div
                     key={m.id}
-                    className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-xs"
                   >
-                    <div className="flex items-center gap-2 font-semibold text-slate-200">
-                      <ClubBadge club={hClub} size="xs" />
-                      <span>{hClub?.shortName ?? m.homeClubId}</span>
-                      <span className="text-slate-500">×</span>
-                      <span>{aClub?.shortName ?? m.awayClubId}</span>
-                      <ClubBadge club={aClub} size="xs" />
+                    <div className="min-w-0">
+                      <div className="text-[10px] text-slate-400">
+                        {compById.get(m.competitionId)?.shortName ?? m.competitionId} ·{' '}
+                        {m.stageName ?? `Rodada ${m.round}`}
+                        {m.penaltyWinnerClubId
+                          ? ` · Pên: ${clubsById.get(m.penaltyWinnerClubId)?.shortName ?? m.penaltyWinnerClubId}`
+                          : ''}
+                      </div>
+                      <div className="mt-0.5 flex items-center gap-1.5 font-semibold text-slate-100">
+                        <ClubBadge club={hClub} size="xs" />
+                        <span className="truncate">{hClub?.name ?? m.homeClubId}</span>
+                        <span className="tabular-nums font-black text-emerald-400">
+                          {m.homeGoals} × {m.awayGoals}
+                        </span>
+                        <span className="truncate">{aClub?.name ?? m.awayClubId}</span>
+                        <ClubBadge club={aClub} size="xs" />
+                      </div>
                     </div>
-                    <span className="tabular-nums font-bold text-emerald-400">
-                      {m.homeGoals}-{m.awayGoals}
+
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
+                        badge === 'V'
+                          ? 'bg-emerald-600 text-white'
+                          : badge === 'E'
+                            ? 'bg-amber-500 text-slate-950'
+                            : 'bg-rose-600 text-white'
+                      }`}
+                    >
+                      {badge}
                     </span>
                   </div>
                 );
