@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Binoculars, Briefcase, Search } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Binoculars, Briefcase, Search } from 'lucide-react';
 import type { PrimaryPosition } from '@misterfc/engine';
 import {
   calculatePlayerAbility,
@@ -21,6 +21,30 @@ import {
 } from '../utils/formatters.js';
 
 type MarketTab = 'market' | 'scouts';
+type MarketSortField =
+  | 'name'
+  | 'club'
+  | 'position'
+  | 'age'
+  | 'ability'
+  | 'contract'
+  | 'marketValue';
+type SortDirection = 'asc' | 'desc';
+
+const MARKET_COLUMNS: ReadonlyArray<{
+  field: MarketSortField;
+  label: string;
+  align?: 'left' | 'right';
+  className: string;
+}> = [
+  { field: 'name', label: 'Atleta', className: 'py-2 pr-2' },
+  { field: 'club', label: 'Clube', className: 'py-2 px-2' },
+  { field: 'position', label: 'Pos', className: 'py-2 px-2' },
+  { field: 'age', label: 'Idade', className: 'py-2 px-2' },
+  { field: 'ability', label: 'Habilidade', className: 'py-2 px-2' },
+  { field: 'contract', label: 'Contrato', className: 'py-2 px-2' },
+  { field: 'marketValue', label: 'Valor', align: 'right', className: 'py-2 px-2 text-right' },
+];
 
 export function MarketScoutingScreen() {
   const { save, humanClub, submitOffer, replyToCounter, assignScout } = useGame();
@@ -31,6 +55,17 @@ export function MarketScoutingScreen() {
   const [maxAge, setMaxAge] = useState<number>(36);
   const [maxValueMillions, setMaxValueMillions] = useState<number>(80);
   const [expiringOnly, setExpiringOnly] = useState(false);
+  const [sortField, setSortField] = useState<MarketSortField>('marketValue');
+  const [sortDir, setSortDir] = useState<SortDirection>('desc');
+
+  const handleSort = (field: MarketSortField) => {
+    if (sortField === field) {
+      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setSortField(field);
+    setSortDir(field === 'ability' || field === 'marketValue' ? 'desc' : 'asc');
+  };
 
   // Modal de negociacao
   const [modalPlayer, setModalPlayer] = useState<Player | null>(null);
@@ -60,7 +95,7 @@ export function MarketScoutingScreen() {
     return map;
   }, [humanClub.id, save.scoutReports]);
 
-  const marketPlayers = useMemo(() => {
+  const filteredRows = useMemo(() => {
     const q = search.trim().toLowerCase();
     const maxVal = maxValueMillions * 1_000_000;
     return save.database.players
@@ -70,9 +105,78 @@ export function MarketScoutingScreen() {
       .filter((p) => p.marketValue <= maxVal)
       .filter((p) => (!expiringOnly ? true : p.contract.monthsRemaining <= 6))
       .filter((p) => (q.length === 0 ? true : p.name.toLowerCase().includes(q)))
-      .sort((a, b) => b.marketValue - a.marketValue)
+      .map((p) => {
+        const club = p.clubId ? clubsById.get(p.clubId) : undefined;
+        const report = reportByPlayerId.get(p.id);
+        const computed = calculatePlayerAbility(p);
+        const fallbackRange = estimatePlayerAbilityRange(
+          computed,
+          0,
+          `${save.seed}_mkt_${p.id}`,
+          { hideExactValue: computed },
+        );
+        const minAb = report ? report.currentMinAbility : fallbackRange.min;
+        const maxAb = report ? report.currentMaxAbility : fallbackRange.max;
+        const midAb = Math.round((minAb + maxAb) / 2);
+        return {
+          player: p,
+          club,
+          clubLabel: club?.shortName ?? 'Livre',
+          report,
+          minAb,
+          maxAb,
+          midAb,
+        };
+      });
+  }, [
+    clubsById,
+    expiringOnly,
+    humanClub.id,
+    maxAge,
+    maxValueMillions,
+    posFilter,
+    reportByPlayerId,
+    save.database.players,
+    save.seed,
+    search,
+  ]);
+
+  const marketRows = useMemo(() => {
+    const factor = sortDir === 'asc' ? 1 : -1;
+    return [...filteredRows]
+      .sort((a, b) => {
+        let cmp = 0;
+        switch (sortField) {
+          case 'name':
+            cmp = a.player.name.localeCompare(b.player.name, 'pt-BR');
+            break;
+          case 'club':
+            cmp = a.clubLabel.localeCompare(b.clubLabel, 'pt-BR');
+            break;
+          case 'position':
+            cmp = a.player.position.localeCompare(b.player.position, 'pt-BR');
+            break;
+          case 'age':
+            cmp = a.player.age - b.player.age;
+            break;
+          case 'ability':
+            cmp = a.midAb - b.midAb || a.minAb - b.minAb;
+            break;
+          case 'contract':
+            cmp = a.player.contract.monthsRemaining - b.player.contract.monthsRemaining;
+            break;
+          case 'marketValue':
+            cmp = a.player.marketValue - b.player.marketValue;
+            break;
+        }
+        if (cmp !== 0) return cmp * factor;
+        return (
+          b.player.marketValue - a.player.marketValue ||
+          a.player.name.localeCompare(b.player.name, 'pt-BR')
+        );
+      })
       .slice(0, 40);
-  }, [expiringOnly, humanClub.id, maxAge, maxValueMillions, posFilter, save.database.players, search]);
+  }, [filteredRows, sortDir, sortField]);
 
   const myOffers = useMemo(
     () => save.activeOffers.filter((o) => o.buyerClubId === humanClub.id).slice(-4).reverse(),
@@ -237,36 +341,52 @@ export function MarketScoutingScreen() {
                 <table className="w-full text-left text-xs">
                   <thead className="sticky top-0 bg-slate-900 text-slate-400">
                     <tr className="border-b border-slate-800">
-                      <th className="py-2 pr-2">Atleta</th>
-                      <th className="py-2 px-2">Clube</th>
-                      <th className="py-2 px-2">Pos</th>
-                      <th className="py-2 px-2">Idade</th>
-                      <th className="py-2 px-2">Habilidade</th>
-                      <th className="py-2 px-2">Contrato</th>
-                      <th className="py-2 px-2 text-right">Valor</th>
+                      {MARKET_COLUMNS.map((col) => {
+                        const isActive = sortField === col.field;
+                        const ariaSort = isActive
+                          ? sortDir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : 'none';
+                        return (
+                          <th key={col.field} aria-sort={ariaSort} className={col.className}>
+                            <button
+                              type="button"
+                              data-testid={`sort-col-${col.field}`}
+                              onClick={() => handleSort(col.field)}
+                              className={`inline-flex items-center gap-1 font-semibold transition hover:text-white ${
+                                isActive ? 'text-emerald-300' : 'text-slate-400'
+                              } ${col.align === 'right' ? 'ml-auto' : ''}`}
+                            >
+                              <span>{col.label}</span>
+                              {isActive ? (
+                                sortDir === 'asc' ? (
+                                  <ArrowUp className="h-3 w-3 shrink-0" />
+                                ) : (
+                                  <ArrowDown className="h-3 w-3 shrink-0" />
+                                )
+                              ) : (
+                                <ArrowUpDown className="h-3 w-3 shrink-0 opacity-60" />
+                              )}
+                            </button>
+                          </th>
+                        );
+                      })}
                       <th className="py-2 pl-2 text-right">Ação</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70">
-                    {marketPlayers.map((p) => {
-                      const club = p.clubId ? clubsById.get(p.clubId) : undefined;
-                      const report = reportByPlayerId.get(p.id);
-                      const fallbackRange = estimatePlayerAbilityRange(
-                        calculatePlayerAbility(p),
-                        0,
-                        `${save.seed}_mkt_${p.id}`,
-                        { hideExactValue: calculatePlayerAbility(p) },
-                      );
-                      const minAb = report ? report.currentMinAbility : fallbackRange.min;
-                      const maxAb = report ? report.currentMaxAbility : fallbackRange.max;
-                      const midAb = Math.round((minAb + maxAb) / 2);
-                      return (
-                        <tr key={p.id} className="hover:bg-slate-950/50">
+                    {marketRows.map(({ player: p, club, clubLabel, report, minAb, maxAb, midAb }) => (
+                        <tr
+                          key={p.id}
+                          data-testid={`market-row-${p.id}`}
+                          className="hover:bg-slate-950/50"
+                        >
                           <td className="py-2 pr-2 font-semibold text-slate-100">{p.name}</td>
                           <td className="py-2 px-2 text-slate-300">
                             <span className="inline-flex items-center gap-1.5">
                               <ClubBadge club={club} size="xs" />
-                              <span>{club?.shortName ?? 'Livre'}</span>
+                              <span>{clubLabel}</span>
                             </span>
                           </td>
                           <td className="py-2 px-2 font-bold text-emerald-400">{p.position}</td>
@@ -302,8 +422,7 @@ export function MarketScoutingScreen() {
                             </button>
                           </td>
                         </tr>
-                      );
-                    })}
+                    ))}
                   </tbody>
                 </table>
               </div>

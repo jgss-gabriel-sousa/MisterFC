@@ -71,6 +71,10 @@ export function NegotiationModal({
   if (!isOpen || !player) return null;
 
   const maxAmount = Math.max(5_000_000, Math.round(player.marketValue * 2.5));
+  const effectiveMaxAmount =
+    modality === 'loanWithOption'
+      ? Math.max(1_000_000, Math.round(player.marketValue * 0.5))
+      : maxAmount;
   const minWage = 8_000;
   const maxWage = Math.max(400_000, Math.round(player.contract.monthlyWage * 3));
 
@@ -124,7 +128,9 @@ export function NegotiationModal({
               </p>
               <div className="mt-3 grid grid-cols-3 gap-2 text-slate-200">
                 <div>
-                  <span className="text-slate-400">Valor</span>
+                  <span className="text-slate-400">
+                    {counterOffer.modality === 'loanWithOption' ? 'Taxa de Empréstimo' : 'Valor'}
+                  </span>
                   <div className="tabular-nums text-sm font-bold text-white">
                     {formatCurrency(counterOffer.amount)}
                   </div>
@@ -221,14 +227,22 @@ export function NegotiationModal({
                 <select
                   id="modal-modality"
                   value={modality}
-                  onChange={(e) => setModality(e.target.value as TransferModality)}
+                  onChange={(e) => {
+                    const nextModality = e.target.value as TransferModality;
+                    setModality(nextModality);
+                    if (nextModality === 'loanWithOption') {
+                      setAmount(
+                        Math.max(50_000, Math.round((player.marketValue * 0.1) / 50_000) * 50_000),
+                      );
+                      setSellOnPct(0);
+                    } else if (nextModality === 'direct') {
+                      setAmount(Math.max(100_000, player.marketValue));
+                    }
+                  }}
                   className="min-h-[40px] w-full rounded-xl border border-slate-700 bg-slate-950 px-3 text-xs font-medium text-white"
                 >
                   <option value="direct">Compra Direta</option>
-                  <option value="loanWithOption">Empréstimo c/ Opção de Compra</option>
-                  <option value="releaseClause">
-                    Pagar Multa ({formatCurrency(player.contract.releaseClause)})
-                  </option>
+                  <option value="loanWithOption">Empréstimo</option>
                   <option value="preContract" disabled={player.contract.monthsRemaining > 6}>
                     Pré-Contrato (≤ 6 meses restantes)
                   </option>
@@ -236,30 +250,76 @@ export function NegotiationModal({
               </div>
             )}
 
+            {mode === 'transfer' && player.clubId !== null && player.contract.releaseClause > 0 && (
+              <div
+                data-testid="release-clause-info"
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-950/20 px-3.5 py-2.5 text-xs"
+              >
+                <div>
+                  <div className="font-semibold text-amber-300">
+                    Multa Rescisória:{' '}
+                    <span className="tabular-nums font-bold text-white">
+                      {formatCurrency(player.contract.releaseClause)}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] text-slate-400">
+                    Quita o valor integral sem contraproposta do clube vendedor.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  data-testid="pay-release-clause-btn"
+                  onClick={() => {
+                    onSubmitTransfer?.({
+                      modality: 'releaseClause',
+                      amount: player.contract.releaseClause,
+                      proposedWage: wage,
+                      contractMonths: durationMonths,
+                      sellOnPercentage: 0,
+                    });
+                  }}
+                  className="min-h-[36px] shrink-0 rounded-lg bg-amber-600 px-3.5 text-xs font-bold text-white hover:bg-amber-500"
+                >
+                  Pagar Multa
+                </button>
+              </div>
+            )}
+
             {mode === 'transfer' && modality !== 'preContract' && (
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
                 <div className="mb-1.5 flex items-center justify-between text-xs">
                   <label htmlFor="modal-amount-input" className="font-semibold text-slate-300">
-                    Valor da Oferta
+                    {modality === 'loanWithOption'
+                      ? 'Taxa de Empréstimo (à vista ao clube de origem)'
+                      : 'Valor da Oferta'}
                   </label>
                   <span className="tabular-nums font-bold text-emerald-400">
                     {formatCurrency(amount)}
                   </span>
                 </div>
+                {modality === 'loanWithOption' && (
+                  <p className="mb-2 text-[11px] text-slate-400">
+                    Valor pago à vista ao clube de origem pelo empréstimo do atleta.
+                  </p>
+                )}
                 <div className="flex items-center gap-3">
                   <input
-                    aria-label="Barra deslizante de valor da oferta"
+                    aria-label={
+                      modality === 'loanWithOption'
+                        ? 'Barra deslizante de taxa de empréstimo'
+                        : 'Barra deslizante de valor da oferta'
+                    }
                     type="range"
                     min={0}
-                    max={maxAmount}
+                    max={effectiveMaxAmount}
                     step={50_000}
-                    value={Math.min(maxAmount, amount)}
+                    value={Math.min(effectiveMaxAmount, amount)}
                     onChange={(e) => setAmount(Number(e.target.value))}
                     className="h-2 flex-1 cursor-pointer accent-emerald-500"
                   />
                   <input
                     id="modal-amount-input"
-                    aria-label="Valor (R$)"
+                    aria-label={modality === 'loanWithOption' ? 'Taxa de Empréstimo (R$)' : 'Valor (R$)'}
                     type="number"
                     min={0}
                     step={50_000}
@@ -305,7 +365,7 @@ export function NegotiationModal({
               </div>
             </div>
 
-            {mode === 'transfer' && (
+            {mode === 'transfer' && modality === 'direct' && (
               <div className="rounded-xl border border-slate-800 bg-slate-950/60 p-3">
                 <div className="mb-1.5 flex items-center justify-between text-xs">
                   <label htmlFor="modal-sellon-input" className="font-semibold text-slate-300">
@@ -378,7 +438,7 @@ export function NegotiationModal({
                       amount: modality === 'preContract' ? 0 : amount,
                       proposedWage: wage,
                       contractMonths: durationMonths,
-                      sellOnPercentage: sellOnPct,
+                      sellOnPercentage: modality === 'direct' ? sellOnPct : 0,
                     });
                   } else {
                     onSubmitRenewal?.({

@@ -5,6 +5,20 @@ import { ClubBadge } from '../components/ClubBadge.js';
 import { useGame } from '../state/game-store.js';
 import { ZONE_COLOR_STYLES } from '../utils/formatters.js';
 
+export const INTERNATIONAL_OPTION_ID = '__international__';
+
+function isInternationalCompetition(comp: {
+  countryId: string | null;
+  type: string;
+}): boolean {
+  return (
+    comp.countryId === null ||
+    comp.type === 'continental' ||
+    comp.type === 'clubWorldCup' ||
+    comp.type === 'recopa'
+  );
+}
+
 export function StandingsScreen() {
   const { save, humanClub } = useGame();
 
@@ -24,9 +38,25 @@ export function StandingsScreen() {
     [nextMatchCompId, save.database.competitions],
   );
 
-  const [selectedCountryId, setSelectedCountryId] = useState<string>(
-    initialComp?.countryId ?? save.database.manifest.countries[0]?.id ?? 'country_bra',
+  const playableCountries = useMemo(() => {
+    const filtered = save.database.manifest.countries.filter((country) =>
+      save.database.competitions.some((comp) => comp.countryId === country.id),
+    );
+    return filtered.length > 0 ? filtered : save.database.manifest.countries;
+  }, [save.database.competitions, save.database.manifest.countries]);
+
+  const internationalCompetitions = useMemo(
+    () => save.database.competitions.filter((c) => isInternationalCompetition(c)),
+    [save.database.competitions],
   );
+
+  const [selectedCountryId, setSelectedCountryId] = useState<string>(() => {
+    if (initialComp?.countryId) return initialComp.countryId;
+    if (initialComp && isInternationalCompetition(initialComp)) {
+      return INTERNATIONAL_OPTION_ID;
+    }
+    return playableCountries[0]?.id ?? 'country_bra';
+  });
   const [selectedCompId, setSelectedCompId] = useState<string>(nextMatchCompId);
   const [selectedRound, setSelectedRound] = useState<number>(1);
 
@@ -39,33 +69,17 @@ export function StandingsScreen() {
     [save.database.players],
   );
 
-  const selectedCountry = useMemo(
-    () => save.database.manifest.countries.find((c) => c.id === selectedCountryId),
-    [save.database.manifest.countries, selectedCountryId],
-  );
-
-  const playableCountries = useMemo(() => {
-    const filtered = save.database.manifest.countries.filter((country) =>
-      save.database.competitions.some((comp) => comp.countryId === country.id),
-    );
-    return filtered.length > 0 ? filtered : save.database.manifest.countries;
-  }, [save.database.competitions, save.database.manifest.countries]);
-
-  const competitionsInCountry = useMemo(
+  const competitionsInScope = useMemo(
     () =>
-      save.database.competitions.filter((c) => {
-        if (c.countryId === selectedCountryId) return true;
-        if (c.type === 'continental') {
-          return !c.continent || !selectedCountry || c.continent === selectedCountry.continent;
-        }
-        return c.type === 'clubWorldCup';
-      }),
-    [save.database.competitions, selectedCountry, selectedCountryId],
+      selectedCountryId === INTERNATIONAL_OPTION_ID
+        ? internationalCompetitions
+        : save.database.competitions.filter((c) => c.countryId === selectedCountryId),
+    [internationalCompetitions, save.database.competitions, selectedCountryId],
   );
 
   const activeComp =
-    competitionsInCountry.find((c) => c.id === selectedCompId) ??
-    competitionsInCountry[0] ??
+    competitionsInScope.find((c) => c.id === selectedCompId) ??
+    competitionsInScope[0] ??
     save.database.competitions[0];
 
   useEffect(() => {
@@ -171,37 +185,21 @@ export function StandingsScreen() {
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      {/* Cabecalho: Botoes de Campeonatos + Seletor de Pais */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Campeonatos">
-          {competitionsInCountry.map((comp) => (
-            <button
-              key={comp.id}
-              type="button"
-              data-testid={`comp-select-${comp.id}`}
-              onClick={() => setSelectedCompId(comp.id)}
-              className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-3 text-xs font-semibold transition ${
-                activeComp.id === comp.id
-                  ? 'border-emerald-500 bg-emerald-600/25 text-emerald-300'
-                  : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600'
-              }`}
-            >
-              <Trophy className="h-3.5 w-3.5" />
-              <span>{comp.name}</span>
-            </button>
-          ))}
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Globe2 className="h-4 w-4 text-emerald-400" />
+      {/* Cabecalho: Dois selects encadeados (Pais / Internacional + Campeonato) */}
+      <div className="flex shrink-0 flex-wrap items-center gap-3">
+        <label className="flex items-center gap-2 text-xs text-slate-300">
+          <Globe2 className="h-4 w-4 shrink-0 text-emerald-400" />
           <select
             aria-label="País da visualização"
             value={selectedCountryId}
             onChange={(e) => {
               const cId = e.target.value;
               setSelectedCountryId(cId);
-              const firstComp = save.database.competitions.find((c) => c.countryId === cId);
-              if (firstComp) setSelectedCompId(firstComp.id);
+              const nextComps =
+                cId === INTERNATIONAL_OPTION_ID
+                  ? internationalCompetitions
+                  : save.database.competitions.filter((c) => c.countryId === cId);
+              setSelectedCompId(nextComps[0]?.id ?? '');
             }}
             className="min-h-[36px] rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs text-white"
           >
@@ -210,8 +208,28 @@ export function StandingsScreen() {
                 {country.name} ({country.code})
               </option>
             ))}
+            {internationalCompetitions.length > 0 && (
+              <option value={INTERNATIONAL_OPTION_ID}>Internacional</option>
+            )}
           </select>
-        </div>
+        </label>
+
+        <label className="flex items-center gap-2 text-xs text-slate-300">
+          <Trophy className="h-4 w-4 shrink-0 text-amber-400" />
+          <select
+            aria-label="Campeonato da visualização"
+            data-testid="competition-select"
+            value={activeComp.id}
+            onChange={(e) => setSelectedCompId(e.target.value)}
+            className="min-h-[36px] min-w-[220px] rounded-lg border border-slate-700 bg-slate-900 px-2.5 text-xs font-semibold text-white"
+          >
+            {competitionsInScope.map((comp) => (
+              <option key={comp.id} value={comp.id}>
+                {comp.name}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {/* Tabela (esquerda) + Artilharia e Rodadas (direita) */}
