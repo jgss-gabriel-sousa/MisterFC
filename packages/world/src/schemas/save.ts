@@ -16,6 +16,13 @@ import {
   ScoutReportSchema,
   TransferOfferSchema,
 } from './management.js';
+import {
+  NationalTeamCallUpSchema,
+  NationalTeamOfferSchema,
+  NationalTeamRankingEntrySchema,
+  NationalTeamTournamentSummarySchema,
+  NationsLeagueStateSchema,
+} from './national-team.js';
 import { PlayerSchema } from './player.js';
 
 export const CountrySchema = z
@@ -161,6 +168,12 @@ export const SaveGameSchema = z
     monthlyFinances: z.array(MonthlyFinanceSummarySchema).default([]),
     jobOffers: z.array(JobOfferSchema).default([]),
     retiredPlayerIds: z.array(IdSchema).default([]),
+    nationalTeamRanking: z.record(z.string(), NationalTeamRankingEntrySchema).default({}),
+    nationalTeamCallUps: z.record(z.string(), NationalTeamCallUpSchema).default({}),
+    nationalTeamOffers: z.array(NationalTeamOfferSchema).default([]),
+    nationalTeamHistory: z.array(NationalTeamTournamentSummarySchema).default([]),
+    nationsLeagueDivisions: NationsLeagueStateSchema.default({}),
+    worldCupQualifiersPool: z.array(IdSchema).default([]),
   })
   .strict();
 

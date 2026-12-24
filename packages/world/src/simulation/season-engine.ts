@@ -11,9 +11,13 @@ import {
   buildProportionalContinentalPool,
   computeDynamicContinentalTargetSize,
   computeLeagueStandings,
+  evaluateNationalTeamOffers,
   filterEligibleStateAndRegionalCompetitions,
   generateRoundRobinFixtures,
+  initializeNationalTeamRanking,
+  initializeNationsLeagueDivisions,
   initializeSeasonTournaments,
+  processSeasonNationalTeams,
   progressLiveTournaments,
   resolveContinentalQualifiers,
   resolveDynamicNationalCupParticipants,
@@ -135,6 +139,14 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     createSeededRng(options.seed + 7919),
   );
   const calendar = buildSeasonCalendar(hydratedDatabase, year);
+  const nationalTeamRanking = initializeNationalTeamRanking(
+    hydratedDatabase.manifest.countries,
+    hydratedDatabase.players,
+  );
+  const nationsLeagueDivisions = initializeNationsLeagueDivisions(
+    hydratedDatabase.manifest.countries,
+    nationalTeamRanking,
+  );
   const save: SaveGame = {
     schemaVersion: SCHEMA_VERSION,
     saveId: options.saveId,
@@ -162,8 +174,15 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     monthlyFinances: [],
     jobOffers: [],
     retiredPlayerIds: [],
+    nationalTeamRanking,
+    nationalTeamCallUps: {},
+    nationalTeamOffers: [],
+    nationalTeamHistory: [],
+    nationsLeagueDivisions,
+    worldCupQualifiersPool: [],
   };
 
+  evaluateNationalTeamOffers(save);
   return SaveGameSchema.parse(save);
 }
 
@@ -1413,6 +1432,8 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
 
   // 7b) Metas da diretoria, convites de tecnicos, encerramento de emprestimos e renovacao anual
   evaluateSeasonBoardAndJobOffers(save, standingsByLeagueId);
+  processSeasonNationalTeams(save, rng);
+  evaluateNationalTeamOffers(save);
   resolveEndOfSeasonLoans(save);
   processAnnualSquadRenewal(save, rng);
 
