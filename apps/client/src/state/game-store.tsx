@@ -2,6 +2,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -10,30 +11,19 @@ import {
 import {
   createMatchSession,
   simulateMatch,
-  type MatchInput,
-  type MatchResult,
   type MatchSession,
-  type MatchSessionState,
   type PlayerRole,
-  type PreferredSide,
   type PrimaryPosition,
   type TacticalSetup,
 } from '@misterfc/engine';
 import {
   acceptNationalTeamOffer,
-  advanceWeek,
   buildClubTeamSheet,
   buildFixtureMatchInput,
-  calculatePlayerAbility,
-  closeSeason,
   createScoutAssignment,
   evaluateContractRenewalProposal,
-  getClubFixtureForWeek,
-  getContractAlertLevel,
-  getNextClubFixture,
   promoteYouthPlayer,
   recalculateClubMonthlyPayroll,
-  recordCompletedMatchResult,
   renewPlayerContract,
   resignNationalTeam,
   respondToCounterOffer,
@@ -41,235 +31,77 @@ import {
   setNationalTeamCallUp,
   submitTransferOffer,
   type CalendarFixture,
-  type Club,
   type ContractRenewalDecision,
-  type CustomLineupOverride,
   type InfrastructurePillar,
-  type Manager,
   type MonthlyTrainingFocus,
   type Player,
   type SaveGame,
   type ScoutRegion,
-  type SeasonArchive,
   type SubmitOfferInput,
   type TransferActionResult,
-  type TrophyEntry,
 } from '@misterfc/world';
 import { createInitialSave } from '../data/default-pack.js';
-import { WebStorageAdapter, type StorageAdapter } from '../platform/storage-adapter.js';
+import {
+  AUTOSAVE_SLOT_ID,
+  DEFAULT_SLOT_ID,
+  IndexedDbStorageAdapter,
+  type SaveSlotSummary,
+  type StorageAdapter,
+} from '../platform/storage-adapter.js';
 import { getFormationSlots, type SupportedFormation } from '../utils/formations.js';
+import {
+  runAdvanceToHumanMatchTask,
+  runCloseSeasonTask,
+  runCommitAndAdvanceWeekTask,
+} from '../workers/simulation-tasks.js';
+import type {
+  ActiveMatchContext,
+  AppViewMode,
+  CustomLineupState,
+  GameContextValue,
+  GameMessage,
+  NewCareerOptions,
+  ScreenId,
+  SeasonSummaryData,
+  SimulationProgress,
+  ToastMessage,
+} from './game-types.js';
+import {
+  buildDefaultLineupState,
+  buildInitialMessages,
+  computeAutoBestLineup,
+  resolveHumanClub,
+  swapLineupPlayersState,
+  toLineupOverride,
+} from './lineup-helpers.js';
+import { SimulationRunner } from './simulation-runner.js';
 
-export type ScreenId =
-  | 'hub'
-  | 'messages'
-  | 'squad'
-  | 'market'
-  | 'finances'
-  | 'youth'
-  | 'club'
-  | 'standings'
-  | 'world'
-  | 'matchday';
-
-export type MessageCategory = 'mercado' | 'clube' | 'diretoria' | 'olheiros';
-
-export interface SeasonSummaryData {
-  year: number;
-  trophies: TrophyEntry[];
-  archives: SeasonArchive[];
-}
-
-export interface GameMessage {
-  id: string;
-  year: number;
-  week: number;
-  title: string;
-  body: string;
-  category: MessageCategory;
-  read: boolean;
-  actionScreen?: Exclude<ScreenId, 'matchday'>;
-  actionLabel?: string;
-}
-
-export interface ToastMessage {
-  type: 'info' | 'success' | 'error';
-  message: string;
-}
-
-export interface CustomLineupState {
-  starterIds: string[];
-  benchIds: string[];
-  roleBySlot: Record<string, PlayerRole>;
-}
-
-export interface ActiveMatchContext {
-  fixture: CalendarFixture;
-  input: MatchInput;
-  sessionState: MatchSessionState;
-  completedResult: MatchResult | null;
-  humanSide: 'home' | 'away';
-  isReplayDemo: boolean;
-}
-
-export interface GameContextValue {
-  save: SaveGame;
-  humanClub: Club;
-  humanManager: Manager | undefined;
-  clubPlayers: Player[];
-  activeScreen: ScreenId;
-  setActiveScreen: (screen: ScreenId) => void;
-  isMatchLocked: boolean;
-  isSeasonReadyToClose: boolean;
-  seasonSummaryModal: SeasonSummaryData | null;
-  closeCurrentSeason: () => void;
-  dismissSeasonSummary: () => void;
-  lineup: CustomLineupState;
-  activeMatch: ActiveMatchContext | null;
-  toast: ToastMessage | null;
-  dismissToast: () => void;
-  messages: GameMessage[];
-  unreadMessagesCount: number;
-  markMessageRead: (id: string) => void;
-  markAllMessagesRead: () => void;
-  switchHumanClub: (clubId: string) => void;
-  saveCareer: () => Promise<void>;
-  loadCareer: () => Promise<void>;
-  swapLineupPlayers: (playerAId: string, playerBId: string) => void;
-  autoPickBestLineup: () => void;
-  setSlotRole: (slotKey: string, role: PlayerRole) => void;
-  setFormation: (formation: SupportedFormation) => void;
-  updateCollectiveTactics: (patch: Partial<Omit<TacticalSetup, 'roleBySlot' | 'formation'>>) => void;
-  startHumanMatchDay: () => void;
-  startReplayDemo: () => void;
-  stepLiveMinute: () => void;
-  applyLiveSubstitution: (outPlayerId: string, inPlayerId: string, newRole?: PlayerRole) => boolean;
-  updateLiveTactics: (patch: Partial<TacticalSetup>) => void;
-  finishAndCommitMatch: () => void;
-  submitOffer: (input: Omit<SubmitOfferInput, 'id' | 'buyerClubId'>) => TransferActionResult;
-  replyToCounter: (offerId: string, accept: boolean, revisedAmount?: number) => TransferActionResult;
-  proposeContractRenewal: (
-    playerId: string,
-    durationMonths: 6 | 12 | 24,
-    proposedWage: number,
-  ) => ContractRenewalDecision;
-  acceptRenewalCounter: (
-    playerId: string,
-    durationMonths: 6 | 12 | 24,
-    wage: number,
-  ) => boolean;
-  assignScout: (region: ScoutRegion, targetPosition?: PrimaryPosition, maxAge?: number) => boolean;
-  setInfraInvestment: (pillar: InfrastructurePillar, monthlyAmount: number) => void;
-  setTrainingFocus: (focus: MonthlyTrainingFocus) => void;
-  toggleYouthIndividualFocus: (playerId: string) => void;
-  promoteYouth: (playerId: string) => boolean;
-  acceptNationalOffer: (offerId: string) => boolean;
-  resignCurrentNationalTeam: () => boolean;
-  updateNationalCallUp: (countryId: string, playerIds: ReadonlyArray<string> | null) => boolean;
-}
+export type {
+  ActiveMatchContext,
+  AppViewMode,
+  CustomLineupState,
+  GameContextValue,
+  GameMessage,
+  MessageCategory,
+  NewCareerOptions,
+  ScreenId,
+  SeasonSummaryData,
+  SimulationProgress,
+  ToastMessage,
+} from './game-types.js';
 
 const GameContext = createContext<GameContextValue | null>(null);
 
-function resolveHumanClub(save: SaveGame): Club {
-  const humanMgr =
-    save.database.managers.find((m) => save.humanManagerIds.includes(m.id) && m.clubId) ??
-    save.database.managers.find((m) => m.isHuman && m.clubId);
-
-  if (humanMgr?.clubId) {
-    const found = save.database.clubs.find((c) => c.id === humanMgr.clubId);
-    if (found) return found;
-  }
-  return save.database.clubs[0]!;
-}
-
-function buildDefaultLineupState(club: Club, clubPlayers: ReadonlyArray<Player>): CustomLineupState {
-  const sheet = buildClubTeamSheet(club, clubPlayers);
-  const starterIds = sheet.starters.map((p) => p.id);
-  const starterSet = new Set(starterIds);
-  const benchIds = clubPlayers
-    .filter((p) => !p.isYouth && !starterSet.has(p.id))
-    .sort((a, b) => b.currentAbility - a.currentAbility)
-    .map((p) => p.id);
-
-  const slots = getFormationSlots(club.defaultTactics.formation);
-  const roleBySlot: Record<string, PlayerRole> = {};
-  slots.forEach((slot) => {
-    roleBySlot[slot.slotKey] = club.defaultTactics.roleBySlot[slot.slotKey] ?? slot.defaultRole;
-  });
-
+function attachUiStateToSave(
+  save: SaveGame,
+  messages: ReadonlyArray<GameMessage>,
+  lineupByClub: Readonly<Record<string, CustomLineupState>>,
+): SaveGame {
   return {
-    starterIds,
-    benchIds,
-    roleBySlot,
-  };
-}
-
-function buildInitialMessages(save: SaveGame, club: Club): GameMessage[] {
-  const goal = save.boardGoals.find(
-    (g) => g.clubId === club.id && g.seasonYear === save.season.year,
-  );
-  const list: GameMessage[] = [
-    {
-      id: `msg_welcome_${save.season.year}_${club.id}`,
-      year: save.season.year,
-      week: save.season.currentWeek,
-      title: `Meta da Diretoria para ${save.season.year}`,
-      body: `Bem-vindo ao comando do ${club.name}. Nossa diretoria definiu como objetivo terminar no Top ${goal?.targetMaxPosition ?? 8} da liga principal e manter a confiança da torcida elevada (${club.fanTrust}%).`,
-      category: 'diretoria',
-      read: false,
-      actionScreen: 'hub',
-      actionLabel: 'Ver Painel',
-    },
-  ];
-
-  const expiring = save.database.players.filter(
-    (p) =>
-      p.clubId === club.id &&
-      !p.isYouth &&
-      getContractAlertLevel(p.contract.monthsRemaining) !== 'ok',
-  );
-  if (expiring.length > 0) {
-    list.push({
-      id: `msg_contracts_${save.season.year}_${club.id}`,
-      year: save.season.year,
-      week: save.season.currentWeek,
-      title: `${expiring.length} contrato(s) exigem atenção`,
-      body: `Jogadores como ${expiring[0]!.name} estão nos meses finais de vínculo e podem assinar pré-contrato com rivais se não houver renovação.`,
-      category: 'clube',
-      read: false,
-      actionScreen: 'finances',
-      actionLabel: 'Abrir Contratos',
-    });
-  }
-
-  return list;
-}
-
-function toLineupOverride(
-  club: Club,
-  lineup: CustomLineupState | undefined,
-): CustomLineupOverride | undefined {
-  if (!lineup || lineup.starterIds.length !== 11) {
-    return undefined;
-  }
-  const slots = getFormationSlots(club.defaultTactics.formation);
-  const assignedPositions: Record<string, PrimaryPosition> = {};
-  const assignedSides: Record<string, PreferredSide> = {};
-  const roles: Record<string, PlayerRole> = {};
-
-  lineup.starterIds.forEach((playerId, idx) => {
-    const meta = slots[idx];
-    if (!meta) return;
-    assignedPositions[playerId] = meta.position;
-    assignedSides[playerId] = meta.side;
-    roles[playerId] = lineup.roleBySlot[meta.slotKey] ?? meta.defaultRole;
-  });
-
-  return {
-    starterIds: lineup.starterIds,
-    benchIds: lineup.benchIds,
-    assignedPositions,
-    assignedSides,
-    roles,
+    ...save,
+    messages: [...messages],
+    customLineups: structuredClone(lineupByClub),
+    updatedAtIso: new Date().toISOString(),
   };
 }
 
@@ -277,29 +109,153 @@ export function GameProvider({
   children,
   initialSave,
   storageAdapter,
+  simulationRunner: injectedRunner,
 }: {
   children: ReactNode;
   initialSave?: SaveGame;
   storageAdapter?: StorageAdapter;
+  simulationRunner?: SimulationRunner;
 }) {
-  const storageRef = useRef<StorageAdapter>(storageAdapter ?? new WebStorageAdapter());
+  const storageRef = useRef<StorageAdapter>(storageAdapter ?? new IndexedDbStorageAdapter());
+  const runnerRef = useRef<SimulationRunner>(injectedRunner ?? new SimulationRunner());
+  const ownsRunnerRef = useRef<boolean>(!injectedRunner);
   const sessionRef = useRef<MatchSession | null>(null);
   const offerSeqRef = useRef(1);
   const scoutSeqRef = useRef(1);
   const msgSeqRef = useRef(1);
+  const bootStartedRef = useRef(false);
 
-  const [save, setSave] = useState<SaveGame>(() => initialSave ?? createInitialSave());
+  const fallbackSaveRef = useRef<SaveGame | null>(null);
+  if (!fallbackSaveRef.current) {
+    fallbackSaveRef.current = initialSave ?? createInitialSave();
+  }
+
+  const [viewMode, setViewMode] = useState<AppViewMode>(() =>
+    initialSave ? 'playing' : 'booting',
+  );
+  const [saveSlots, setSaveSlots] = useState<SaveSlotSummary[]>([]);
+  const [availablePacks, setAvailablePacks] = useState<string[]>(['default_br']);
+  const [activeSlotId, setActiveSlotId] = useState<string>(DEFAULT_SLOT_ID);
+  const [simulationProgress, setSimulationProgress] = useState<SimulationProgress | null>(null);
+
+  const [save, setSave] = useState<SaveGame>(() => fallbackSaveRef.current!);
   const [activeScreen, setActiveScreenRaw] = useState<ScreenId>('hub');
-  const [lineupByClub, setLineupByClub] = useState<Record<string, CustomLineupState>>({});
+  const [lineupByClub, setLineupByClub] = useState<Record<string, CustomLineupState>>(() =>
+    structuredClone(fallbackSaveRef.current!.customLineups ?? {}),
+  );
   const [activeMatch, setActiveMatch] = useState<ActiveMatchContext | null>(null);
   const [seasonSummaryModal, setSeasonSummaryModal] = useState<SeasonSummaryData | null>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [messages, setMessages] = useState<GameMessage[]>(() => {
-    const initSave = initialSave ?? createInitialSave();
-    return buildInitialMessages(initSave, resolveHumanClub(initSave));
+    const initSave = fallbackSaveRef.current!;
+    return initSave.messages && initSave.messages.length > 0
+      ? initSave.messages
+      : buildInitialMessages(initSave, resolveHumanClub(initSave));
   });
 
   const isMatchLocked = activeMatch !== null;
+
+  useEffect(() => {
+    const owns = ownsRunnerRef.current;
+    const runner = runnerRef.current;
+    return () => {
+      if (owns) {
+        runner.dispose();
+      }
+    };
+  }, []);
+
+  const refreshSlots = useCallback(async () => {
+    const [slots, packs] = await Promise.all([
+      storageRef.current.listSlots(),
+      storageRef.current.listPacks(),
+    ]);
+    setSaveSlots(slots);
+    setAvailablePacks(packs);
+  }, []);
+
+  const persistAutosave = useCallback(
+    async (
+      nextSave: SaveGame,
+      nextMessages: ReadonlyArray<GameMessage>,
+      nextLineups: Readonly<Record<string, CustomLineupState>>,
+    ) => {
+      try {
+        const snapshot = attachUiStateToSave(nextSave, nextMessages, nextLineups);
+        await storageRef.current.saveSlot(AUTOSAVE_SLOT_ID, snapshot, {
+          name: 'Autosave',
+          isAutosave: true,
+        });
+        await storageRef.current.setLastPlayedSlotId(AUTOSAVE_SLOT_ID);
+        await refreshSlots();
+      } catch {
+        // Nao bloqueia o fluxo do jogo se persistencia automatica falhar
+      }
+    },
+    [refreshSlots],
+  );
+
+  // Boot automatico: quando initialSave nao e fornecido, retoma ultimo slot salvo ou abre StartScreen
+  useEffect(() => {
+    if (initialSave || bootStartedRef.current) {
+      if (initialSave && !bootStartedRef.current) {
+        bootStartedRef.current = true;
+        void refreshSlots();
+      }
+      return;
+    }
+    bootStartedRef.current = true;
+
+    let cancelled = false;
+    const bootstrap = async () => {
+      try {
+        const [slots, packs, lastSlotId] = await Promise.all([
+          storageRef.current.listSlots(),
+          storageRef.current.listPacks(),
+          storageRef.current.getLastPlayedSlotId(),
+        ]);
+        if (cancelled) return;
+        setSaveSlots(slots);
+        setAvailablePacks(packs);
+
+        const targetSlotId =
+          lastSlotId && slots.some((s) => s.slotId === lastSlotId)
+            ? lastSlotId
+            : slots[0]?.slotId;
+
+        if (targetSlotId) {
+          const loaded = await storageRef.current.loadSlot(targetSlotId);
+          if (cancelled) return;
+          setSave(loaded.save);
+          setActiveSlotId(targetSlotId);
+          setLineupByClub(structuredClone(loaded.save.customLineups ?? {}));
+          setMessages(
+            loaded.save.messages && loaded.save.messages.length > 0
+              ? loaded.save.messages
+              : buildInitialMessages(loaded.save, resolveHumanClub(loaded.save)),
+          );
+          if (loaded.migratedFrom) {
+            setToast({
+              type: 'info',
+              message: `Save migrado automaticamente de v${loaded.migratedFrom} para v${loaded.save.schemaVersion}.`,
+            });
+          }
+          setViewMode('playing');
+          return;
+        }
+      } catch {
+        if (cancelled) return;
+      }
+      if (!cancelled) {
+        setViewMode('start');
+      }
+    };
+
+    void bootstrap();
+    return () => {
+      cancelled = true;
+    };
+  }, [initialSave, refreshSlots]);
 
   const setActiveScreen = useCallback(
     (screen: ScreenId) => {
@@ -311,13 +267,20 @@ export function GameProvider({
     [isMatchLocked],
   );
 
-  const pushMessage = useCallback(
-    (msg: Omit<GameMessage, 'id' | 'read'>) => {
-      const id = `msg_${msg.year}_${msg.week}_${msgSeqRef.current++}`;
-      setMessages((prev) => [{ ...msg, id, read: false }, ...prev].slice(0, 60));
-    },
-    [],
-  );
+  const openStartScreen = useCallback(() => {
+    if (isMatchLocked) return;
+    void refreshSlots();
+    setViewMode('start');
+  }, [isMatchLocked, refreshSlots]);
+
+  const resumeCurrentCareer = useCallback(() => {
+    setViewMode('playing');
+  }, []);
+
+  const pushMessage = useCallback((msg: Omit<GameMessage, 'id' | 'read'>) => {
+    const id = `msg_${msg.year}_${msg.week}_${msgSeqRef.current++}`;
+    setMessages((prev) => [{ ...msg, id, read: false }, ...prev].slice(0, 60));
+  }, []);
 
   const markMessageRead = useCallback((id: string) => {
     setMessages((prev) => prev.map((m) => (m.id === id ? { ...m, read: true } : m)));
@@ -339,13 +302,17 @@ export function GameProvider({
       save.database.managers.find((m) => m.isHuman),
     [save.database.managers, save.humanManagerIds],
   );
-  const isSeasonReadyToClose = useMemo(
-    () => getNextClubFixture(save, humanClub.id) === undefined,
-    [humanClub.id, save],
-  );
   const clubPlayers = useMemo(
     () => save.database.players.filter((p) => p.clubId === humanClub.id),
     [save.database.players, humanClub.id],
+  );
+
+  const isSeasonReadyToClose = useMemo(
+    () =>
+      !save.season.fixtures.some(
+        (f) => !f.played && (f.homeClubId === humanClub.id || f.awayClubId === humanClub.id),
+      ),
+    [humanClub.id, save.season.fixtures],
   );
 
   const lineup = useMemo(() => {
@@ -418,31 +385,112 @@ export function GameProvider({
     [isMatchLocked, save],
   );
 
-  const saveCareer = useCallback(async () => {
-    if (isMatchLocked) return;
-    await storageRef.current.writeJson('saves/active.json', save);
-    setToast({
-      type: 'success',
-      message: `Carreira salva (Semana ${save.season.currentWeek}/${save.season.year}).`,
-    });
-  }, [isMatchLocked, save]);
+  const saveCareer = useCallback(
+    async (slotId?: string, slotName?: string) => {
+      if (isMatchLocked) return;
+      const targetSlot = slotId ?? (activeSlotId === AUTOSAVE_SLOT_ID ? DEFAULT_SLOT_ID : activeSlotId);
+      try {
+        const snapshot = attachUiStateToSave(save, messages, lineupByClub);
+        await storageRef.current.saveSlot(targetSlot, snapshot, {
+          name: slotName,
+          isAutosave: targetSlot === AUTOSAVE_SLOT_ID,
+        });
+        await storageRef.current.setLastPlayedSlotId(targetSlot);
+        setActiveSlotId(targetSlot);
+        setSave(snapshot);
+        await refreshSlots();
+        setToast({
+          type: 'success',
+          message: `Carreira salva (Semana ${save.season.currentWeek}/${save.season.year}).`,
+        });
+      } catch {
+        setToast({ type: 'error', message: 'Não foi possível salvar a carreira.' });
+      }
+    },
+    [activeSlotId, isMatchLocked, lineupByClub, messages, refreshSlots, save],
+  );
 
-  const loadCareer = useCallback(async () => {
-    if (isMatchLocked) return;
-    try {
-      const loaded = await storageRef.current.readJson<SaveGame>('saves/active.json');
+  const loadCareer = useCallback(
+    async (slotId?: string) => {
+      if (isMatchLocked) return;
+      const targetSlot = slotId ?? activeSlotId;
+      try {
+        const loaded = await storageRef.current.loadSlot(targetSlot);
+        sessionRef.current = null;
+        setActiveMatch(null);
+        setSeasonSummaryModal(null);
+        setSave(loaded.save);
+        setActiveSlotId(targetSlot);
+        setLineupByClub(structuredClone(loaded.save.customLineups ?? {}));
+        setMessages(
+          loaded.save.messages && loaded.save.messages.length > 0
+            ? loaded.save.messages
+            : buildInitialMessages(loaded.save, resolveHumanClub(loaded.save)),
+        );
+        await storageRef.current.setLastPlayedSlotId(targetSlot);
+        await refreshSlots();
+        setActiveScreenRaw('hub');
+        setViewMode('playing');
+        setToast({
+          type: 'success',
+          message: loaded.migratedFrom
+            ? `Save migrado (v${loaded.migratedFrom} → v${loaded.save.schemaVersion}) e carregado.`
+            : `Save carregado (Semana ${loaded.save.season.currentWeek}/${loaded.save.season.year}).`,
+        });
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : 'Nenhum save salvo encontrado ainda.';
+        setToast({ type: 'error', message: detail });
+      }
+    },
+    [activeSlotId, isMatchLocked, refreshSlots],
+  );
+
+  const startNewCareer = useCallback(
+    async (options: NewCareerOptions) => {
+      const seed = options.seed ?? 20260101;
+      const newSave = createInitialSave(options.clubId, seed);
+      const club = resolveHumanClub(newSave);
+      const initMsgs = buildInitialMessages(newSave, club);
+      const targetSlot = options.slotId ?? DEFAULT_SLOT_ID;
+      const snapshot = attachUiStateToSave(newSave, initMsgs, {});
+
       sessionRef.current = null;
       setActiveMatch(null);
-      setSave(loaded);
-      setMessages(buildInitialMessages(loaded, resolveHumanClub(loaded)));
+      setSeasonSummaryModal(null);
+      setSave(snapshot);
+      setMessages(initMsgs);
+      setLineupByClub({});
+      setActiveSlotId(targetSlot);
+      setActiveScreenRaw('hub');
+      setViewMode('playing');
+
+      try {
+        await storageRef.current.saveSlot(targetSlot, snapshot, {
+          name: options.slotName?.trim() || `Carreira · ${club.name}`,
+          isAutosave: false,
+        });
+        await storageRef.current.setLastPlayedSlotId(targetSlot);
+        await refreshSlots();
+      } catch {
+        // Mantem carreira em memoria mesmo se o storage falhar
+      }
+
       setToast({
         type: 'success',
-        message: `Save carregado (Semana ${loaded.season.currentWeek}/${loaded.season.year}).`,
+        message: `Nova carreira iniciada no comando do ${club.name}!`,
       });
-    } catch {
-      setToast({ type: 'error', message: 'Nenhum save salvo encontrado ainda.' });
-    }
-  }, [isMatchLocked]);
+    },
+    [refreshSlots],
+  );
+
+  const deleteCareerSlot = useCallback(
+    async (slotId: string) => {
+      await storageRef.current.deleteSlot(slotId);
+      await refreshSlots();
+      setToast({ type: 'info', message: 'Slot de save removido.' });
+    },
+    [refreshSlots],
+  );
 
   const swapLineupPlayers = useCallback(
     (playerAId: string, playerBId: string) => {
@@ -464,113 +512,21 @@ export function GameProvider({
         return;
       }
 
-      setLineupByClub((prev) => {
-        const current = prev[humanClub.id] ?? lineup;
-        const starters = [...current.starterIds];
-        const bench = [...current.benchIds];
-        const sA = starters.indexOf(playerAId);
-        const sB = starters.indexOf(playerBId);
-        const bA = bench.indexOf(playerAId);
-        const bB = bench.indexOf(playerBId);
-
-        if (sA >= 0 && sB >= 0) {
-          starters[sA] = playerBId;
-          starters[sB] = playerAId;
-        } else if (sA >= 0 && bB >= 0) {
-          starters[sA] = playerBId;
-          bench[bB] = playerAId;
-        } else if (bA >= 0 && sB >= 0) {
-          starters[sB] = playerAId;
-          bench[bA] = playerBId;
-        } else if (bA >= 0 && bB >= 0) {
-          bench[bA] = playerBId;
-          bench[bB] = playerAId;
-        }
-
-        return {
-          ...prev,
-          [humanClub.id]: {
-            ...current,
-            starterIds: starters,
-            benchIds: bench,
-          },
-        };
-      });
+      setLineupByClub((prev) => ({
+        ...prev,
+        [humanClub.id]: swapLineupPlayersState(prev[humanClub.id] ?? lineup, playerAId, playerBId),
+      }));
     },
     [clubPlayers, humanClub.id, lineup],
   );
 
   const autoPickBestLineup = useCallback(() => {
-    const slots = getFormationSlots(humanClub.defaultTactics.formation);
-    const available = clubPlayers
-      .filter(
-        (p) =>
-          !p.isYouth &&
-          p.status === 'disponivel' &&
-          p.suspensionGamesRemaining === 0 &&
-          p.injuryDaysRemaining === 0,
-      )
-      .sort((a, b) => calculatePlayerAbility(b) - calculatePlayerAbility(a));
-
-    const pool =
-      available.length >= 11
-        ? available
-        : clubPlayers.filter((p) => !p.isYouth).sort((a, b) => b.currentAbility - a.currentAbility);
-
-    const usedIds = new Set<string>();
-    const starterIds: string[] = [];
-
-    for (const slot of slots) {
-      const candidate =
-        // 1) Posicao e lado exatos
-        pool.find(
-          (p) =>
-            !usedIds.has(p.id) &&
-            p.position === slot.position &&
-            (p.preferredSide === slot.side ||
-              p.preferredSide === 'ambos' ||
-              slot.side === 'centro'),
-        ) ??
-        // 2) Posicao primaria
-        pool.find((p) => !usedIds.has(p.id) && p.position === slot.position) ??
-        // 3) Posicao secundaria (exceto GOL)
-        pool.find(
-          (p) =>
-            !usedIds.has(p.id) &&
-            !p.isGoalkeeper &&
-            slot.position !== 'GOL' &&
-            p.secondaryPositions.includes(slot.position),
-        ) ??
-        // 4) Melhor restante disponivel
-        pool.find((p) => !usedIds.has(p.id) && (slot.position === 'GOL' || !p.isGoalkeeper)) ??
-        pool.find((p) => !usedIds.has(p.id));
-
-      if (candidate) {
-        usedIds.add(candidate.id);
-        starterIds.push(candidate.id);
-      }
-    }
-
-    const benchIds = pool
-      .filter((p) => !usedIds.has(p.id))
-      .sort((a, b) => b.currentAbility - a.currentAbility)
-      .map((p) => p.id);
-
-    const roleBySlot: Record<string, PlayerRole> = {};
-    slots.forEach((slot) => {
-      roleBySlot[slot.slotKey] = lineup.roleBySlot[slot.slotKey] ?? slot.defaultRole;
-    });
-
     setLineupByClub((prev) => ({
       ...prev,
-      [humanClub.id]: {
-        starterIds,
-        benchIds,
-        roleBySlot,
-      },
+      [humanClub.id]: computeAutoBestLineup(humanClub, clubPlayers, lineup.roleBySlot),
     }));
     setToast({ type: 'success', message: 'Escalação ideal aplicada para a formação atual.' });
-  }, [clubPlayers, humanClub.defaultTactics.formation, humanClub.id, lineup.roleBySlot]);
+  }, [clubPlayers, humanClub, lineup.roleBySlot]);
 
   const setSlotRole = useCallback(
     (slotKey: string, role: PlayerRole) => {
@@ -638,64 +594,76 @@ export function GameProvider({
     [humanClub.id, mutateSave],
   );
 
-  const startHumanMatchDay = useCallback(() => {
-    const workingSave = structuredClone(save);
-    let fixture = getClubFixtureForWeek(
-      workingSave,
-      humanClub.id,
-      workingSave.season.currentWeek,
-    );
+  const openMatchFromResult = useCallback(
+    (workingSave: SaveGame, fixture: CalendarFixture | null) => {
+      if (!fixture) {
+        setSave(workingSave);
+        setToast({
+          type: 'info',
+          message: 'Todos os jogos da temporada concluídos. Encerre a temporada no Painel.',
+        });
+        return;
+      }
 
-    // Avanca automaticamente semanas vazias da temporada atual ate o proximo jogo
-    let safety = 0;
-    while (!fixture && workingSave.season.currentWeek < 52 && safety < 52) {
-      advanceWeek(workingSave, undefined, { autoCloseSeason: false });
-      safety++;
-      fixture = getClubFixtureForWeek(
-        workingSave,
-        humanClub.id,
-        workingSave.season.currentWeek,
+      const updatedClub =
+        workingSave.database.clubs.find((c) => c.id === humanClub.id) ?? humanClub;
+      const updatedPlayers = workingSave.database.players.filter((p) => p.clubId === humanClub.id);
+      const customSheet = buildClubTeamSheet(
+        updatedClub,
+        updatedPlayers,
+        toLineupOverride(updatedClub, lineup),
       );
-    }
-
-    if (!fixture) {
-      setSave(workingSave);
-      setToast({
-        type: 'info',
-        message: 'Todos os jogos da temporada concluídos. Encerre a temporada no Painel.',
+      const input = buildFixtureMatchInput(workingSave, fixture, {
+        [humanClub.id]: customSheet,
       });
+      if (!input) {
+        setToast({ type: 'error', message: 'Não foi possível montar a partida desta rodada.' });
+        return;
+      }
+
+      const session = createMatchSession(input);
+      sessionRef.current = session;
+      setSave(workingSave);
+      setActiveMatch({
+        fixture,
+        input,
+        sessionState: session.getState(),
+        completedResult: null,
+        humanSide: fixture.homeClubId === humanClub.id ? 'home' : 'away',
+        isReplayDemo: false,
+      });
+      setActiveScreenRaw('matchday');
+    },
+    [humanClub, lineup],
+  );
+
+  const startHumanMatchDay = useCallback(() => {
+    const runner = runnerRef.current;
+    if (!runner.supportsWorker()) {
+      const outcome = runAdvanceToHumanMatchTask(save, humanClub.id);
+      openMatchFromResult(outcome.save, outcome.fixture);
       return;
     }
 
-    const updatedClub =
-      workingSave.database.clubs.find((c) => c.id === humanClub.id) ?? humanClub;
-    const updatedPlayers = workingSave.database.players.filter((p) => p.clubId === humanClub.id);
-    const customSheet = buildClubTeamSheet(
-      updatedClub,
-      updatedPlayers,
-      toLineupOverride(updatedClub, lineup),
-    );
-    const input = buildFixtureMatchInput(workingSave, fixture, {
-      [humanClub.id]: customSheet,
+    setSimulationProgress({
+      percent: 10,
+      label: 'Preparando próxima partida...',
+      currentWeek: save.season.currentWeek,
     });
-    if (!input) {
-      setToast({ type: 'error', message: 'Não foi possível montar a partida desta rodada.' });
-      return;
-    }
-
-    const session = createMatchSession(input);
-    sessionRef.current = session;
-    setSave(workingSave);
-    setActiveMatch({
-      fixture,
-      input,
-      sessionState: session.getState(),
-      completedResult: null,
-      humanSide: fixture.homeClubId === humanClub.id ? 'home' : 'away',
-      isReplayDemo: false,
-    });
-    setActiveScreenRaw('matchday');
-  }, [humanClub, lineup, save]);
+    void runner
+      .advanceToHumanMatch(save, humanClub.id, setSimulationProgress)
+      .then((outcome) => {
+        setSimulationProgress(null);
+        openMatchFromResult(outcome.save, outcome.fixture);
+      })
+      .catch((err) => {
+        setSimulationProgress(null);
+        setToast({
+          type: 'error',
+          message: err instanceof Error ? err.message : 'Erro ao avançar até a partida.',
+        });
+      });
+  }, [humanClub.id, openMatchFromResult, save]);
 
   const startReplayDemo = useCallback(() => {
     const sampleClubA = humanClub;
@@ -824,6 +792,35 @@ export function GameProvider({
     [activeMatch],
   );
 
+  const applyCommitOutcome = useCallback(
+    (draft: SaveGame, newReports: number) => {
+      let nextMessages = messages;
+      if (newReports > 0) {
+        const id = `msg_${draft.season.year}_${draft.season.currentWeek}_${msgSeqRef.current++}`;
+        const reportMsg: GameMessage = {
+          id,
+          year: draft.season.year,
+          week: draft.season.currentWeek,
+          title: `${newReports} novo(s) relatório(s) de olheiros`,
+          body: 'Novas avaliações de Habilidade (faixa estimada) chegaram do setor de olheiros.',
+          category: 'olheiros',
+          read: false,
+          actionScreen: 'market',
+          actionLabel: 'Abrir Olheiros',
+        };
+        nextMessages = [reportMsg, ...messages].slice(0, 60);
+        setMessages(nextMessages);
+      }
+
+      setSave(draft);
+      sessionRef.current = null;
+      setActiveMatch(null);
+      setActiveScreenRaw('hub');
+      void persistAutosave(draft, nextMessages, lineupByClub);
+    },
+    [lineupByClub, messages, persistAutosave],
+  );
+
   const finishAndCommitMatch = useCallback(() => {
     if (!activeMatch) return;
 
@@ -837,74 +834,119 @@ export function GameProvider({
     const result = activeMatch.completedResult ?? sessionRef.current?.finish();
     if (!result) return;
 
-    const draft = structuredClone(save);
-    recordCompletedMatchResult(draft, activeMatch.fixture.id, result);
-    const anotherMatchSameWeek = getClubFixtureForWeek(
-      draft,
-      humanClub.id,
-      draft.season.currentWeek,
-    );
-    const reportsBefore = draft.scoutReports.length;
-    if (!anotherMatchSameWeek) {
-      advanceWeek(draft, undefined, { autoCloseSeason: false });
+    const runner = runnerRef.current;
+    if (!runner.supportsWorker()) {
+      const outcome = runCommitAndAdvanceWeekTask(
+        save,
+        activeMatch.fixture.id,
+        result,
+        humanClub.id,
+      );
+      applyCommitOutcome(outcome.save, outcome.newReportsCount);
+      return;
     }
-    const newReports = draft.scoutReports.length - reportsBefore;
 
-    setSave(draft);
-    sessionRef.current = null;
-    setActiveMatch(null);
-    setActiveScreenRaw('hub');
-
-    if (newReports > 0) {
-      pushMessage({
-        year: draft.season.year,
-        week: draft.season.currentWeek,
-        title: `${newReports} novo(s) relatório(s) de olheiros`,
-        body: 'Novas avaliações de Habilidade (faixa estimada) chegaram do setor de olheiros.',
-        category: 'olheiros',
-        actionScreen: 'market',
-        actionLabel: 'Abrir Olheiros',
+    setSimulationProgress({
+      percent: 20,
+      label: `Avançando rodada ${save.season.currentWeek}/52...`,
+      currentWeek: save.season.currentWeek,
+    });
+    void runner
+      .commitAndAdvanceWeek(
+        save,
+        activeMatch.fixture.id,
+        result,
+        humanClub.id,
+        setSimulationProgress,
+      )
+      .then((outcome) => {
+        setSimulationProgress(null);
+        applyCommitOutcome(outcome.save, outcome.newReportsCount);
+      })
+      .catch((err) => {
+        setSimulationProgress(null);
+        setToast({
+          type: 'error',
+          message: err instanceof Error ? err.message : 'Erro ao concluir rodada.',
+        });
       });
-    }
-  }, [activeMatch, humanClub.id, pushMessage, save]);
+  }, [activeMatch, applyCommitOutcome, humanClub.id, save]);
+
+  const applyCloseSeasonOutcome = useCallback(
+    (
+      draft: SaveGame,
+      closingYear: number,
+      trophies: SeasonSummaryData['trophies'],
+      archives: SeasonSummaryData['archives'],
+    ) => {
+      let nextMessages = messages;
+      const humanOffers = draft.nationalTeamOffers.filter((o) =>
+        draft.humanManagerIds.includes(o.managerId),
+      );
+      if (humanOffers.length > 0) {
+        const id = `msg_${draft.season.year}_${draft.season.currentWeek}_${msgSeqRef.current++}`;
+        const offerMsg: GameMessage = {
+          id,
+          year: draft.season.year,
+          week: draft.season.currentWeek,
+          title: `${humanOffers.length} convite(s) de seleção disponíveis`,
+          body: 'Seleções nacionais enviaram propostas para você assumir o comando no próximo ciclo internacional.',
+          category: 'diretoria',
+          read: false,
+          actionScreen: 'world',
+          actionLabel: 'Ver Seleções',
+        };
+        nextMessages = [offerMsg, ...messages].slice(0, 60);
+        setMessages(nextMessages);
+      }
+
+      setSave(draft);
+      setSeasonSummaryModal({
+        year: closingYear,
+        trophies,
+        archives,
+      });
+      setToast({
+        type: 'success',
+        message: `Temporada ${closingYear} encerrada! Confira os campeões.`,
+      });
+      void persistAutosave(draft, nextMessages, lineupByClub);
+    },
+    [lineupByClub, messages, persistAutosave],
+  );
 
   const closeCurrentSeason = useCallback(() => {
-    const closingYear = save.season.year;
-    const draft = structuredClone(save);
-    while (draft.season.currentWeek < 52) {
-      advanceWeek(draft, undefined, { autoCloseSeason: false });
+    const runner = runnerRef.current;
+    if (!runner.supportsWorker()) {
+      const outcome = runCloseSeasonTask(save);
+      applyCloseSeasonOutcome(outcome.save, outcome.closingYear, outcome.trophies, outcome.archives);
+      return;
     }
-    advanceWeek(draft, undefined, { autoCloseSeason: false });
-    closeSeason(draft);
 
-    const trophies = draft.trophyRoom.filter((t) => t.year === closingYear);
-    const archives = draft.archives.filter((a) => a.year === closingYear);
-
-    setSave(draft);
-    setSeasonSummaryModal({
-      year: closingYear,
-      trophies,
-      archives,
+    setSimulationProgress({
+      percent: 5,
+      label: `Encerrando temporada ${save.season.year}...`,
+      currentWeek: save.season.currentWeek,
     });
-    const humanOffers = draft.nationalTeamOffers.filter((o) =>
-      draft.humanManagerIds.includes(o.managerId),
-    );
-    if (humanOffers.length > 0) {
-      pushMessage({
-        year: draft.season.year,
-        week: draft.season.currentWeek,
-        title: `${humanOffers.length} convite(s) de seleção disponíveis`,
-        body: 'Seleções nacionais enviaram propostas para você assumir o comando no próximo ciclo internacional.',
-        category: 'diretoria',
-        actionScreen: 'world',
-        actionLabel: 'Ver Seleções',
+    void runner
+      .closeSeason(save, setSimulationProgress)
+      .then((outcome) => {
+        setSimulationProgress(null);
+        applyCloseSeasonOutcome(
+          outcome.save,
+          outcome.closingYear,
+          outcome.trophies,
+          outcome.archives,
+        );
+      })
+      .catch((err) => {
+        setSimulationProgress(null);
+        setToast({
+          type: 'error',
+          message: err instanceof Error ? err.message : 'Erro ao encerrar temporada.',
+        });
       });
-    }
-    setToast({
-      type: 'success',
-      message: `Temporada ${closingYear} encerrada! Confira os campeões.`,
-    });
-  }, [pushMessage, save]);
+  }, [applyCloseSeasonOutcome, save]);
 
   const dismissSeasonSummary = useCallback(() => {
     setSeasonSummaryModal(null);
@@ -1172,6 +1214,16 @@ export function GameProvider({
   );
 
   const value: GameContextValue = {
+    viewMode,
+    openStartScreen,
+    resumeCurrentCareer,
+    saveSlots,
+    activeSlotId,
+    availablePacks,
+    refreshSlots,
+    startNewCareer,
+    deleteCareerSlot,
+    simulationProgress,
     save,
     humanClub,
     humanManager,

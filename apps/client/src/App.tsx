@@ -10,6 +10,7 @@ import { MatchDayScreen } from './screens/MatchDayScreen.js';
 import { MessagesScreen } from './screens/MessagesScreen.js';
 import { SquadTacticsScreen } from './screens/SquadTacticsScreen.js';
 import { StandingsScreen } from './screens/StandingsScreen.js';
+import { StartScreen } from './screens/StartScreen.js';
 import { WorldHistoryScreen } from './screens/WorldHistoryScreen.js';
 import { YouthAcademyScreen } from './screens/YouthAcademyScreen.js';
 import { GameProvider, useGame } from './state/game-store.js';
@@ -34,6 +35,28 @@ function ActiveScreenView() {
   );
 }
 
+function RootRouter() {
+  const { viewMode } = useGame();
+
+  if (viewMode === 'booting') {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-950 text-sm text-slate-300">
+        Carregando carreira...
+      </div>
+    );
+  }
+
+  if (viewMode === 'start') {
+    return <StartScreen />;
+  }
+
+  return (
+    <AppShell>
+      <ActiveScreenView />
+    </AppShell>
+  );
+}
+
 export function App({
   initialSave,
   storageAdapter,
@@ -43,9 +66,7 @@ export function App({
 } = {}) {
   return (
     <GameProvider initialSave={initialSave} storageAdapter={storageAdapter}>
-      <AppShell>
-        <ActiveScreenView />
-      </AppShell>
+      <RootRouter />
     </GameProvider>
   );
 }

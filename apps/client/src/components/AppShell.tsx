@@ -47,7 +47,8 @@ export function AppShell({ children }: { children: ReactNode }) {
     unreadMessagesCount,
     switchHumanClub,
     saveCareer,
-    loadCareer,
+    openStartScreen,
+    simulationProgress,
     toast,
     dismissToast,
   } = useGame();
@@ -55,6 +56,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (isMatchLocked) return;
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+        event.preventDefault();
+        void saveCareer();
+        return;
+      }
+
+      if (event.key === 'F2') {
+        event.preventDefault();
+        void saveCareer();
+        return;
+      }
+
       const tag = (event.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') {
         return;
@@ -66,10 +80,6 @@ export function AppShell({ children }: { children: ReactNode }) {
         if (screen) {
           setActiveScreen(screen.id);
         }
-      }
-      if (event.key === 'F2') {
-        event.preventDefault();
-        void saveCareer();
       }
     };
 
@@ -194,7 +204,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 disabled={isMatchLocked}
                 value={humanClub.id}
                 onChange={(e) => switchHumanClub(e.target.value)}
-                className="min-h-[34px] rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                className="min-h-[34px] max-w-[160px] rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-none"
               >
                 {save.database.clubs.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -207,7 +217,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 type="button"
                 disabled={isMatchLocked}
                 onClick={() => void saveCareer()}
-                title="Salvar progresso (F2)"
+                title="Salvar progresso (Ctrl+S)"
                 className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Save className="h-3.5 w-3.5 text-emerald-400" />
@@ -217,15 +227,41 @@ export function AppShell({ children }: { children: ReactNode }) {
               <button
                 type="button"
                 disabled={isMatchLocked}
-                onClick={() => void loadCareer()}
+                onClick={openStartScreen}
+                title="Carregar slot ou iniciar novo jogo"
                 className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-200 hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <FolderOpen className="h-3.5 w-3.5 text-sky-400" />
-                <span className="hidden sm:inline">Carregar</span>
+                <span className="hidden sm:inline">Carregar / Menu</span>
               </button>
             </div>
           </div>
         </header>
+
+        {simulationProgress && (
+          <div
+            data-testid="simulation-progress"
+            className="shrink-0 border-b border-emerald-500/30 bg-emerald-950/60 px-4 py-1.5"
+          >
+            <div className="mx-auto flex max-w-7xl items-center gap-3 text-[11px] text-emerald-200">
+              <span className="shrink-0 font-semibold">{simulationProgress.label}</span>
+              <div
+                role="progressbar"
+                aria-label="Progresso da simulação"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={simulationProgress.percent}
+                className="h-2 flex-1 overflow-hidden rounded-full bg-slate-800"
+              >
+                <div
+                  className="h-full rounded-full bg-emerald-400 transition-all duration-150"
+                  style={{ width: `${Math.max(4, Math.min(100, simulationProgress.percent))}%` }}
+                />
+              </div>
+              <span className="shrink-0 tabular-nums font-bold">{simulationProgress.percent}%</span>
+            </div>
+          </div>
+        )}
 
         {toast && (
           <div className="pointer-events-none absolute inset-x-0 top-14 z-40 flex justify-center px-4">
