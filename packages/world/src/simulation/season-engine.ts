@@ -8,14 +8,20 @@ import {
 } from '../competitions/index.js';
 import {
   evaluateManagerDismissals,
+  generateInitialDirectors,
+  generateSponsorshipOffersForClub,
   generateUnemployedJobOffers,
+  getClubStadium,
   getDmEnergyRecoveryBonus,
   getDmWeeklyRecoveryDays,
+  getEffectiveStadiumCapacity,
   initializeManagerCareerHistories,
   processMonthlyClubFinances,
   processMonthlyContracts,
   processMonthlyTraining,
   processWeeklyScouting,
+  runAutoFinanceManagement,
+  upsertAllClubsMonthlyFinanceSummaries,
 } from '../management/index.js';
 import {
   SAVE_SCHEMA_VERSION,
@@ -105,6 +111,10 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     defendingChampions: {},
     boardGoals: buildInitialBoardGoals(hydratedDatabase, year),
     monthlyFinances: [],
+    financeTransactions: [],
+    annualFinances: [],
+    sponsorshipOffers: [],
+    directors: generateInitialDirectors(hydratedDatabase, createSeededRng(options.seed + 4241)),
     jobOffers: [],
     clubVacancyWeeks: {},
     retiredPlayerIds: [],
@@ -121,6 +131,12 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
   evaluateNationalTeamOffers(save);
   const parsed = SaveGameSchema.parse(save);
   initializeManagerCareerHistories(parsed);
+  const initSponsorRng = createSeededRng(options.seed + 911);
+  for (const mgr of parsed.database.managers) {
+    if (mgr.isHuman && mgr.clubId) {
+      generateSponsorshipOffersForClub(parsed, mgr.clubId, initSponsorRng);
+    }
+  }
   return parsed;
 }
 
@@ -177,6 +193,7 @@ export function advanceWeek(
       save.database.rivalries,
     );
 
+    const homeStadium = getClubStadium(save.database, homeClub);
     const result = simulateMatch(
       {
         schemaVersion: SCHEMA_VERSION,
@@ -189,8 +206,8 @@ export function advanceWeek(
           isKnockout: fixture.isKnockout,
           allowPenalties: resolveFixtureAllowPenalties(save, fixture),
           matchWeight: Math.min(5, comp.matchWeight * rivalryMult),
-          stadiumCapacity: homeClub.stadiumCapacity,
-          pitchCondition: homeClub.pitchCondition,
+          stadiumCapacity: getEffectiveStadiumCapacity(homeStadium),
+          pitchCondition: homeStadium.pitchCondition,
           mode: 'fast',
         },
       },
@@ -244,27 +261,66 @@ export function advanceWeek(
 
   processWeeklyScouting(save, rng);
 
+  // Janela de ofertas de patrocinio no inicio da temporada e meio do ano
+  if (save.season.currentWeek === 1 || save.season.currentWeek === 26) {
+    for (const mgr of save.database.managers) {
+      if (mgr.isHuman && mgr.clubId) {
+        generateSponsorshipOffersForClub(save, mgr.clubId, rng);
+      }
+    }
+  }
+
   // Meso-loop mensal (12 meses exatos nas semanas 4, 8, ..., 48)
   if (save.season.currentWeek % 4 === 0 && save.season.currentWeek <= 48) {
     processMonthlyTraining(save, rng);
     processMonthlyContracts(save);
     const updatedPlayersByClub = indexPlayersByClub(save.database.players);
     const monthIndex = Math.floor(save.season.currentWeek / 4);
+    const humanClubIds = new Set(
+      save.database.managers
+        .filter((m) => (m.isHuman || save.humanManagerIds.includes(m.id)) && m.clubId)
+        .map((m) => m.clubId!),
+    );
+    const directorsById = new Map(save.directors.map((d) => [d.id, d]));
+
     for (const club of save.database.clubs) {
-      const summary = processMonthlyClubFinances(
+      const isHumanClub = humanClubIds.has(club.id);
+      if (!isHumanClub) {
+        runAutoFinanceManagement(save, club.id, 'equilibrado', rng, {
+          year: save.season.year,
+          month: monthIndex,
+          emitReport: false,
+        });
+      } else if (
+        club.delegation.directorId &&
+        (club.delegation.financas || club.delegation.estadio || club.delegation.patrocinios)
+      ) {
+        const director = directorsById.get(club.delegation.directorId);
+        if (director) {
+          runAutoFinanceManagement(save, club.id, director.profile, rng, {
+            year: save.season.year,
+            month: monthIndex,
+            areas: {
+              financas: club.delegation.financas,
+              estadio: club.delegation.estadio,
+              patrocinios: club.delegation.patrocinios,
+            },
+            emitReport: true,
+          });
+        }
+      }
+
+      processMonthlyClubFinances(
+        save,
         club,
         updatedPlayersByClub.get(club.id) ?? [],
         save.season.year,
         monthIndex,
-        0,
-        0,
+        { skipSummaryUpsert: true },
       );
-      save.monthlyFinances.push(summary);
     }
-    const maxFinanceEntries = save.database.clubs.length * 12;
-    if (save.monthlyFinances.length > maxFinanceEntries) {
-      save.monthlyFinances = save.monthlyFinances.slice(-maxFinanceEntries);
-    }
+
+    upsertAllClubsMonthlyFinanceSummaries(save, save.season.year, monthIndex);
   }
 
   progressLiveTournaments(save, rng);

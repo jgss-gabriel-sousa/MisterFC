@@ -13,6 +13,9 @@ import {
 } from '../history/index.js';
 import {
   calculateMatchGateRevenue,
+  getClubStadium,
+  getEffectiveStadiumCapacity,
+  postFinanceTransaction,
   recordOfficialMatchForManager,
   updatePostMatchReputationAndTrust,
 } from '../management/index.js';
@@ -149,6 +152,7 @@ export function applyMatchEffectsToSave(
   fixture.played = true;
   fixture.homeGoals = result.homeGoals;
   fixture.awayGoals = result.awayGoals;
+  fixture.attendance = result.stats.attendance;
   if (result.penaltyShootout?.winnerTeamId) {
     fixture.penaltyWinnerClubId = result.penaltyShootout.winnerTeamId;
   }
@@ -169,9 +173,37 @@ export function applyMatchEffectsToSave(
   );
 
   const splitGate = comp.type !== 'league' || fixture.neutralVenue;
-  const gateSplit = calculateMatchGateRevenue(result.stats.attendance, homeClub, splitGate);
-  homeClub.finances.balance += gateSplit.homeRevenue;
-  awayClub.finances.balance += gateSplit.awayRevenue;
+  const gateCategory = comp.type === 'friendly' ? 'amistosos' : 'bilheteria';
+  const gateSplit = calculateMatchGateRevenue(
+    result.stats.attendance,
+    homeClub,
+    splitGate,
+    fixture.neutralVenue,
+  );
+  if (gateSplit.homeGrossRevenue > 0) {
+    postFinanceTransaction(save, homeClub.id, gateCategory, gateSplit.homeGrossRevenue, {
+      refId: fixture.id,
+      description: `Renda ${comp.shortName} (${homeClub.shortName} x ${awayClub.shortName})`,
+    });
+  }
+  if (gateSplit.awayRevenue > 0) {
+    postFinanceTransaction(save, awayClub.id, gateCategory, gateSplit.awayRevenue, {
+      refId: fixture.id,
+      description: `Cota visitante ${comp.shortName} (${homeClub.shortName} x ${awayClub.shortName})`,
+    });
+  }
+  if (gateSplit.homeLeaseDeduction > 0) {
+    postFinanceTransaction(
+      save,
+      homeClub.id,
+      'arrendamentoEstadio',
+      -gateSplit.homeLeaseDeduction,
+      {
+        refId: fixture.id,
+        description: `Taxa/arrendamento partida ${comp.shortName}`,
+      },
+    );
+  }
 
   updatePostMatchReputationAndTrust(
     homeClub,
@@ -241,6 +273,7 @@ export function buildFixtureMatchInput(
     save.database.rivalries,
   );
 
+  const homeStadium = getClubStadium(save.database, homeClub);
   return {
     schemaVersion: SCHEMA_VERSION,
     homeTeam,
@@ -252,8 +285,8 @@ export function buildFixtureMatchInput(
       isKnockout: fixture.isKnockout,
       allowPenalties: resolveFixtureAllowPenalties(save, fixture),
       matchWeight: Math.min(5, comp.matchWeight * rivalryMult),
-      stadiumCapacity: homeClub.stadiumCapacity,
-      pitchCondition: homeClub.pitchCondition,
+      stadiumCapacity: getEffectiveStadiumCapacity(homeStadium),
+      pitchCondition: homeStadium.pitchCondition,
       mode: 'full',
     },
   };

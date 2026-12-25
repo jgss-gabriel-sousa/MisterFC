@@ -7,6 +7,8 @@ import type {
   TransferOffer,
 } from '../schemas/index.js';
 import { recalculateClubMonthlyPayroll } from './finances.js';
+import { postFinanceTransaction } from './ledger.js';
+import { getClubAnnualSponsorshipTotal } from './sponsorships.js';
 
 export interface SubmitOfferInput {
   id: string;
@@ -87,7 +89,12 @@ function executeDirectOrClauseTransfer(
     transferLedgerByClub.set(clubId, (transferLedgerByClub.get(clubId) ?? 0) + delta);
   };
 
-  buyerClub.finances.balance -= amount;
+  if (amount > 0) {
+    postFinanceTransaction(save, buyerClub.id, 'compraJogadores', -amount, {
+      refId: player.id,
+      description: `Compra de ${player.name}`,
+    });
+  }
   addLedger(buyerClub.id, -amount);
 
   if (sellerClub && amount > 0) {
@@ -99,13 +106,23 @@ function executeDirectOrClauseTransfer(
       const beneficiary = save.database.clubs.find((c) => c.id === beneficiaryId);
       if (beneficiary) {
         const fee = Math.round((amount * prevSellOnPct) / 100);
-        beneficiary.finances.balance += fee;
+        if (fee > 0) {
+          postFinanceTransaction(save, beneficiary.id, 'vendaJogadores', fee, {
+            refId: player.id,
+            description: `Repasse revenda (${prevSellOnPct}%) ${player.name}`,
+          });
+        }
         addLedger(beneficiary.id, fee);
         sellerNet -= fee;
       }
     }
 
-    sellerClub.finances.balance += sellerNet;
+    if (sellerNet > 0) {
+      postFinanceTransaction(save, sellerClub.id, 'vendaJogadores', sellerNet, {
+        refId: player.id,
+        description: `Venda de ${player.name}`,
+      });
+    }
     addLedger(sellerClub.id, sellerNet);
   }
 
@@ -146,8 +163,16 @@ function executeLoanTransfer(
   contractMonths: 6 | 12 | 24,
   buyOptionValue?: number,
 ): void {
-  buyerClub.finances.balance -= loanFee;
-  sellerClub.finances.balance += loanFee;
+  if (loanFee > 0) {
+    postFinanceTransaction(save, buyerClub.id, 'compraJogadores', -loanFee, {
+      refId: player.id,
+      description: `Empréstimo de ${player.name}`,
+    });
+    postFinanceTransaction(save, sellerClub.id, 'vendaJogadores', loanFee, {
+      refId: player.id,
+      description: `Cessão por empréstimo de ${player.name}`,
+    });
+  }
 
   player.clubId = buyerClub.id;
   player.isYouth = false;
@@ -642,7 +667,7 @@ export function processMonthlyContracts(save: SaveGame): void {
         // Clubes da IA renovam ancorados na capacidade de patrocinio e habilidade
         const sustainablePerPlayer = Math.max(
           8_000,
-          (club.finances.annualSponsorship * 0.85) / (12 * 16),
+          (getClubAnnualSponsorshipTotal(club, save.season.year) * 0.85) / (12 * 16),
         );
         const abilityWage = 8_000 + player.currentAbility * 1_400;
         const targetWage = Math.round(

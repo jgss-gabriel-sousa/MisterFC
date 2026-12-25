@@ -5,7 +5,11 @@ import type {
   InfrastructureLevel,
   InfrastructureLevels,
   InfrastructureQuality,
+  SaveGame,
+  Stadium,
 } from '../schemas/index.js';
+import { postFinanceTransaction } from './ledger.js';
+import { canClubUpgradeStadium, getClubStadium } from './stadiums.js';
 
 export type InfrastructurePillar = keyof InfrastructureLevels;
 
@@ -102,7 +106,12 @@ export function setInfrastructureInvestment(
   );
 }
 
-export function processMonthlyInfrastructureProgress(club: Club): {
+export function processMonthlyInfrastructureProgress(
+  club: Club,
+  stadium?: Stadium,
+): {
+  maintenanceCost: number;
+  extraInvestmentCost: number;
   totalInvestmentCost: number;
   deltas: Record<InfrastructurePillar, number>;
 } {
@@ -113,6 +122,11 @@ export function processMonthlyInfrastructureProgress(club: Club): {
     club.infrastructureInvestment = getInfrastructureInvestment(club);
   }
 
+  const canUpgradeStad = stadium ? canClubUpgradeStadium(club, stadium) : true;
+  if (stadium && !canUpgradeStad) {
+    club.infrastructureInvestment.estadio = 0;
+  }
+
   const pillars: InfrastructurePillar[] = ['estadio', 'base', 'dm', 'olheiros'];
   const deltas: Record<InfrastructurePillar, number> = {
     estadio: 0,
@@ -121,12 +135,21 @@ export function processMonthlyInfrastructureProgress(club: Club): {
     olheiros: 0,
   };
 
-  let totalInvestmentCost = 0;
+  let maintenanceCost = 0;
+  let extraInvestmentCost = 0;
 
   for (const pillar of pillars) {
+    if (pillar === 'estadio' && !canUpgradeStad) {
+      continue;
+    }
+
     const q = club.infrastructureQuality[pillar];
     const invest = club.infrastructureInvestment[pillar];
-    totalInvestmentCost += invest;
+    const neutral = getInfrastructureNeutralUpkeep(q);
+    const mPart = Math.min(invest, neutral);
+    const ePart = Math.max(0, invest - neutral);
+    maintenanceCost += mPart;
+    extraInvestmentCost += ePart;
 
     const delta = estimateMonthlyQualityDelta(q, invest);
     deltas[pillar] = delta;
@@ -135,21 +158,27 @@ export function processMonthlyInfrastructureProgress(club: Club): {
     club.infrastructureQuality[pillar] = nextQ;
     club.infrastructure[pillar] = qualityToInfrastructureLevel(nextQ);
 
-    if (pillar === 'estadio') {
+    if (pillar === 'estadio' && stadium && canUpgradeStad) {
+      stadium.structureQuality = nextQ;
       if (delta > 0) {
-        club.stadiumCapacity = Math.min(120_000, club.stadiumCapacity + Math.round(delta * 200));
+        stadium.capacity = Math.min(120_000, stadium.capacity + Math.round(delta * 200));
       }
       if (nextQ >= 82) {
-        club.pitchCondition = 'excelente';
+        stadium.pitchCondition = 'excelente';
       } else if (nextQ >= 55) {
-        club.pitchCondition = 'muitoBom';
+        stadium.pitchCondition = 'muitoBom';
       } else if (nextQ < 25) {
-        club.pitchCondition = 'ruim';
+        stadium.pitchCondition = 'ruim';
       }
     }
   }
 
-  return { totalInvestmentCost, deltas };
+  return {
+    maintenanceCost,
+    extraInvestmentCost,
+    totalInvestmentCost: maintenanceCost + extraInvestmentCost,
+    deltas,
+  };
 }
 
 export function getUpgradeCost(currentLevel: number): number | null {
@@ -166,11 +195,23 @@ export function getInfrastructureMonthlyMaintenance(levels: InfrastructureLevels
 
 /**
  * Executa upgrade de um dos 4 pilares de infraestrutura (Estadio, Base, DM, Olheiros).
+ * Registra a despesa exclusivamente via `postFinanceTransaction`.
  */
 export function upgradeInfrastructure(
+  save: SaveGame,
   club: Club,
   pillar: InfrastructurePillar,
 ): UpgradeInfrastructureResult {
+  const stadium = getClubStadium(save.database, club);
+  if (pillar === 'estadio' && !canClubUpgradeStadium(club, stadium)) {
+    return {
+      success: false,
+      reason: 'O pilar Estádio fica bloqueado quando o estádio não é próprio.',
+      cost: 0,
+      newLevel: club.infrastructure.estadio,
+    };
+  }
+
   const currentLevel = club.infrastructure[pillar];
   const cost = getUpgradeCost(currentLevel);
 
@@ -193,15 +234,26 @@ export function upgradeInfrastructure(
   }
 
   const newLevel = currentLevel + 1;
-  club.finances.balance -= cost;
+  postFinanceTransaction(save, club.id, 'investimentoInfraestrutura', -cost, {
+    refId: pillar,
+    description: `Upgrade infraestrutura '${pillar}' nível ${newLevel}`,
+  });
   club.infrastructure[pillar] = newLevel;
+  if (!club.infrastructureQuality) {
+    club.infrastructureQuality = getInfrastructureQuality(club);
+  }
+  club.infrastructureQuality[pillar] = Math.min(100, newLevel * 20);
 
-  if (pillar === 'estadio') {
-    club.stadiumCapacity = Math.round(club.stadiumCapacity * 1.15) + 2_500;
+  if (pillar === 'estadio' && canClubUpgradeStadium(club, stadium)) {
+    stadium.capacity = Math.min(120_000, Math.round(stadium.capacity * 1.15) + 2_500);
+    stadium.structureQuality = Math.min(100, newLevel * 20);
     if (newLevel >= 5) {
-      club.pitchCondition = 'excelente';
-    } else if (newLevel >= 3 && (club.pitchCondition === 'ruim' || club.pitchCondition === 'pessimo')) {
-      club.pitchCondition = 'muitoBom';
+      stadium.pitchCondition = 'excelente';
+    } else if (
+      newLevel >= 3 &&
+      (stadium.pitchCondition === 'ruim' || stadium.pitchCondition === 'pessimo')
+    ) {
+      stadium.pitchCondition = 'muitoBom';
     }
   }
 

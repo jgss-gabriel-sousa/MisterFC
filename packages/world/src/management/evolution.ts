@@ -8,6 +8,7 @@ import type {
 } from '../schemas/index.js';
 import { calculatePlayerAbility } from './ability.js';
 import { recalculateClubMonthlyPayroll } from './finances.js';
+import { getClubAnnualSponsorshipTotal } from './sponsorships.js';
 
 export const MAX_YOUTH_ACADEMY_SIZE = 18;
 
@@ -259,7 +260,7 @@ export function promoteYouthPlayer(club: Club, player: Player): boolean {
   player.isYouth = false;
   player.contract.durationMonths = 24;
   player.contract.monthsRemaining = 24;
-  const sustainableCap = Math.max(10_000, club.finances.annualSponsorship / (12 * 18));
+  const sustainableCap = Math.max(10_000, getClubAnnualSponsorshipTotal(club) / (12 * 18));
   player.contract.monthlyWage = Math.round(
     Math.min(sustainableCap, 6_000 + player.currentAbility * 1_000),
   );

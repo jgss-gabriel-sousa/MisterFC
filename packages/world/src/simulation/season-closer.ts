@@ -34,11 +34,16 @@ import {
 } from '../history/index.js';
 import {
   calculateSeasonPrizeMoney,
+  compactOldFinanceTransactions,
   evaluateSeasonBoardAndJobOffers,
   fillClubManagerVacancies,
+  getClubStadium,
+  getEffectiveStadiumCapacity,
+  postFinanceTransaction,
   processAnnualSquadRenewal,
+  processAnnualSponsorshipRollover,
   resolveEndOfSeasonLoans,
-  updateAnnualClubSponsorship,
+  upsertAllClubsMonthlyFinanceSummaries,
 } from '../management/index.js';
 import type {
   CalendarFixture,
@@ -245,15 +250,41 @@ function closeNationalCupsAndSupercup(
 
     const champClub = clubsById.get(cupChampionClubId);
     if (champClub) {
-      champClub.finances.balance += calculateSeasonPrizeMoney('cup', 1, 1);
+      const prize = calculateSeasonPrizeMoney('cup', 1, 1);
+      if (prize > 0) {
+        postFinanceTransaction(save, champClub.id, 'premiacoes', prize, {
+          year,
+          month: 13,
+          refId: comp.id,
+          description: `Premiação campeão ${comp.shortName}`,
+        });
+      }
     }
     const runnerClub = clubsById.get(cupRunnerUpClubId);
     if (runnerClub) {
-      runnerClub.finances.balance += calculateSeasonPrizeMoney('cup', 1, 2);
+      const prize = calculateSeasonPrizeMoney('cup', 1, 2);
+      if (prize > 0) {
+        postFinanceTransaction(save, runnerClub.id, 'premiacoes', prize, {
+          year,
+          month: 13,
+          refId: comp.id,
+          description: `Premiação vice ${comp.shortName}`,
+        });
+      }
     }
     for (const semiId of cupSemifinalistLoserIds) {
       const semiClub = clubsById.get(semiId);
-      if (semiClub) semiClub.finances.balance += calculateSeasonPrizeMoney('cup', 1, 3);
+      if (semiClub) {
+        const prize = calculateSeasonPrizeMoney('cup', 1, 3);
+        if (prize > 0) {
+          postFinanceTransaction(save, semiClub.id, 'premiacoes', prize, {
+            year,
+            month: 13,
+            refId: comp.id,
+            description: `Premiação semifinalista ${comp.shortName}`,
+          });
+        }
+      }
     }
 
     save.trophyRoom.push({
@@ -530,11 +561,27 @@ function closeContinentalCompetitions(
 
       const contChampClub = clubsById.get(contChampId);
       if (contChampClub) {
-        contChampClub.finances.balance += calculateSeasonPrizeMoney('continental', 1, 1);
+        const prize = calculateSeasonPrizeMoney('continental', 1, 1);
+        if (prize > 0) {
+          postFinanceTransaction(save, contChampClub.id, 'premiacoes', prize, {
+            year,
+            month: 13,
+            refId: comp.id,
+            description: `Premiação campeão ${comp.shortName}`,
+          });
+        }
       }
       const contRunnerClub = clubsById.get(contRunnerId);
       if (contRunnerClub) {
-        contRunnerClub.finances.balance += calculateSeasonPrizeMoney('continental', 1, 2);
+        const prize = calculateSeasonPrizeMoney('continental', 1, 2);
+        if (prize > 0) {
+          postFinanceTransaction(save, contRunnerClub.id, 'premiacoes', prize, {
+            year,
+            month: 13,
+            refId: comp.id,
+            description: `Premiação vice ${comp.shortName}`,
+          });
+        }
       }
 
       save.trophyRoom.push({
@@ -594,8 +641,15 @@ function archiveLeaguesAndUpdateHistory(
     for (const row of table) {
       const leagueClub = clubsById.get(row.clubId);
       if (leagueClub) {
-        leagueClub.finances.balance += calculateSeasonPrizeMoney('league', divLevel, row.position);
-        updateAnnualClubSponsorship(leagueClub, divLevel);
+        const prize = calculateSeasonPrizeMoney('league', divLevel, row.position);
+        if (prize > 0) {
+          postFinanceTransaction(save, leagueClub.id, 'premiacoes', prize, {
+            year,
+            month: 13,
+            refId: league.id,
+            description: `Premiação ${row.position}º lugar ${league.shortName}`,
+          });
+        }
       }
       const mgr = managersByClubId.get(row.clubId);
       if (mgr) {
@@ -804,6 +858,7 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     const awayClub = clubsById.get(awayClubId)!;
     const homeTeam = buildClubTeamSheet(homeClub, playersByClubId.get(homeClub.id) ?? []);
     const awayTeam = buildClubTeamSheet(awayClub, playersByClubId.get(awayClub.id) ?? []);
+    const homeStadium = getClubStadium(save.database, homeClub);
     const res = simulateMatch(
       {
         schemaVersion: SCHEMA_VERSION,
@@ -816,8 +871,8 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
           isKnockout: options.isKnockout,
           allowPenalties: options.allowPenalties,
           matchWeight: options.isFinal ? 2.5 : 1.5,
-          stadiumCapacity: homeClub.stadiumCapacity,
-          pitchCondition: homeClub.pitchCondition,
+          stadiumCapacity: getEffectiveStadiumCapacity(homeStadium),
+          pitchCondition: homeStadium.pitchCondition,
           mode: 'fast',
         },
       },
@@ -909,6 +964,9 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
   applyPromotionsAndRelegations(leagues, standingsByLeagueId, runMatch);
 
   evaluateSeasonBoardAndJobOffers(save, standingsByLeagueId);
+  processAnnualSponsorshipRollover(save, standingsByLeagueId, cupChampionByCountryId, rng);
+  upsertAllClubsMonthlyFinanceSummaries(save, year, 13);
+  compactOldFinanceTransactions(save, year);
   processSeasonNationalTeams(save, rng);
   evaluateNationalTeamOffers(save);
   resolveEndOfSeasonLoans(save);
