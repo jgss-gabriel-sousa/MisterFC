@@ -544,7 +544,7 @@ describe('Interface Ajustada (9 Telas de Menu, Finanças, Base, Clube e Últimos
   it('avisos de status (role="status") fecham automaticamente e reiniciam o timer ao trocar aviso', () => {
     vi.useFakeTimers();
     const save = createInitialSave('club_flamengo', 20260114);
-    render(<App initialSave={save} storageAdapter={new MemoryStorageAdapter()} />);
+    render(<App initialSave={save} storageAdapter={new MemoryStorageAdapter()} debugMode />);
 
     const clubSwitcher = screen.getByLabelText('Clube ativo');
     fireEvent.change(clubSwitcher, { target: { value: 'club_palmeiras' } });

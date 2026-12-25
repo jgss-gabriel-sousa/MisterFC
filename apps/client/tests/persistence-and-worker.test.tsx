@@ -65,7 +65,10 @@ describe('Persistência multi-slot, StartScreen, Ctrl+S e SimulationRunner', () 
     expect(screen.getByText(/0 não lidas/i)).toBeInTheDocument();
 
     // Clube e formacao restaurados
-    expect(screen.getByLabelText('Clube ativo')).toHaveValue('club_palmeiras');
+    expect(screen.getByTestId('active-club-indicator')).toHaveAttribute(
+      'data-club-id',
+      'club_palmeiras',
+    );
     fireEvent.click(within(nav2).getByRole('button', { name: /Elenco & Tática/i }));
     expect(screen.getByLabelText(/Formação:/i)).toHaveValue('4-4-2');
   }, 15000);

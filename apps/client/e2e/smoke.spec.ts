@@ -112,7 +112,10 @@ test.describe('Fluxos E2E MisterFC (Fase 7)', () => {
 
     await page.reload();
     await expect(page.getByTestId('start-screen')).toBeHidden();
-    await expect(page.getByLabel('Clube ativo')).toHaveValue('club_palmeiras');
+    await expect(page.getByTestId('active-club-indicator')).toHaveAttribute(
+      'data-club-id',
+      'club_palmeiras',
+    );
 
     await navigateTo(page, /Mensagens/i, /^Msgs$/i, isMobile);
     await expect(page.getByText(/0 não lidas/i)).toBeVisible();
@@ -130,11 +133,17 @@ test.describe('Fluxos E2E MisterFC (Fase 7)', () => {
 
     await page.getByLabel('Clube do novo jogo').selectOption('club_flamengo');
     await page.getByTestId('start-new-career-btn').click();
-    await expect(page.getByLabel('Clube ativo')).toHaveValue('club_flamengo');
+    await expect(page.getByTestId('active-club-indicator')).toHaveAttribute(
+      'data-club-id',
+      'club_flamengo',
+    );
 
     await page.getByRole('button', { name: /Carregar|Menu/i }).click();
     const palSlotCard = page.locator('li', { hasText: 'Slot Palmeiras' });
     await palSlotCard.getByRole('button', { name: /Carregar/i }).click();
-    await expect(page.getByLabel('Clube ativo')).toHaveValue('club_palmeiras');
+    await expect(page.getByTestId('active-club-indicator')).toHaveAttribute(
+      'data-club-id',
+      'club_palmeiras',
+    );
   });
 });
