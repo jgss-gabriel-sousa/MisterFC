@@ -42,6 +42,7 @@ import {
   updateClubHallOfFame,
 } from '../history/index.js';
 import {
+  SAVE_SCHEMA_VERSION,
   SaveGameSchema,
   type CalendarFixture,
   type Club,
@@ -147,11 +148,13 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     hydratedDatabase.manifest.countries,
     nationalTeamRanking,
   );
+  const createdAtIso = options.createdAtIso ?? '2026-01-01T00:00:00.000Z';
   const save: SaveGame = {
-    schemaVersion: SCHEMA_VERSION,
+    schemaVersion: SAVE_SCHEMA_VERSION,
     saveId: options.saveId,
     seed: options.seed,
-    createdAtIso: options.createdAtIso ?? '2026-01-01T00:00:00.000Z',
+    createdAtIso,
+    updatedAtIso: createdAtIso,
     humanManagerIds: [...options.humanManagerIds],
     season: {
       year,
@@ -180,6 +183,8 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     nationalTeamHistory: [],
     nationsLeagueDivisions,
     worldCupQualifiersPool: [],
+    messages: [],
+    customLineups: {},
   };
 
   evaluateNationalTeamOffers(save);

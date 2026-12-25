@@ -1,0 +1,129 @@
+import { readFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import {
+  SAVE_SCHEMA_VERSION,
+  assembleDatabasePack,
+  compressSaveBytes,
+  createSaveGame,
+  decompressSaveBytes,
+  deserializeSaveJson,
+  migrateAndValidateSaveGame,
+  runSaveMigrationPipeline,
+  serializeSaveCompact,
+  type SaveMigrationStep,
+} from '../src/index.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const dataDir = resolve(__dirname, '../../../data/default');
+
+function loadDefaultSave() {
+  const readJson = (file: string) =>
+    JSON.parse(readFileSync(resolve(dataDir, file), 'utf-8')) as never;
+  const pack = assembleDatabasePack({
+    manifest: readJson('manifest.json'),
+    competitions: readJson('competitions.json'),
+    clubs: readJson('clubs.json'),
+    players: readJson('players.json'),
+    managers: readJson('managers.json'),
+    rivalries: readJson('rivalries.json'),
+  });
+  const humanMgr = pack.managers.find((m) => m.clubId === 'club_flamengo') ?? pack.managers[0]!;
+  return createSaveGame(pack, {
+    saveId: 'save_migration_test',
+    seed: 20260701,
+    startYear: 2026,
+    humanManagerIds: [humanMgr.id],
+  });
+}
+
+describe('migracoes de SaveGame e serializacao compacta', () => {
+  it('migra save legado v1.0.0 para v1.1.0 preservando dados sem mutar entrada', () => {
+    const currentSave = loadDefaultSave();
+    const legacyRaw: Record<string, unknown> = structuredClone(currentSave);
+    legacyRaw.schemaVersion = '1.0.0';
+    delete legacyRaw.messages;
+    delete legacyRaw.customLineups;
+    delete legacyRaw.updatedAtIso;
+
+    const result = migrateAndValidateSaveGame(legacyRaw);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(legacyRaw.schemaVersion).toBe('1.0.0');
+    expect(result.migratedFrom).toBe('1.0.0');
+    expect(result.data.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
+    expect(result.data.messages).toEqual([]);
+    expect(result.data.customLineups).toEqual({});
+    expect(result.data.updatedAtIso).toBe(currentSave.createdAtIso);
+    expect(result.data.database.clubs.length).toBe(currentSave.database.clubs.length);
+    expect(result.data.season.fixtures.length).toBe(currentSave.season.fixtures.length);
+  });
+
+  it('suporta pipeline multi-etapa e rejeita versao desconhecida, ciclo ou payload corrompido', () => {
+    const steps: SaveMigrationStep[] = [
+      {
+        fromVersion: '0.9.0',
+        toVersion: '1.0.0',
+        migrate: (raw) => ({ ...raw, schemaVersion: '1.0.0', migratedStepA: true }),
+      },
+      {
+        fromVersion: '1.0.0',
+        toVersion: '1.1.0',
+        migrate: (raw) => ({ ...raw, schemaVersion: '1.1.0', migratedStepB: true }),
+      },
+    ];
+
+    const multi = runSaveMigrationPipeline({ schemaVersion: '0.9.0' }, steps, '1.1.0');
+    expect(multi.ok).toBe(true);
+    if (multi.ok) {
+      expect(multi.migratedFrom).toBe('0.9.0');
+      expect(multi.data.migratedStepA).toBe(true);
+      expect(multi.data.migratedStepB).toBe(true);
+    }
+
+    const future = runSaveMigrationPipeline({ schemaVersion: '9.9.0' }, steps, '1.1.0');
+    expect(future.ok).toBe(false);
+
+    const cyclicSteps: SaveMigrationStep[] = [
+      { fromVersion: '0.1.0', toVersion: '0.2.0', migrate: (r) => ({ ...r, schemaVersion: '0.2.0' }) },
+      { fromVersion: '0.2.0', toVersion: '0.1.0', migrate: (r) => ({ ...r, schemaVersion: '0.1.0' }) },
+    ];
+    expect(runSaveMigrationPipeline({ schemaVersion: '0.1.0' }, cyclicSteps, '1.1.0').ok).toBe(false);
+
+    expect(deserializeSaveJson('{not valid json').ok).toBe(false);
+    expect(migrateAndValidateSaveGame({ schemaVersion: '1.1.0', saveId: 'broken' }).ok).toBe(false);
+  });
+
+  it('comprime e descomprime SaveGame via gzip reduzindo significativamente o tamanho', async () => {
+    const save = loadDefaultSave();
+    save.messages.push({
+      id: 'msg_1',
+      year: 2026,
+      week: 1,
+      title: 'Boas-vindas',
+      body: 'Teste de persistencia de mensagens.',
+      category: 'diretoria',
+      read: true,
+      actionScreen: 'hub',
+      actionLabel: 'Painel',
+    });
+
+    const rawJson = serializeSaveCompact(save);
+    const rawBytesLength = new TextEncoder().encode(rawJson).byteLength;
+
+    const packed = await compressSaveBytes(save);
+    expect(packed.compressed).toBe(true);
+    expect(packed.bytes.byteLength).toBeLessThan(rawBytesLength * 0.4);
+
+    const unpacked = await decompressSaveBytes(packed.bytes);
+    expect(unpacked.ok).toBe(true);
+    if (!unpacked.ok) return;
+
+    expect(unpacked.data.saveId).toBe(save.saveId);
+    expect(unpacked.data.messages).toEqual(save.messages);
+    expect(unpacked.data.database.clubs.length).toBe(save.database.clubs.length);
+  });
+});

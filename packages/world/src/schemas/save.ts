@@ -1,5 +1,12 @@
 import { z } from 'zod';
-import { IdSchema, PrimaryPositionSchema, SCHEMA_VERSION } from '@misterfc/engine';
+import {
+  IdSchema,
+  PlayerRoleSchema,
+  PrimaryPositionSchema,
+  SCHEMA_VERSION,
+} from '@misterfc/engine';
+
+export const SAVE_SCHEMA_VERSION = '1.1.0' as const;
 import { ContinentSchema, RivalrySchema } from './common.js';
 import { ClubSchema } from './club.js';
 import {
@@ -145,12 +152,49 @@ export const DatabasePackSchema = z
   })
   .strict();
 
+export const SavedMessageCategorySchema = z.enum(['mercado', 'clube', 'diretoria', 'olheiros']);
+
+export const SavedMessageScreenSchema = z.enum([
+  'hub',
+  'messages',
+  'squad',
+  'market',
+  'finances',
+  'youth',
+  'club',
+  'standings',
+  'world',
+]);
+
+export const SavedGameMessageSchema = z
+  .object({
+    id: z.string().min(1),
+    year: z.number().int().min(1900),
+    week: z.number().int().min(1).max(52),
+    title: z.string().min(1),
+    body: z.string(),
+    category: SavedMessageCategorySchema,
+    read: z.boolean(),
+    actionScreen: SavedMessageScreenSchema.optional(),
+    actionLabel: z.string().optional(),
+  })
+  .strict();
+
+export const SavedCustomLineupSchema = z
+  .object({
+    starterIds: z.array(IdSchema),
+    benchIds: z.array(IdSchema),
+    roleBySlot: z.record(z.string().min(1), PlayerRoleSchema),
+  })
+  .strict();
+
 export const SaveGameSchema = z
   .object({
-    schemaVersion: z.literal(SCHEMA_VERSION),
+    schemaVersion: z.literal(SAVE_SCHEMA_VERSION),
     saveId: IdSchema,
     seed: z.number().int(),
     createdAtIso: z.string().min(1),
+    updatedAtIso: z.string().min(1).optional(),
     humanManagerIds: z.array(IdSchema).min(1).max(4),
     season: CalendarSeasonSchema,
     database: DatabasePackSchema,
@@ -174,6 +218,8 @@ export const SaveGameSchema = z
     nationalTeamHistory: z.array(NationalTeamTournamentSummarySchema).default([]),
     nationsLeagueDivisions: NationsLeagueStateSchema.default({}),
     worldCupQualifiersPool: z.array(IdSchema).default([]),
+    messages: z.array(SavedGameMessageSchema).default([]),
+    customLineups: z.record(IdSchema, SavedCustomLineupSchema).default({}),
   })
   .strict();
 
@@ -187,4 +233,8 @@ export type PlayerSeasonTracker = z.infer<typeof PlayerSeasonTrackerSchema>;
 export type SeasonArchive = z.infer<typeof SeasonArchiveSchema>;
 export type DatabaseManifest = z.infer<typeof DatabaseManifestSchema>;
 export type DatabasePack = z.infer<typeof DatabasePackSchema>;
+export type SavedMessageCategory = z.infer<typeof SavedMessageCategorySchema>;
+export type SavedMessageScreen = z.infer<typeof SavedMessageScreenSchema>;
+export type SavedGameMessage = z.infer<typeof SavedGameMessageSchema>;
+export type SavedCustomLineup = z.infer<typeof SavedCustomLineupSchema>;
 export type SaveGame = z.infer<typeof SaveGameSchema>;
