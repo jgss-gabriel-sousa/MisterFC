@@ -40,11 +40,12 @@ Confirme a existência de testes automatizados verdes para os 8 bugs catalogados
 - [ ] Casos extremos (`stadiumCapacity = 0`, atributos `1`, `0` finalizações) não geram `ZeroDivisionError`, `NaN` ou `Infinity`.
 - [ ] Mesmo `seed` + mesmo `MatchInput` retorna `MatchResult` rigorosamente idêntico e sem mutar os objetos de entrada.
 
-### 4. Auditoria de Domínio, UX e Performance (Fases 3 a 6)
+### 4. Auditoria de Domínio, UX e Performance (Fases 3 a 7)
 - **Fase 3 (Mundo):** simulação headless de 30 temporadas passa sem erros; compressão após 5 temporadas preserva Hall da Fama, campeões, artilheiros e carreira.
 - **Fase 4 (Gestão):** negociações encerram em `<= 2` rodadas; pré-contrato exige `<= 6` meses; olheiros nunca vazam `potencialMaximo` bruto.
-- **Fase 5 (UI/2D):** exatamente 6 telas na navegação fixa; Regra dos 2 Cliques respeitada; substituições em `<= 3` cliques; 2D consome apenas `MatchEvent[]`; responsivo PC + Mobile.
-- **Fase 6 (Release):** validador do Editor exige `>= 1` goleiro e `>= 11` linha; Hotseat com 4 humanos completa temporada; builds Tauri e Capacitor válidos.
+- **Fase 5 (UI/2D):** exatamente 9 telas na navegação fixa + Dia de Jogo; Regra dos 2 Cliques respeitada; substituições em `<= 3` cliques; 2D consome apenas `MatchEvent[]`; notas em `0.0–10.0`; habilidade ponderada com faixa de incerteza (sem estrelas `★/☆`); responsivo PC + Mobile.
+- **Fase 6 (Seleções / Editor / Empacotamento):** seleções com convocação automática e ciclo completo; validador exige `>= 1` goleiro e `>= 11` linha; Editor Nativo e builds Tauri/Capacitor planejados para Fases 13 e 14.
+- **Fase 7 (Persistência, Estabilidade e Dívida Técnica):** `IndexedDbStorageAdapter` multi-slot com autosave, `Ctrl+S`, migrações versionadas (`v1.0.0 → v1.1.0`), compressão gzip, validação Zod no load, persistência de mensagens/escalações, simulação em Web Worker não bloqueante, acessibilidade por teclado em tabelas ordenáveis, Playwright E2E Desktop (`1280×720`) e Mobile (`390×844`) e calibração no pacote completo (`data/default`).
 
 ### 5. Formato do Parecer de QA
 Ao concluir, entregue um resumo objetivo contendo:

@@ -4,21 +4,25 @@ description: Diretrizes de produto, UI/UX multiplataforma, Regra dos 2 Cliques e
 
 # UX, Regra dos 2 Cliques e Visualização 2D — MisterFC
 
-## Arquitetura de Navegação (Imutável)
-- A barra de navegação principal fixa contém **exatamente 6 telas**:
-  1. **Painel (Hub)**
-  2. **Elenco & Tática**
-  3. **Dia de Jogo (Match Day)**
-  4. **Mercado & Olheiros**
-  5. **Clube & Base**
-  6. **Mundo & Histórico**
+## Arquitetura de Navegação (Fixa)
+- A barra de navegação principal fixa contém **exatamente 9 telas**, além da tela de **Dia de Jogo** (aberta pelo botão Jogar) e da tela inicial de **Novo Jogo / Continuar / Carregar Slots**:
+  1. **Painel** (`hub`)
+  2. **Mensagens** (`messages`)
+  3. **Elenco & Tática** (`squad`)
+  4. **Mercado & Olheiros** (`market`)
+  5. **Finanças** (`finances`)
+  6. **Categorias de Base** (`youth`)
+  7. **Clube** (`club`)
+  8. **Classificação** (`standings`)
+  9. **Histórico & Troféus** (`world`)
 - **Regra dos 2 Cliques**: Nenhuma ação essencial do Micro-loop ou Meso-loop pode exigir mais de 2 cliques a partir da navegação fixa. Não crie menus profundos nem telas burocráticas extras.
 - **Zero Burocracia**: Remova modais de confirmação redundantes, diálogos repetitivos de protocolo e caixas de e-mail infladas. O Painel exibe no máximo **4 alertas críticos** acionáveis por vez.
 
 ## Convenções de Exibição e Escalas
 - **Notas de partida / Bola de Prata e Ouro**: sempre em escala numérica **`0.0` a `10.0`** (1 casa decimal).
-- **Avaliação de Habilidade Atual e Potencial (Olheiros/Base)**: sempre em **`1` a `5` estrelas** (com faixa visual de incerteza que diminui conforme o nível do setor de `Olheiros`). Nunca exiba o número bruto do `potencialMaximo` oculto fora do Editor Nativo.
+- **Avaliação de Habilidade Atual e Potencial (Olheiros/Base)**: sempre em **habilidade ponderada por posição com faixa numérica de incerteza** (ex.: `HAB 72–79`, sem estrelas `★/☆`), cuja margem diminui conforme o nível do setor de `Olheiros`. Nunca exiba o número bruto do `potencialMaximo` oculto fora do Editor Nativo.
 - **Escalação e Tática na mesma tela**: Lista filtrável à esquerda + campinho interativo drag-and-drop à direita, destacando improvisação (amarelo) e indisponibilidade (suspenso, contundido, sem contrato).
+- **Tabelas ordenáveis acessíveis**: cabeçalhos com `scope="col"`, `aria-sort`, foco visível (`:focus-visible`) e navegação por teclado (`ArrowLeft`, `ArrowRight`, `Home`, `End`, `Enter`/`Space`).
 
 ## Dia de Jogo (Match Day) e 2D Desacoplado
 - O renderizador **2D ("bolinhas")** em HTML5 Canvas consome exclusivamente `MatchEvent[]` em *Key Highlights* ou *Jogo Completo*, mantendo alternância instantânea para o modo placar/narração.

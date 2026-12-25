@@ -2,10 +2,10 @@
 name: sistemas-gestao-economia
 description: >-
   Implementa e balanceia os sistemas de gestão de clube em packages/world: finanças
-  transparentes, negociações enxutas (máx. 2 rodadas), olheiros com avaliação em
-  1-5 estrelas, foco mensal de treino, base/newgens, curva etária (32+), aposentadoria
-  e upgrades dos 4 pilares de infraestrutura. Ative na Fase 4 ou ao ajustar economia,
-  mercado e evolução de elenco.
+  finanças transparentes, negociações enxutas (máx. 2 rodadas), olheiros com
+  avaliação de habilidade ponderada e faixa de incerteza, foco mensal de treino,
+  base/newgens, curva etária (32+), aposentadoria e upgrades dos 4 pilares de
+  infraestrutura. Ative ao ajustar economia, mercado e evolução de elenco.
 ---
 
 # Sistemas de Gestão, Economia e Evolução — MisterFC
@@ -31,26 +31,11 @@ Use esta skill na Fase 4 do `docs/ROADMAP.md` para construir o Meso-loop e o Mac
    - **Pagamento de multa rescisória** (liberação imediata sem recusa do clube vendedor).
 3. **Valoração anti-exploit da IA:** combine `habilidadeAtual`, `potencialMaximo`, curva etária, meses restantes de contrato e profundidade da posição no clube vendedor (clubes com apenas 1 goleiro ou elenco no limite mínimo de 1+11 recusam venda sem reposição).
 
-### 3. Olheiros e Potencial Oculto (1 a 5 Estrelas)
-1. Nunca exponha `potencialMaximo` numérico no objeto de relatório entregue à UI.
-2. Calcule o relatório com ruído controlado pelo `SeededRng` e pelo nível da estrutura `olheiros`:
-   ```ts
-   export function estimateStarRange(
-     truePotential: number,
-     scoutingLevel: number, // 1..5
-     rng: SeededRng,
-   ): { minStars: number; maxStars: number; confidence: number } {
-     const trueStars = Math.max(1, Math.min(5, Math.round(truePotential / 20)));
-     const maxError = Math.max(0, 2 - Math.floor((scoutingLevel - 1) / 2)); // Lv1: +-2, Lv3: +-1, Lv5: 0
-     const jitter = maxError === 0 ? 0 : rng.nextInt(-maxError, maxError);
-     const center = Math.max(1, Math.min(5, trueStars + jitter));
-     return {
-       minStars: Math.max(1, center - Math.min(1, maxError)),
-       maxStars: Math.min(5, center + Math.min(1, maxError)),
-       confidence: Math.min(1, 0.35 + scoutingLevel * 0.13),
-     };
-   }
-   ```
+### 3. Olheiros e Potencial Oculto (Habilidade Ponderada com Incerteza)
+1. Nunca exponha `potencialMaximo` numérico no objeto de relatório entregue à UI nem use escala de estrelas (`★/☆`).
+2. Calcule a habilidade atual ponderada por posição (`calculatePlayerAbility`) e produza uma faixa numérica de incerteza (`estimatePlayerAbilityRange`) com ruído determinístico controlado por `seed` e pelo nível da estrutura `olheiros`:
+   - Quanto maior o nível de `olheiros` (`1..5`), menor a largura da faixa (`min..max`) e maior a confiança (`confidence`).
+   - Em `packages/world`, `generateScoutReport` retorna apenas `currentMinAbility`, `currentMaxAbility`, `potentialMinAbility`, `potentialMaxAbility` e `confidence`.
 
 ### 4. Meso-loop Mensal, Evolução Etária, Base e 4 Infraestruturas
 1. **Foco coletivo mensal + 3 jovens:** permita escolher 1 foco coletivo (`condicionamento`, `bolaParada`, `entrosamento`, `finalizacao`, `defesa`) e designar até 3 atletas sub-21 para ganho bônus mensal.

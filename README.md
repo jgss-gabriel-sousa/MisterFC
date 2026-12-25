@@ -6,9 +6,9 @@ Simulador de gestão de futebol multiplataforma (**PC e Mobile**) que une a velo
 
 ## Pilares do Projeto
 
-1. **Zero Burocracia:** Nenhuma tela existe por protocolo; toda ação afeta o rendimento em campo ou o futuro do clube, respeitando a **Regra dos 2 Cliques** em **6 telas principais**.
+1. **Zero Burocracia:** Nenhuma tela existe por protocolo; toda ação afeta o rendimento em campo ou o futuro do clube, respeitando a **Regra dos 2 Cliques** em **9 telas fixas** (+ Dia de Jogo e Tela Inicial de Saves).
 2. **Complexidade sob Demanda:** Jogável em minutos escolhendo apenas formação e titulares, mas recompensando ajustes táticos (funções + 4 controles coletivos), finanças, olheiros e base no longo prazo.
-3. **Mundo Vivo e Editável:** Banco de dados 100% aberto em **JSON** fora do executável, Editor Nativo integrado, modo Hotseat (até 4 treinadores locais), Hall da Fama e compressão automática de saves após 5 temporadas para manter fluidez em carreiras de 30+ anos.
+3. **Mundo Vivo e Editável:** Banco de dados 100% aberto em **JSON** fora do executável, ciclo completo de Seleções, Hall da Fama, persistência multi-slot em **IndexedDB** com compressão **gzip** e migrações versionadas, simulação fora da UI via **Web Worker** e compressão automática de saves após 5 temporadas para manter fluidez em carreiras de 30+ anos.
 
 ---
 
@@ -60,6 +60,12 @@ pnpm test
 # Calibração Monte Carlo (10.000 jogos, RPS tático e benchmark Fast Sim)
 pnpm --filter @misterfc/engine test:calibration
 
+# Recalibração Monte Carlo e economia (10 temporadas) no pacote completo (118 clubes)
+pnpm --filter @misterfc/world test:calibration
+
+# Testes E2E Playwright (Desktop 1280×720 e Mobile 390×844)
+pnpm --filter @misterfc/client test:e2e
+
 # Validar os arquivos JSON abertos em data/default/
 pnpm validate:data
 
@@ -89,9 +95,10 @@ O plano completo com entregas, dependências e critérios de aceite está em [do
 | **Fase 1** | Match Engine pura v1 (Cadeia de Markov, correção dos 8 bugs legados, pênaltis, `xG` e calibração Monte Carlo) | Concluída |
 | **Fase 2** | Match Engine v2 (11 titulares, funções + 4 controles táticos, fadiga pós-65', eventos expandidos e *Fast Sim*) | Concluída |
 | **Fase 3** | Motor de mundo, competições JSON, calendário, acesso/rebaixamento, rankings, Hall da Fama e compressão de saves | Concluída |
-| **Fase 4** | Gestão de clube: finanças transparentes, mercado em ≤ 2 rodadas, olheiros (1–5 estrelas), treino mensal, base e 4 estruturas | Pendente |
-| **Fase 5** | UI multiplataforma (6 telas da Regra dos 2 Cliques), campinho drag-and-drop e visualização 2D ("bolinhas") | Pendente |
-| **Fase 6** | Editor Nativo, Hotseat (até 4 humanos), ciclo de Seleções (Copa de 48) e empacotamento PC (Tauri) + Mobile (Capacitor) | Pendente |
+| **Fase 4** | Gestão de clube: finanças transparentes, mercado em ≤ 2 rodadas, olheiros (habilidade ponderada com incerteza), treino mensal, base e 4 estruturas | Concluída |
+| **Fase 5** | UI multiplataforma (9 telas fixas + Dia de Jogo), campinho drag-and-drop e visualização 2D ("bolinhas") | Concluída |
+| **Fase 6** | Seleções nacionais (convocação automática, ciclo completo e ranking); Editor Nativo e empacotamento movidos para Fases 13–14 | Parcial |
+| **Fase 7** | Persistência IndexedDB multi-slot + gzip + migrações v1.1.0, Web Worker, modularização, E2E Playwright, calibração pacote completo e A11y | Concluída |
 
 ---
 
