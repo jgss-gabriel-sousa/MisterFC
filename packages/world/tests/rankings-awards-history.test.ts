@@ -29,8 +29,8 @@ describe('rankings, premiacoes e memoria historica', () => {
     expect(getClubTitlePoints('recopa', 1, 1)).toBe(3);
 
     const managers: Manager[] = [
-      { id: 'm1', name: 'Carlos', nationality: 'country_bra', age: 45, isHuman: false, clubId: 'c1', nationalTeamId: null, rankingPoints: 100, titlesCount: 1, isFormerPlayer: false },
-      { id: 'm2', name: 'Andre', nationality: 'country_bra', age: 50, isHuman: true, clubId: 'c2', nationalTeamId: null, rankingPoints: 100, titlesCount: 3, isFormerPlayer: false },
+      { id: 'm1', name: 'Carlos', nationality: 'country_bra', age: 45, isHuman: false, clubId: 'c1', nationalTeamId: null, rankingPoints: 100, titlesCount: 1, isFormerPlayer: false, careerHistory: [], matchesAtCurrentClub: 0, unemployedWeeks: 0, boardWarningActive: false },
+      { id: 'm2', name: 'Andre', nationality: 'country_bra', age: 50, isHuman: true, clubId: 'c2', nationalTeamId: null, rankingPoints: 100, titlesCount: 3, isFormerPlayer: false, careerHistory: [], matchesAtCurrentClub: 0, unemployedWeeks: 0, boardWarningActive: false },
     ];
     expect(sortManagerRanking(managers)[0]!.id).toBe('m2');
 

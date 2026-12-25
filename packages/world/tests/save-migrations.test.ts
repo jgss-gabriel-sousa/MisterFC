@@ -60,6 +60,46 @@ describe('migracoes de SaveGame e serializacao compacta', () => {
     expect(result.data.updatedAtIso).toBe(currentSave.createdAtIso);
     expect(result.data.database.clubs.length).toBe(currentSave.database.clubs.length);
     expect(result.data.season.fixtures.length).toBe(currentSave.season.fixtures.length);
+    expect(result.data.clubVacancyWeeks).toEqual({});
+    expect(result.data.database.managers[0]?.careerHistory).toBeDefined();
+    expect(result.data.database.managers[0]?.matchesAtCurrentClub).toBe(0);
+    expect(result.data.database.managers[0]?.unemployedWeeks).toBe(0);
+  });
+
+  it('migra save v1.1.0 para v1.2.0 preenchendo carreira de tecnicos, vagas e ofertas', () => {
+    const currentSave = loadDefaultSave();
+    const v110Raw: Record<string, unknown> = structuredClone(currentSave);
+    v110Raw.schemaVersion = '1.1.0';
+    delete v110Raw.clubVacancyWeeks;
+    v110Raw.jobOffers = [
+      {
+        id: 'job_legacy_1',
+        clubId: currentSave.database.clubs[0]!.id,
+        managerId: currentSave.humanManagerIds[0]!,
+        offeredClubReputation: 80,
+      },
+    ];
+    const dbRaw = v110Raw.database as { managers: Array<Record<string, unknown>> };
+    for (const mgr of dbRaw.managers) {
+      delete mgr.careerHistory;
+      delete mgr.matchesAtCurrentClub;
+      delete mgr.unemployedWeeks;
+      delete mgr.boardWarningActive;
+    }
+
+    const result = migrateAndValidateSaveGame(v110Raw);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.migratedFrom).toBe('1.1.0');
+    expect(result.data.schemaVersion).toBe('1.2.0');
+    expect(result.data.clubVacancyWeeks).toEqual({});
+    expect(result.data.jobOffers[0]?.kind).toBe('fimTemporada');
+    expect(result.data.jobOffers[0]?.expiresWeek).toBe(52);
+    expect(result.data.database.managers[0]?.careerHistory).toEqual([]);
+    expect(result.data.database.managers[0]?.matchesAtCurrentClub).toBe(0);
+    expect(result.data.database.managers[0]?.unemployedWeeks).toBe(0);
+    expect(result.data.database.managers[0]?.boardWarningActive).toBe(false);
   });
 
   it('suporta pipeline multi-etapa e rejeita versao desconhecida, ciclo ou payload corrompido', () => {

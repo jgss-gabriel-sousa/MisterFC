@@ -91,6 +91,10 @@ function createMiniLeaguePack(): DatabasePack {
       rankingPoints: 50,
       titlesCount: 0,
       isFormerPlayer: false,
+      careerHistory: [],
+      matchesAtCurrentClub: 0,
+      unemployedWeeks: 0,
+      boardWarningActive: false,
     });
 
     const positions: Array<'GOL' | 'ZAG' | 'LAT' | 'MEI' | 'ATA'> = [

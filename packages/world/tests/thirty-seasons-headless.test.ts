@@ -58,6 +58,10 @@ function createTwoDivisionWorld(): DatabasePack {
       rankingPoints: 0,
       titlesCount: 0,
       isFormerPlayer: false,
+      careerHistory: [],
+      matchesAtCurrentClub: 0,
+      unemployedWeeks: 0,
+      boardWarningActive: false,
     });
 
     const ability = 82 - c;
@@ -231,6 +235,10 @@ describe('simulacao headless de 30 temporadas consecutivas', () => {
     const start = performance.now();
     for (let s = 0; s < 30; s++) {
       save = simulateFullSeason(save);
+      const employedClubIds = new Set(
+        save.database.managers.filter((m) => m.clubId !== null).map((m) => m.clubId!),
+      );
+      expect(employedClubIds.size).toBe(save.database.clubs.length);
     }
     const elapsedMs = performance.now() - start;
 

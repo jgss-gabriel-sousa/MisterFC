@@ -154,7 +154,7 @@ function makePack(clubs: Club[], extraPlayers: Player[]): DatabasePack {
     clubs,
     players,
     managers: [
-      { id: 'mgr_1', name: 'Tec', nationality: 'country_bra', age: 40, isHuman: false, clubId: clubs[0]!.id, nationalTeamId: null, rankingPoints: 0, titlesCount: 0, isFormerPlayer: false },
+      { id: 'mgr_1', name: 'Tec', nationality: 'country_bra', age: 40, isHuman: false, clubId: clubs[0]!.id, nationalTeamId: null, rankingPoints: 0, titlesCount: 0, isFormerPlayer: false, careerHistory: [], matchesAtCurrentClub: 0, unemployedWeeks: 0, boardWarningActive: false },
     ],
     rivalries: [],
   };

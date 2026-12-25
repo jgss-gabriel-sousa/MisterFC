@@ -72,6 +72,10 @@ function makeSimpleWorld(): DatabasePack {
       rankingPoints: 0,
       titlesCount: 0,
       isFormerPlayer: false,
+      careerHistory: [],
+      matchesAtCurrentClub: 0,
+      unemployedWeeks: 0,
+      boardWarningActive: false,
     });
 
     for (let p = 1; p <= 13; p++) {

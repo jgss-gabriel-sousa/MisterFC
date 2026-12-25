@@ -146,7 +146,7 @@ function makeMarketSave(): SaveGame {
     clubs,
     players,
     managers: [
-      { id: 'mgr_a', name: 'H', nationality: 'country_bra', age: 40, isHuman: true, clubId: 'club_a', nationalTeamId: null, rankingPoints: 0, titlesCount: 0, isFormerPlayer: false },
+      { id: 'mgr_a', name: 'H', nationality: 'country_bra', age: 40, isHuman: true, clubId: 'club_a', nationalTeamId: null, rankingPoints: 0, titlesCount: 0, isFormerPlayer: false, careerHistory: [], matchesAtCurrentClub: 0, unemployedWeeks: 0, boardWarningActive: false },
     ],
     rivalries: [],
   };

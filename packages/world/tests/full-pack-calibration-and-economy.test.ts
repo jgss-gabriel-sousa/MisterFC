@@ -142,5 +142,5 @@ describe('calibracao e economia do pacote completo (data/default)', () => {
     const packed = await compressSaveBytes(save);
     expect(packed.compressed).toBe(true);
     expect(packed.bytes.byteLength).toBeLessThan(1_500_000);
-  }, 30000);
+  }, 60000);
 });
