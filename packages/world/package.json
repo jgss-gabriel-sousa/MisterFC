@@ -15,7 +15,8 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "lint": "eslint src tests scripts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:calibration": "tsx scripts/calibrate-default-pack.ts"
   },
   "dependencies": {
     "@misterfc/engine": "workspace:*",
