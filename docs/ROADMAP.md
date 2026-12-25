@@ -71,7 +71,7 @@ Os 5 refinamentos de UI, filtros e feedback visual solicitados já estão implem
 | D6 | Responsividade validada só em jsdom (sem E2E real). | ✅ Resolvido (Fase 7) | Suíte Playwright (`apps/client/e2e/smoke.spec.ts`) validada em Desktop (`1280×720`) e Mobile (`390×844`) com screenshots. |
 | D7 | Calibração feita com dataset sintético; agora há elencos reais e geração automática. | ✅ Resolvido (Fase 7) | `calibrate-default-pack.ts` e teste de paridade/simetria no pacote `data/default/` concluídos. |
 | D8 | Economia validada em 10 temporadas com 20 clubes. | 🟡 Medido (Fase 7) / Calibração contábil (Fase 9) | 117/118 clubes solventes em 10 anos e bug de `club.roster` aposentado corrigido; ajuste de superávit no teto (`maxBalance`) endereçado na Fase 9. |
-| D9 | Seletor de clube ativo (`club-switcher` / `switchHumanClub` no `AppShell`) permite trocar de clube a qualquer momento. | Anula metas da diretoria e a consequência de demissão. | Restringir a modo debug/novo jogo e desabilitar no modo desempregado (Fase 8). |
+| D9 | Seletor de clube ativo (`club-switcher` / `switchHumanClub` no `AppShell`) permite trocar de clube a qualquer momento. | ✅ Resolvido (Fase 8) | Restrito a modo debug (`debugMode` / `?debug=1` / `localStorage['misterfc:debug']`) e desabilitado no modo desempregado; fora de debug exibe indicador somente leitura. |
 | D10 | `club.finances.balance` é alterado diretamente em **15 pontos** de 4 arquivos (`season-engine.ts` 8, `transfers.ts` 5, `finances.ts` 1, `infrastructure.ts` 1); premiações não são registradas; `MonthlyFinanceSummary` tem só 5 categorias; a DRE da UI é projeção. | Impossível auditar a economia e exibir uma DRE real por categoria. | Livro-razão único `postFinanceTransaction` + DRE real (Fase 9). |
 | D11 | Cadeia de Markov v2 reinicia todo lance em `posseIntermediaria` (sem memória de zona entre minutos nem reset no minuto 46), tem desarme quase plano por zona, pesos sem normalização `1.0`/teto, e não possui pênalti no tempo normal nem rebote pós-defesa. | Fluxo espacial desconexo, volume baixo de eventos e lacunas que limitam a Central de Partida. | Evoluir para Markov em ciclo fechado (Fase 10). |
 | D12 | `default-pack.ts` e `badges.ts` carregam estaticamente apenas `data/default/` (misturando dados reais 2026 com jogo base e aceitando só `.png`); regulamentos de campeonatos/seleções (pontuação `3V`, semanas fixas, Copa do Mundo `48` seleções, ausência de liga+mata-mata/Apertura-Clausura/Sistema Suíço) estão parcialmente hardcoded em `season-engine.ts`, `live-tournaments.ts` e `national-teams.ts`. | Impede distribuir jogo base livre de direitos separado da DB real e criar DBs históricas/alternativas com regulamentos distintos. | Separar Pacote Base Fake vs. DB Real 2026 e tornar regulamentos 100% declarativos (Fase 12). |
@@ -96,7 +96,9 @@ Os 5 refinamentos de UI, filtros e feedback visual solicitados já estão implem
 - **Aceite:** recarregar a página retoma a carreira exatamente do ponto salvo (incluindo mensagens e escalações); save de versão anterior migra sem perda; avançar semana não congela a UI (> 50fps durante simulação); invariantes da seção 2 verdes com o pacote completo.
 - **Skills:** `qa-revisao-misterfc`, `calibracao-monte-carlo`, `sistemas-gestao-economia`, `ui-matchday-2d`, `commitador`.
 
-### Fase 8 — Carreira do Técnico: Demissão e Modo Desempregado
+### Fase 8 — Carreira do Técnico: Demissão e Modo Desempregado ✅
+
+- **Status:** Concluída (Dez/2026).
 
 - **Objetivo:** dar consequência real aos resultados em campo: demissão por baixa confiança da torcida, período desempregado enxuto e retorno ao comando via propostas de contrato.
 - **Dependências:** Fase 7 (persistência confiável em IndexedDB e migração de schema, para o estado desempregado sobreviver ao reload).
