@@ -10,10 +10,14 @@ import {
   type Player,
   type Rivalry,
   type SaveGame,
+  type SponsorCatalogEntry,
+  type Stadium,
 } from '@misterfc/world';
 import rawManifest from '../../../../data/default/manifest.json';
 import rawCompetitions from '../../../../data/default/competitions.json';
 import rawClubs from '../../../../data/default/clubs.json';
+import rawStadiums from '../../../../data/default/stadiums.json';
+import rawSponsors from '../../../../data/default/sponsors.json';
 import rawPlayers from '../../../../data/default/players.json';
 import rawManagers from '../../../../data/default/managers.json';
 import rawRivalries from '../../../../data/default/rivalries.json';
@@ -23,6 +27,8 @@ function loadAndValidateDefaultPack(): DatabasePack {
     manifest: rawManifest as DatabaseManifest,
     competitions: rawCompetitions as CompetitionRule[],
     clubs: rawClubs as Club[],
+    stadiums: rawStadiums as Stadium[],
+    sponsors: rawSponsors as SponsorCatalogEntry[],
     players: rawPlayers as Player[],
     managers: rawManagers as Manager[],
     rivalries: rawRivalries as Rivalry[],

@@ -9,6 +9,7 @@ import type {
 import type {
   CalendarFixture,
   Club,
+  ClubDelegation,
   ContractRenewalDecision,
   InfrastructurePillar,
   JobOffer,
@@ -22,6 +23,8 @@ import type {
   SavedMessageScreen,
   ScoutRegion,
   SeasonArchive,
+  StadiumLeaseModel,
+  StadiumWorkKind,
   SubmitOfferInput,
   TransferActionResult,
   TrophyEntry,
@@ -135,4 +138,34 @@ export interface GameContextValue {
   acceptNationalOffer: (offerId: string) => boolean;
   resignCurrentNationalTeam: () => boolean;
   updateNationalCallUp: (countryId: string, playerIds: ReadonlyArray<string> | null) => boolean;
+  updateTicketPrice: (newPrice: number) => void;
+  startClubStadiumWork: (kind: Exclude<StadiumWorkKind, 'construcaoNovoEstadio'>) => boolean;
+  negotiateClubStadiumLease: (proposal: {
+    leaseModel: StadiumLeaseModel;
+    durationYears: number;
+    requestLongConcession?: boolean;
+  }) => boolean;
+  buyClubStadium: () => boolean;
+  startNewClubStadiumProject: (name: string, targetCapacity: number) => boolean;
+  signClubStadiumNamingRights: (proposal: {
+    sponsorName: string;
+    annualValue: number;
+    durationYears: number;
+  }) => boolean;
+  signClubStadiumAdSponsor: (proposal: {
+    sponsorName: string;
+    annualValue: number;
+    durationYears: number;
+  }) => boolean;
+  respondSponsorshipOffer: (
+    offerId: string,
+    decision: { action: 'accept' | 'counter' | 'reject'; requestedAnnualValue?: number },
+  ) => boolean;
+  terminateClubSponsorship: (contractId: string) => boolean;
+  requestClubSponsorshipOffers: () => void;
+  hireClubDirector: (directorId: string) => boolean;
+  fireClubDirector: () => boolean;
+  updateDelegationFlags: (
+    patch: Partial<Pick<ClubDelegation, 'financas' | 'estadio' | 'patrocinios'>>,
+  ) => boolean;
 }

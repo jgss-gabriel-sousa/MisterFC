@@ -6,6 +6,7 @@ import type {
   PassingStyle,
   Posture,
 } from '@misterfc/engine';
+import { getClubStadium } from '@misterfc/world';
 import { ClubBadge } from '../components/ClubBadge.js';
 import {
   PitchCanvas2D,
@@ -224,7 +225,11 @@ export function MatchDayScreen() {
 
             <span className="hidden items-center gap-1 text-[11px] text-slate-400 sm:inline-flex">
               <MapPin className="h-3 w-3 text-emerald-400" />
-              {fixture.neutralVenue ? 'Campo Neutro' : (homeClub?.stadiumName ?? 'Estádio')}
+              {fixture.neutralVenue
+                ? 'Campo Neutro'
+                : homeClub
+                  ? getClubStadium(save.database, homeClub).name
+                  : 'Estádio'}
               {comp ? ` · ${comp.shortName}` : ''}
               {fixture.stageName ? ` · ${fixture.stageName}` : ''}
               {firstLegFixture

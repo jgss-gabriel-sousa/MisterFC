@@ -15,6 +15,7 @@ import {
   estimatePlayerAbilityRange,
   generateBoardGoal,
   getClubFixtureForWeek,
+  getClubStadium,
   getContractAlertLevel,
   getNextClubFixture,
 } from '@misterfc/world';
@@ -395,7 +396,9 @@ export function HubScreen() {
                   <span>
                     {nextFixture.neutralVenue
                       ? 'Estádio Neutro'
-                      : (homeClubForMatch?.stadiumName ?? 'Estádio Local')}
+                      : homeClubForMatch
+                        ? getClubStadium(save.database, homeClubForMatch).name
+                        : 'Estádio Local'}
                   </span>
                 </span>
                 <span

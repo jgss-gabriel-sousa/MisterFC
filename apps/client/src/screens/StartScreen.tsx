@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { FolderOpen, Play, Plus, Save, Trash2, Trophy } from 'lucide-react';
+import { getClubStadium } from '@misterfc/world';
 import { ClubBadge } from '../components/ClubBadge.js';
 import { DEFAULT_DATABASE_PACK } from '../data/default-pack.js';
 import { AUTOSAVE_SLOT_ID } from '../platform/storage-adapter.js';
@@ -280,7 +281,8 @@ export function StartScreen() {
                     {activeClubInPack.name}
                   </div>
                   <div className="text-[11px] text-slate-400">
-                    Estádio: {activeClubInPack.stadiumName} · Rep {activeClubInPack.reputation}
+                    Estádio: {getClubStadium(DEFAULT_DATABASE_PACK, activeClubInPack).name} · Rep{' '}
+                    {activeClubInPack.reputation}
                   </div>
                 </div>
               </div>

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import {
   createMatchSession,
+  createSeededRng,
   simulateMatch,
   type MatchSession,
   type PlayerRole,
@@ -21,8 +22,18 @@ import {
   acceptNationalTeamOffer,
   buildClubTeamSheet,
   buildFixtureMatchInput,
+  buyRentedStadium,
+  canClubUpgradeStadium,
   createScoutAssignment,
   evaluateContractRenewalProposal,
+  fireDirector,
+  generateSponsorshipOffersForClub,
+  getClubStadium,
+  hireDirector,
+  negotiateSponsorshipOffer,
+  negotiateStadiumAdSponsor,
+  negotiateStadiumLease,
+  negotiateStadiumNamingRights,
   promoteYouthPlayer,
   recalculateClubMonthlyPayroll,
   rejectJobOffers,
@@ -31,14 +42,22 @@ import {
   respondToCounterOffer,
   setInfrastructureInvestment,
   setNationalTeamCallUp,
+  startNewOwnStadiumConstruction,
+  startStadiumWork,
   submitTransferOffer,
+  terminateSponsorshipContract,
+  updateClubDelegation,
+  updateClubTicketPrice,
   type CalendarFixture,
+  type ClubDelegation,
   type ContractRenewalDecision,
   type InfrastructurePillar,
   type MonthlyTrainingFocus,
   type Player,
   type SaveGame,
   type ScoutRegion,
+  type StadiumLeaseModel,
+  type StadiumWorkKind,
   type SubmitOfferInput,
   type TransferActionResult,
 } from '@misterfc/world';
@@ -1287,6 +1306,25 @@ export function GameProvider({
 
   const setInfraInvestment = useCallback(
     (pillar: InfrastructurePillar, monthlyAmount: number) => {
+      const clubNow = save.database.clubs.find((c) => c.id === humanClub.id);
+      if (!clubNow) return;
+      if (clubNow.delegation.financas) {
+        setToast({
+          type: 'info',
+          message: 'Área Finanças delegada ao gestor. Retome o controle para ajustar.',
+        });
+        return;
+      }
+      if (pillar === 'estadio') {
+        const stad = getClubStadium(save.database, clubNow);
+        if (!canClubUpgradeStadium(clubNow, stad)) {
+          setToast({
+            type: 'info',
+            message: 'O pilar Estádio fica bloqueado quando o estádio não é próprio.',
+          });
+          return;
+        }
+      }
       mutateSave((draft) => {
         const club = draft.database.clubs.find((c) => c.id === humanClub.id);
         if (club) {
@@ -1294,7 +1332,7 @@ export function GameProvider({
         }
       });
     },
-    [humanClub.id, mutateSave],
+    [humanClub.id, mutateSave, save.database],
   );
 
   const setTrainingFocus = useCallback(
@@ -1398,6 +1436,217 @@ export function GameProvider({
     [save],
   );
 
+  const updateTicketPrice = useCallback(
+    (newPrice: number) => {
+      const draft = structuredClone(save);
+      const res = updateClubTicketPrice(draft, humanClub.id, newPrice);
+      if (res.success) {
+        setSave(draft);
+        setToast({ type: 'info', message: `Preço do ingresso atualizado para R$ ${Math.max(10, Math.min(500, Math.round(newPrice)))}.` });
+      }
+    },
+    [humanClub.id, save],
+  );
+
+  const startClubStadiumWork = useCallback(
+    (kind: Exclude<StadiumWorkKind, 'construcaoNovoEstadio'>): boolean => {
+      const draft = structuredClone(save);
+      const res = startStadiumWork(draft, humanClub.id, kind);
+      if (res.success) {
+        setSave(draft);
+        setToast({ type: 'success', message: 'Obra iniciada no estádio!' });
+        return true;
+      }
+      setToast({ type: 'error', message: res.reason ?? 'Não foi possível iniciar a obra.' });
+      return false;
+    },
+    [humanClub.id, save],
+  );
+
+  const negotiateClubStadiumLease = useCallback(
+    (proposal: {
+      leaseModel: StadiumLeaseModel;
+      durationYears: number;
+      requestLongConcession?: boolean;
+    }): boolean => {
+      const draft = structuredClone(save);
+      const res = negotiateStadiumLease(draft, humanClub.id, proposal);
+      if (res.success) {
+        setSave(draft);
+        setToast({ type: 'success', message: 'Contrato de uso/arrendamento atualizado!' });
+        return true;
+      }
+      setToast({ type: 'error', message: res.reason ?? 'Não foi possível renegociar o contrato.' });
+      return false;
+    },
+    [humanClub.id, save],
+  );
+
+  const buyClubStadium = useCallback((): boolean => {
+    const draft = structuredClone(save);
+    const res = buyRentedStadium(draft, humanClub.id);
+    if (res.success) {
+      setSave(draft);
+      setToast({ type: 'success', message: 'Estádio adquirido! Agora pertence ao clube.' });
+      return true;
+    }
+    setToast({ type: 'error', message: res.reason ?? 'Não foi possível comprar o estádio.' });
+    return false;
+  }, [humanClub.id, save]);
+
+  const startNewClubStadiumProject = useCallback(
+    (name: string, targetCapacity: number): boolean => {
+      const draft = structuredClone(save);
+      const res = startNewOwnStadiumConstruction(draft, humanClub.id, name, targetCapacity);
+      if (res.success) {
+        setSave(draft);
+        setToast({ type: 'success', message: `Projeto do estádio '${name}' iniciado!` });
+        return true;
+      }
+      setToast({ type: 'error', message: res.reason ?? 'Não foi possível iniciar o projeto.' });
+      return false;
+    },
+    [humanClub.id, save],
+  );
+
+  const signClubStadiumNamingRights = useCallback(
+    (proposal: { sponsorName: string; annualValue: number; durationYears: number }): boolean => {
+      const draft = structuredClone(save);
+      const res = negotiateStadiumNamingRights(draft, humanClub.id, proposal);
+      if (res.success) {
+        setSave(draft);
+        setToast({ type: 'success', message: `Naming rights fechado com ${proposal.sponsorName}!` });
+        return true;
+      }
+      setToast({ type: 'error', message: res.reason ?? 'Não foi possível fechar naming rights.' });
+      return false;
+    },
+    [humanClub.id, save],
+  );
+
+  const signClubStadiumAdSponsor = useCallback(
+    (proposal: { sponsorName: string; annualValue: number; durationYears: number }): boolean => {
+      const draft = structuredClone(save);
+      const res = negotiateStadiumAdSponsor(draft, humanClub.id, proposal);
+      if (res.success) {
+        setSave(draft);
+        setToast({ type: 'success', message: `Patrocínio de estádio fechado com ${proposal.sponsorName}!` });
+        return true;
+      }
+      setToast({ type: 'error', message: res.reason ?? 'Não foi possível fechar placas do estádio.' });
+      return false;
+    },
+    [humanClub.id, save],
+  );
+
+  const respondSponsorshipOffer = useCallback(
+    (
+      offerId: string,
+      decision: { action: 'accept' | 'counter' | 'reject'; requestedAnnualValue?: number },
+    ): boolean => {
+      const draft = structuredClone(save);
+      const res = negotiateSponsorshipOffer(draft, offerId, decision);
+      setSave(draft);
+      if (res.contract) {
+        setToast({
+          type: 'success',
+          message: `Patrocínio fechado com ${res.contract.sponsorName}!`,
+        });
+        return true;
+      }
+      if (res.offer?.status === 'countered') {
+        setToast({
+          type: 'info',
+          message: 'Patrocinador enviou contraproposta final (Rodada 2/2).',
+        });
+        return true;
+      }
+      setToast({
+        type: res.success ? 'info' : 'error',
+        message: res.reason ?? 'Negociação de patrocínio encerrada.',
+      });
+      return res.success;
+    },
+    [save],
+  );
+
+  const terminateClubSponsorship = useCallback(
+    (contractId: string): boolean => {
+      const draft = structuredClone(save);
+      const res = terminateSponsorshipContract(draft, humanClub.id, contractId);
+      if (res.success) {
+        setSave(draft);
+        setToast({
+          type: 'info',
+          message:
+            res.penaltyPaid && res.penaltyPaid > 0
+              ? `Contrato rescindido com multa de R$ ${Math.round(res.penaltyPaid / 1_000)}k.`
+              : 'Contrato de patrocínio encerrado.',
+        });
+        return true;
+      }
+      setToast({ type: 'error', message: res.reason ?? 'Não foi possível rescindir o contrato.' });
+      return false;
+    },
+    [humanClub.id, save],
+  );
+
+  const requestClubSponsorshipOffers = useCallback(() => {
+    const draft = structuredClone(save);
+    const rng = createSeededRng(
+      draft.seed + draft.season.year * 31 + draft.season.currentWeek * 17 + draft.sponsorshipOffers.length,
+    );
+    const created = generateSponsorshipOffersForClub(draft, humanClub.id, rng);
+    if (created.length > 0) {
+      setSave(draft);
+      setToast({ type: 'success', message: `${created.length} nova(s) proposta(s) de patrocínio recebida(s)!` });
+    } else {
+      setToast({ type: 'info', message: 'Nenhum espaço livre sem proposta pendente no momento.' });
+    }
+  }, [humanClub.id, save]);
+
+  const hireClubDirector = useCallback(
+    (directorId: string): boolean => {
+      const draft = structuredClone(save);
+      const res = hireDirector(draft, humanClub.id, directorId);
+      if (res.success) {
+        setSave(draft);
+        setToast({ type: 'success', message: 'Gestor Delegado contratado!' });
+        return true;
+      }
+      setToast({ type: 'error', message: res.reason ?? 'Não foi possível contratar o gestor.' });
+      return false;
+    },
+    [humanClub.id, save],
+  );
+
+  const fireClubDirector = useCallback((): boolean => {
+    const draft = structuredClone(save);
+    const res = fireDirector(draft, humanClub.id);
+    if (res.success) {
+      setSave(draft);
+      setToast({ type: 'info', message: 'Gestor Delegado dispensado e controle retomado.' });
+      return true;
+    }
+    setToast({ type: 'error', message: res.reason ?? 'Nenhum gestor para dispensar.' });
+    return false;
+  }, [humanClub.id, save]);
+
+  const updateDelegationFlags = useCallback(
+    (patch: Partial<Pick<ClubDelegation, 'financas' | 'estadio' | 'patrocinios'>>): boolean => {
+      const draft = structuredClone(save);
+      const res = updateClubDelegation(draft, humanClub.id, patch);
+      if (res.success) {
+        setSave(draft);
+        setToast({ type: 'info', message: 'Configuração de delegação atualizada.' });
+        return true;
+      }
+      setToast({ type: 'error', message: res.reason ?? 'Não foi possível atualizar a delegação.' });
+      return false;
+    },
+    [humanClub.id, save],
+  );
+
   const value: GameContextValue = {
     viewMode,
     openStartScreen,
@@ -1460,6 +1709,19 @@ export function GameProvider({
     acceptNationalOffer,
     resignCurrentNationalTeam,
     updateNationalCallUp,
+    updateTicketPrice,
+    startClubStadiumWork,
+    negotiateClubStadiumLease,
+    buyClubStadium,
+    startNewClubStadiumProject,
+    signClubStadiumNamingRights,
+    signClubStadiumAdSponsor,
+    respondSponsorshipOffer,
+    terminateClubSponsorship,
+    requestClubSponsorshipOffers,
+    hireClubDirector,
+    fireClubDirector,
+    updateDelegationFlags,
   };
 
   return <GameContext.Provider value={value}>{children}</GameContext.Provider>;
