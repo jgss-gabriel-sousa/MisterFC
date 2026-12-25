@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, ArrowUpDown, Binoculars, Briefcase, Search } from 'lucide-react';
+import { Binoculars, Briefcase, Search } from 'lucide-react';
 import type { PrimaryPosition } from '@misterfc/engine';
 import {
   calculatePlayerAbility,
@@ -12,6 +12,7 @@ import {
 } from '@misterfc/world';
 import { ClubBadge } from '../components/ClubBadge.js';
 import { NegotiationModal } from '../components/NegotiationModal.js';
+import { SortableTableHeader, type SortDirection } from '../components/SortableTableHeader.js';
 import { useGame } from '../state/game-store.js';
 import {
   formatAbilityRange,
@@ -29,7 +30,6 @@ type MarketSortField =
   | 'ability'
   | 'contract'
   | 'marketValue';
-type SortDirection = 'asc' | 'desc';
 
 const MARKET_COLUMNS: ReadonlyArray<{
   field: MarketSortField;
@@ -339,40 +339,26 @@ export function MarketScoutingScreen() {
 
               <div className="min-h-0 flex-1 overflow-auto">
                 <table className="w-full text-left text-xs">
+                  <caption className="sr-only">
+                    Jogadores disponíveis no mercado de transferências
+                  </caption>
                   <thead className="sticky top-0 bg-slate-900 text-slate-400">
                     <tr className="border-b border-slate-800">
-                      {MARKET_COLUMNS.map((col) => {
-                        const isActive = sortField === col.field;
-                        const ariaSort = isActive
-                          ? sortDir === 'asc'
-                            ? 'ascending'
-                            : 'descending'
-                          : 'none';
-                        return (
-                          <th key={col.field} aria-sort={ariaSort} className={col.className}>
-                            <button
-                              type="button"
-                              data-testid={`sort-col-${col.field}`}
-                              onClick={() => handleSort(col.field)}
-                              className={`inline-flex items-center gap-1 font-semibold transition hover:text-white ${
-                                isActive ? 'text-emerald-300' : 'text-slate-400'
-                              } ${col.align === 'right' ? 'ml-auto' : ''}`}
-                            >
-                              <span>{col.label}</span>
-                              {isActive ? (
-                                sortDir === 'asc' ? (
-                                  <ArrowUp className="h-3 w-3 shrink-0" />
-                                ) : (
-                                  <ArrowDown className="h-3 w-3 shrink-0" />
-                                )
-                              ) : (
-                                <ArrowUpDown className="h-3 w-3 shrink-0 opacity-60" />
-                              )}
-                            </button>
-                          </th>
-                        );
-                      })}
-                      <th className="py-2 pl-2 text-right">Ação</th>
+                      {MARKET_COLUMNS.map((col) => (
+                        <SortableTableHeader
+                          key={col.field}
+                          label={col.label}
+                          isActive={sortField === col.field}
+                          direction={sortDir}
+                          align={col.align}
+                          className={col.className}
+                          testId={`sort-col-${col.field}`}
+                          onSort={() => handleSort(col.field)}
+                        />
+                      ))}
+                      <th scope="col" className="py-2 pl-2 text-right">
+                        Ação
+                      </th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70">

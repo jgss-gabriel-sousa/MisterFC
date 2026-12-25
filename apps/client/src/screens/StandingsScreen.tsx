@@ -2,8 +2,35 @@ import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Globe2, Trophy } from 'lucide-react';
 import { computeLeagueStandings, getNextClubFixture } from '@misterfc/world';
 import { ClubBadge } from '../components/ClubBadge.js';
+import { SortableTableHeader, type SortDirection } from '../components/SortableTableHeader.js';
 import { useGame } from '../state/game-store.js';
 import { ZONE_COLOR_STYLES } from '../utils/formatters.js';
+
+type StandingsSortField =
+  | 'position'
+  | 'clubName'
+  | 'points'
+  | 'played'
+  | 'wins'
+  | 'draws'
+  | 'losses'
+  | 'goalDiff';
+
+const STANDINGS_COLUMNS: ReadonlyArray<{
+  field: StandingsSortField;
+  label: string;
+  align?: 'left' | 'right';
+  className: string;
+}> = [
+  { field: 'position', label: '#', className: 'py-1.5 pr-2' },
+  { field: 'clubName', label: 'Clube', className: 'py-1.5 px-2' },
+  { field: 'points', label: 'Pts', align: 'right', className: 'py-1.5 px-2 text-right' },
+  { field: 'played', label: 'J', align: 'right', className: 'py-1.5 px-2 text-right' },
+  { field: 'wins', label: 'V', align: 'right', className: 'py-1.5 px-2 text-right' },
+  { field: 'draws', label: 'E', align: 'right', className: 'py-1.5 px-2 text-right' },
+  { field: 'losses', label: 'D', align: 'right', className: 'py-1.5 px-2 text-right' },
+  { field: 'goalDiff', label: 'SG', align: 'right', className: 'py-1.5 pl-2 text-right' },
+];
 
 export const INTERNATIONAL_OPTION_ID = '__international__';
 
@@ -59,6 +86,17 @@ export function StandingsScreen() {
   });
   const [selectedCompId, setSelectedCompId] = useState<string>(nextMatchCompId);
   const [selectedRound, setSelectedRound] = useState<number>(1);
+  const [sortField, setSortField] = useState<StandingsSortField>('position');
+  const [sortDir, setSortDir] = useState<SortDirection>('asc');
+
+  const handleStandingsSort = (field: StandingsSortField) => {
+    if (sortField === field) {
+      setSortDir((prev) => (prev === 'asc' ? 'desc' : 'asc'));
+      return;
+    }
+    setSortField(field);
+    setSortDir(field === 'position' || field === 'clubName' ? 'asc' : 'desc');
+  };
 
   const clubsById = useMemo(
     () => new Map(save.database.clubs.map((c) => [c.id, c])),
@@ -100,6 +138,44 @@ export function StandingsScreen() {
         : [],
     [activeComp, save.season.fixtures],
   );
+
+  const sortedStandings = useMemo(() => {
+    const factor = sortDir === 'asc' ? 1 : -1;
+    return [...standings].sort((a, b) => {
+      let cmp = 0;
+      switch (sortField) {
+        case 'position':
+          cmp = a.position - b.position;
+          break;
+        case 'clubName': {
+          const nameA = clubsById.get(a.clubId)?.name ?? a.clubId;
+          const nameB = clubsById.get(b.clubId)?.name ?? b.clubId;
+          cmp = nameA.localeCompare(nameB, 'pt-BR');
+          break;
+        }
+        case 'points':
+          cmp = a.points - b.points;
+          break;
+        case 'played':
+          cmp = a.played - b.played;
+          break;
+        case 'wins':
+          cmp = a.wins - b.wins;
+          break;
+        case 'draws':
+          cmp = a.draws - b.draws;
+          break;
+        case 'losses':
+          cmp = a.losses - b.losses;
+          break;
+        case 'goalDiff':
+          cmp = a.goalDiff - b.goalDiff;
+          break;
+      }
+      if (cmp !== 0) return cmp * factor;
+      return a.position - b.position;
+    });
+  }, [clubsById, sortDir, sortField, standings]);
 
   const compFixtures = useMemo(
     () =>
@@ -250,20 +326,25 @@ export function StandingsScreen() {
             <>
               <div className="min-h-0 flex-1 overflow-auto">
                 <table className="w-full text-left text-xs">
+                  <caption className="sr-only">Classificação de {activeComp.name}</caption>
                   <thead className="sticky top-0 bg-slate-900 text-slate-400">
                     <tr className="border-b border-slate-800">
-                      <th className="py-1.5 pr-2">#</th>
-                      <th className="py-1.5 px-2">Clube</th>
-                      <th className="py-1.5 px-2 text-right">Pts</th>
-                      <th className="py-1.5 px-2 text-right">J</th>
-                      <th className="py-1.5 px-2 text-right">V</th>
-                      <th className="py-1.5 px-2 text-right">E</th>
-                      <th className="py-1.5 px-2 text-right">D</th>
-                      <th className="py-1.5 pl-2 text-right">SG</th>
+                      {STANDINGS_COLUMNS.map((col) => (
+                        <SortableTableHeader
+                          key={col.field}
+                          label={col.label}
+                          isActive={sortField === col.field}
+                          direction={sortDir}
+                          align={col.align}
+                          className={col.className}
+                          testId={`standings-sort-${col.field}`}
+                          onSort={() => handleStandingsSort(col.field)}
+                        />
+                      ))}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/70">
-                    {standings.map((row) => {
+                    {sortedStandings.map((row) => {
                       const club = clubsById.get(row.clubId);
                       const zone = row.zoneColor ? ZONE_COLOR_STYLES[row.zoneColor] : undefined;
                       const isHuman = row.clubId === humanClub.id;
@@ -348,17 +429,23 @@ export function StandingsScreen() {
                       key={group.letter}
                       className="rounded-lg border border-slate-800 bg-slate-900/90 p-2.5"
                     >
-                      <div className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-300">
+                      <div
+                        id={`group-heading-${group.letter}`}
+                        className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-sky-300"
+                      >
                         Grupo {group.letter}
                       </div>
-                      <table className="w-full text-left text-[11px]">
+                      <table
+                        aria-labelledby={`group-heading-${group.letter}`}
+                        className="w-full text-left text-[11px]"
+                      >
                         <thead className="border-b border-slate-800 text-slate-400">
                           <tr>
-                            <th className="py-1 pr-1">#</th>
-                            <th className="py-1 px-1">Clube</th>
-                            <th className="py-1 px-1 text-right">Pts</th>
-                            <th className="py-1 px-1 text-right">J</th>
-                            <th className="py-1 pl-1 text-right">SG</th>
+                            <th scope="col" className="py-1 pr-1">#</th>
+                            <th scope="col" className="py-1 px-1">Clube</th>
+                            <th scope="col" className="py-1 px-1 text-right">Pts</th>
+                            <th scope="col" className="py-1 px-1 text-right">J</th>
+                            <th scope="col" className="py-1 pl-1 text-right">SG</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-slate-800/60">
