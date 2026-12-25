@@ -1,7 +1,13 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createSeededRng } from '@misterfc/engine';
-import { calculatePlayerAbility, generateScoutReport, getNextClubFixture } from '@misterfc/world';
+import {
+  calculatePlayerAbility,
+  generateScoutReport,
+  getClubStadium,
+  getNextClubFixture,
+  postFinanceTransaction,
+} from '@misterfc/world';
 import { App } from '../src/App.js';
 import { TOAST_AUTO_DISMISS_MS } from '../src/components/AppShell.js';
 import { createInitialSave } from '../src/data/default-pack.js';
@@ -239,8 +245,9 @@ describe('Interface Ajustada (9 Telas de Menu, Finanças, Base, Clube e Últimos
     expect(screen.getByTestId('club-info-section')).toBeInTheDocument();
     const stadiumSection = screen.getByTestId('club-stadium-section');
     expect(stadiumSection).toBeInTheDocument();
-    expect(within(stadiumSection).getByText(fla.stadiumName)).toBeInTheDocument();
-    expect(within(stadiumSection).getByText(fla.stadiumCapacity.toLocaleString('pt-BR'))).toBeInTheDocument();
+    const flaStadium = getClubStadium(save.database, fla);
+    expect(within(stadiumSection).getByText(flaStadium.name)).toBeInTheDocument();
+    expect(within(stadiumSection).getByText(flaStadium.capacity.toLocaleString('pt-BR'))).toBeInTheDocument();
     expect(within(stadiumSection).getByText(/Condição do Gramado/i)).toBeInTheDocument();
     expect(screen.queryByText('Finanças Mensais')).not.toBeInTheDocument();
     expect(screen.queryByTestId('slider-infra-estadio')).not.toBeInTheDocument();
@@ -633,7 +640,7 @@ describe('Interface Ajustada (9 Telas de Menu, Finanças, Base, Clube e Últimos
   it('modal de transferência exibe Multa Rescisória como texto e permite pagamento direto pelo botão separado', () => {
     const save = createInitialSave('club_flamengo', 20260116);
     const fla = save.database.clubs.find((c) => c.id === 'club_flamengo')!;
-    fla.finances.balance = 100_000_000;
+    postFinanceTransaction(save, fla.id, 'outrasReceitas', 100_000_000);
 
     // Garante um alvo acessivel e no topo da listagem (maior valor de mercado dentro do filtro)
     const target = save.database.players.find(

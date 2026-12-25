@@ -71,6 +71,26 @@ test.describe('Fluxos E2E MisterFC (Fase 7)', () => {
     await assertNoHorizontalOverflow(page, `standings-${tag}`);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/03-standings-${tag}.png`, fullPage: false });
 
+    // 4b) Fase 9: Finanças (DRE 3 colunas + drill-down, Patrocínios, Gestor) e Clube -> Estádio
+    await navigateTo(page, /Finanças/i, /^Finanças$/i, isMobile);
+    await expect(page.getByTestId('monthly-dre')).toBeVisible();
+    await assertNoHorizontalOverflow(page, `finances-dre-${tag}`);
+    await page.getByTestId('dre-cat-bilheteria').click();
+    await expect(page.getByTestId('dre-drilldown')).toBeVisible();
+    await page.getByTestId('finances-tab-sponsorships').click();
+    await expect(page.getByTestId('jersey-preview')).toBeVisible();
+    await assertNoHorizontalOverflow(page, `finances-sponsors-${tag}`);
+    await page.getByTestId('finances-tab-director').click();
+    await expect(page.getByTestId('director-panel')).toBeVisible();
+    await assertNoHorizontalOverflow(page, `finances-director-${tag}`);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/03b-finances-${tag}.png`, fullPage: false });
+
+    await navigateTo(page, /Clube/i, /^Clube$/i, isMobile);
+    await page.getByTestId('club-tab-stadium').click();
+    await expect(page.getByTestId('stadium-miniature')).toBeVisible();
+    await assertNoHorizontalOverflow(page, `club-stadium-${tag}`);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/03c-stadium-${tag}.png`, fullPage: false });
+
     // 5) Volta ao Painel, inicia Dia de Jogo e conclui partida via Web Worker medindo rAF
     await navigateTo(page, /Painel/i, /^Painel$/i, isMobile);
     await page.getByRole('button', { name: /^Jogar$/i }).click();
