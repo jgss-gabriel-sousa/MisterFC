@@ -71,6 +71,27 @@ export default tseslint.config(
           patterns: ['**/client/**'],
         },
       ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "AssignmentExpression[left.type='MemberExpression'][left.property.name='balance'][left.object.type='MemberExpression'][left.object.property.name='finances']",
+          message:
+            'Apenas postFinanceTransaction em packages/world/src/management/ledger.ts pode alterar finances.balance.',
+        },
+        {
+          selector:
+            "UpdateExpression[argument.type='MemberExpression'][argument.property.name='balance'][argument.object.type='MemberExpression'][argument.object.property.name='finances']",
+          message:
+            'Apenas postFinanceTransaction em packages/world/src/management/ledger.ts pode alterar finances.balance.',
+        },
+      ],
+    },
+  },
+  {
+    files: ['packages/world/src/management/ledger.ts'],
+    rules: {
+      'no-restricted-syntax': 'off',
     },
   },
   {
@@ -82,6 +103,21 @@ export default tseslint.config(
           object: 'Math',
           property: 'random',
           message: 'Nenhuma lógica probabilística ou Math.random é permitida em apps/client.',
+        },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            "AssignmentExpression[left.type='MemberExpression'][left.property.name='balance'][left.object.type='MemberExpression'][left.object.property.name='finances']",
+          message:
+            'Apenas postFinanceTransaction em packages/world/src/management/ledger.ts pode alterar finances.balance.',
+        },
+        {
+          selector:
+            "UpdateExpression[argument.type='MemberExpression'][argument.property.name='balance'][argument.object.type='MemberExpression'][argument.object.property.name='finances']",
+          message:
+            'Apenas postFinanceTransaction em packages/world/src/management/ledger.ts pode alterar finances.balance.',
         },
       ],
     },

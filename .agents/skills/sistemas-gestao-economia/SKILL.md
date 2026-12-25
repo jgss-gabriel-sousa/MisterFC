@@ -14,10 +14,13 @@ Use esta skill na Fase 4 do `docs/ROADMAP.md` para construir o Meso-loop e o Mac
 
 ## Passo a Passo
 
-### 1. Finanças Transparentes (Sem Contabilidade Complexa)
-1. **Por partida (Micro-loop):** calcule receita de bilheteria a partir de público, reputação, fase do time e preço do ingresso (100% mandante em ligas; divisão 50/50 em copas nacionais e campo neutro).
-2. **Fechamento mensal (Meso-loop):** consolide `saldoMensal = receitas (bilheteria + vendas + parcelas + amistosos) - despesas (folhaSalarial + manutencaoInfraestrutura)`.
-3. **Fechamento anual (Macro-loop):** credite patrocínio anual baseado na divisão e premiações por colocação final; avalie metas da diretoria e atualize confiança/reputação usando snapshot imutável dos clubes.
+### 1. Finanças 2.0 (Livro-Razão Único, DRE, Estádios, Patrocínios e Gestor Delegado)
+1. **Livro-razão único:** `postFinanceTransaction(save, clubId, category, amount, meta)` em `packages/world/src/management/ledger.ts` é a **única** função autorizada a alterar `club.finances.balance`. Regra auditada via ESLint e teste estático.
+2. **DRE categorizada (3 colunas):** consolide lançamentos por 17 categorias (receitas e despesas) com comparação real (`Mês Atual`, `Mês Anterior`, `Temporada`) e *drill-down* até os lançamentos. Compacte lançamentos de temporadas anteriores em `annualFinances` no fechamento anual para preservar fluidez em 30+ temporadas.
+3. **Estádio independente (`stadiums.json`):** posse `proprio | publico | alugado`, suporte a estádios compartilhados, obras com redução temporária de capacidade, arrendamento (`fixoMensal | percentualBilheteria | porJogo`), *naming rights* e concessão longa. Não proprietários não acessam o pilar `estadio` de infraestrutura nem obras estruturais (exceto modernização limitada em concessão longa).
+4. **Patrocínios de camisa:** 6 espaços (`master`, `fornecedorMaterial`, `costas`, `manga`, `ombro`, `calcao`) com catálogo em `sponsors.json`, bônus por metas, multa de rescisão e negociação em no máximo **2 rodadas**.
+5. **Gestor Delegado:** entidade `Director` (`conservador | equilibrado | agressivo`, competência `1–100`, salário mensal em `salarioGestor`). `runAutoFinanceManagement` é compartilhado com os clubes da IA, mantém reserva mínima de caixa, nunca compra ou vende atletas e emite relatório mensal na Caixa de Mensagens.
+6. **Fechamento anual (Macro-loop):** credite premiações via `premiacoes`, pague bônus de patrocínio, compacte o razão, avalie metas da diretoria e atualize confiança/reputação usando snapshot imutável dos clubes.
 
 ### 2. Mercado e Negociações Enxutas (Máximo 2 Rodadas)
 1. Implemente máquina de estados de negociação com `round: 1 | 2` estrito:
