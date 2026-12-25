@@ -123,7 +123,6 @@ export function GameProvider({
   const offerSeqRef = useRef(1);
   const scoutSeqRef = useRef(1);
   const msgSeqRef = useRef(1);
-  const bootStartedRef = useRef(false);
 
   const fallbackSaveRef = useRef<SaveGame | null>(null);
   if (!fallbackSaveRef.current) {
@@ -197,14 +196,10 @@ export function GameProvider({
 
   // Boot automatico: quando initialSave nao e fornecido, retoma ultimo slot salvo ou abre StartScreen
   useEffect(() => {
-    if (initialSave || bootStartedRef.current) {
-      if (initialSave && !bootStartedRef.current) {
-        bootStartedRef.current = true;
-        void refreshSlots();
-      }
+    if (initialSave) {
+      void refreshSlots();
       return;
     }
-    bootStartedRef.current = true;
 
     let cancelled = false;
     const bootstrap = async () => {
