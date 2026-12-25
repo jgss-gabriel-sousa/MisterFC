@@ -178,6 +178,11 @@ describe('calibracao estatistica, RPS tatico e benchmark Fast Sim', () => {
       },
     };
 
+    // Aquecimento JIT para evitar falso negativo por compilacao fria sob carga paralela
+    for (let i = 1; i <= 10; i++) {
+      simulateMatch({ ...baseInput, config: { ...baseInput.config, seed: 1000 + i } });
+    }
+
     const start = performance.now();
     for (let i = 1; i <= 500; i++) {
       simulateMatch({ ...baseInput, config: { ...baseInput.config, seed: i } });

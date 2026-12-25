@@ -2,22 +2,34 @@ import { calculateAttendanceAndHomeFactor } from './attendance.js';
 import {
   CORNER_AFTER_SAVE_CHANCE,
   COUNTER_AFTER_TACKLE_CHANCE,
-  DIRECT_RED_CARD_CHANCE,
-  HOME_CONTEXT_ATTACK_BONUS,
   HOME_DEFENSE_CROWD_WEIGHT,
-  HOME_FINISHING_CROWD_WEIGHT,
-  INJURY_BASE_ON_FOUL_CHANCE,
   MAX_PLAY_CHANCE,
   MAX_SUBSTITUTIONS_PER_TEAM,
   MIN_PLAY_CHANCE,
   OFFENSIVE_FOUL_SET_PIECE_CHANCE,
   PLAY_CHANCE_BASE_OFFSET,
   PLAY_CHANCE_DIVISOR,
-  VIDRO_INJURY_MULTIPLIER,
-  YELLOW_CARD_BASE_CHANCE,
 } from './constants.js';
 import { drainTeamEnergyInPlace } from './fatigue.js';
-import { simulatePlay, type NonTerminalMarkovState, type PlayContext } from './markov.js';
+import { simulatePlay, type NonTerminalMarkovState } from './markov.js';
+import {
+  buildPlayContext,
+  pushMatchEvent,
+  resolveFoulDisciplineAndInjury,
+} from './match-play-resolver.js';
+import { buildParticipantStats } from './match-ratings.js';
+import {
+  buildInconsistentMap,
+  calculateAddedTime,
+  clamp,
+  clonePlayer,
+  cloneTactics,
+  roundTo,
+  type MatchSession,
+  type MatchSessionLiveStats,
+  type MatchSessionState,
+  type PlayerCounters,
+} from './match-session-types.js';
 import { simulatePenaltyShootout } from './penalties.js';
 import {
   selectCreator,
@@ -32,180 +44,13 @@ import {
   type MatchInput,
   type MatchResult,
   type PlayerMatchState,
-  type PlayerMatchStats,
   type PlayerRole,
   type TacticalSetup,
 } from './schemas.js';
 import { computeTacticalModifiers, type TacticalModifiers } from './tactics.js';
 import { computeEffectiveTeamRatings, type TeamRatings } from './team-ratings.js';
 
-interface PlayerCounters {
-  minutesPlayed: number;
-  goals: number;
-  assists: number;
-  shots: number;
-  shotsOnTarget: number;
-  saves: number;
-  tackles: number;
-  xg: number;
-}
-
-export interface MatchSessionLiveStats {
-  homePossessionPct: number;
-  awayPossessionPct: number;
-  homeShots: number;
-  awayShots: number;
-  homeShotsOnTarget: number;
-  awayShotsOnTarget: number;
-  homeXg: number;
-  awayXg: number;
-}
-
-export interface MatchSessionState {
-  currentMinute: number;
-  durationMinutes: number;
-  isFinished: boolean;
-  homeGoals: number;
-  awayGoals: number;
-  homeSubsUsed: number;
-  awaySubsUsed: number;
-  homeStarters: ReadonlyArray<PlayerMatchState>;
-  awayStarters: ReadonlyArray<PlayerMatchState>;
-  homeBench: ReadonlyArray<PlayerMatchState>;
-  awayBench: ReadonlyArray<PlayerMatchState>;
-  homeTactics: TacticalSetup;
-  awayTactics: TacticalSetup;
-  liveStats: MatchSessionLiveStats;
-  events: ReadonlyArray<MatchEvent>;
-}
-
-export interface MatchSession {
-  getState(): MatchSessionState;
-  stepMinute(): MatchSessionState;
-  applySubstitution(
-    side: 'home' | 'away',
-    outPlayerId: string,
-    inPlayerId: string,
-    newRole?: PlayerRole,
-  ): boolean;
-  updateTactics(side: 'home' | 'away', patch: Partial<TacticalSetup>): void;
-  finish(): MatchResult;
-}
-
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
-
-function roundTo(value: number, decimals: number): number {
-  const factor = Math.pow(10, decimals);
-  return Math.round(value * factor) / factor;
-}
-
-function clonePlayer(player: PlayerMatchState): PlayerMatchState {
-  if (player.isGoalkeeper) {
-    return {
-      ...player,
-      secondaryPositions: [...player.secondaryPositions],
-      traits: [...player.traits],
-      attributes: { ...player.attributes },
-    };
-  }
-  return {
-    ...player,
-    secondaryPositions: [...player.secondaryPositions],
-    traits: [...player.traits],
-    attributes: { ...player.attributes },
-  };
-}
-
-function cloneTactics(tactics: TacticalSetup): TacticalSetup {
-  return {
-    ...tactics,
-    roleBySlot: { ...tactics.roleBySlot },
-  };
-}
-
-function calculateAddedTime(rng: SeededRng): number {
-  let total = 1;
-  while (true) {
-    const roll = rng.nextInt(0, 6);
-    total += roll;
-    if (roll < 6) {
-      break;
-    }
-  }
-  return total;
-}
-
-function buildInconsistentMap(
-  players: ReadonlyArray<PlayerMatchState>,
-  rng: SeededRng,
-): Map<string, number> {
-  const map = new Map<string, number>();
-  for (const p of players) {
-    if (p.traits.includes('inconsistente')) {
-      const swing = 0.88 + rng.next() * 0.24; // 0.88 .. 1.12 por partida
-      map.set(p.id, swing);
-    }
-  }
-  return map;
-}
-
-function buildParticipantStats(
-  participants: ReadonlyArray<PlayerMatchState>,
-  teamId: string,
-  teamGoals: number,
-  teamGoalsConceded: number,
-  counters: ReadonlyMap<string, PlayerCounters>,
-): PlayerMatchStats[] {
-  const resultBonus =
-    teamGoals > teamGoalsConceded ? 0.4 : teamGoals === teamGoalsConceded ? 0.1 : -0.3;
-
-  return participants.map((player) => {
-    const c = counters.get(player.id) ?? {
-      minutesPlayed: 0,
-      goals: 0,
-      assists: 0,
-      shots: 0,
-      shotsOnTarget: 0,
-      saves: 0,
-      tackles: 0,
-      xg: 0,
-    };
-
-    const cleanSheetBonus = player.isGoalkeeper && teamGoalsConceded === 0 ? 0.7 : 0;
-    const rawRating =
-      6.2 +
-      resultBonus +
-      cleanSheetBonus +
-      c.goals * 1.1 +
-      c.assists * 0.65 +
-      c.saves * 0.22 +
-      c.tackles * 0.12 +
-      c.shotsOnTarget * 0.12 -
-      player.yellowCards * 0.15 -
-      (player.redCard ? 1.2 : 0) -
-      (player.isGoalkeeper ? teamGoalsConceded * 0.25 : 0);
-
-    return {
-      playerId: player.id,
-      teamId,
-      minutesPlayed: c.minutesPlayed,
-      goals: c.goals,
-      assists: c.assists,
-      shots: c.shots,
-      shotsOnTarget: c.shotsOnTarget,
-      saves: c.saves,
-      tackles: c.tackles,
-      xg: roundTo(c.xg, 3),
-      rating: roundTo(clamp(rawRating, 0, 10), 1),
-      endEnergy: roundTo(player.energy, 1),
-      yellowCards: player.yellowCards,
-      redCard: player.redCard,
-      injured: player.injured,
-    };
-  });
-}
+export type { MatchSession, MatchSessionLiveStats, MatchSessionState };
 
 /**
  * Cria uma sessao interativa de simulacao minuto a minuto, suportando substituicoes,
@@ -331,71 +176,6 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
     });
   }
 
-  const buildContext = (
-    atkRatings: TeamRatings,
-    defRatings: TeamRatings,
-    atkTactics: TacticalSetup,
-    defTactics: TacticalSetup,
-    atkPlayers: ReadonlyArray<PlayerMatchState>,
-    defPlayers: ReadonlyArray<PlayerMatchState>,
-    attackerHomeFactor: number,
-    shooter: PlayerMatchState | undefined,
-    defenderGk: PlayerMatchState | undefined,
-    counterQualityBonus: number,
-    precomputedTact?: TacticalModifiers,
-  ) => {
-    const tact =
-      precomputedTact ??
-      computeTacticalModifiers(
-        atkTactics,
-        defTactics,
-        atkPlayers,
-        defPlayers,
-        config.pitchCondition,
-      );
-
-    let attackCtx = ((atkRatings.attack / 100) * (atkRatings.midfield / 100)) / 2;
-    attackCtx *= tact.agressividadeMultiplier;
-    if (attackerHomeFactor > 1) {
-      attackCtx *= HOME_CONTEXT_ATTACK_BONUS;
-    }
-
-    const controlCtx =
-      (((atkRatings.defense / 100) * (atkRatings.midfield / 100)) / 2) * tact.controleMultiplier;
-
-    const pressureCtx =
-      (((defRatings.defense / 100) * (defRatings.midfield / 100)) / 2) *
-      tact.pressaoAdversariaMultiplier;
-
-    const finishingCrowdMultiplier =
-      attackerHomeFactor > 1 ? 1 + (attackerHomeFactor - 1) * HOME_FINISHING_CROWD_WEIGHT : 1;
-
-    const shooterFinish =
-      shooter && !shooter.isGoalkeeper ? shooter.attributes.finalizacao : atkRatings.attack;
-    const gkSave = defenderGk && defenderGk.isGoalkeeper
-      ? defenderGk.attributes.reflexos * 0.5 + defenderGk.attributes.posicionamento * 0.5
-      : defRatings.goalkeeping;
-
-    const qualityRaw =
-      (atkRatings.attack / 440 +
-        atkRatings.midfield / 880 +
-        (shooterFinish - 75) / 900 -
-        (gkSave - 75) / 480) *
-      tact.qualidadeFinalizacaoMultiplier *
-      finishingCrowdMultiplier;
-
-    const playContext: PlayContext = {
-      agressividade: (0.2 + attackCtx) / 2,
-      controle: (0.3 + controlCtx) / 2,
-      pressaoAdversaria: (0.1 + pressureCtx) / 2,
-      qualidadeFinalizacao: Math.max(0.02, qualityRaw),
-      foulWeightMultiplier: tact.defenderFoulMultiplier,
-      counterAttackQualityBonus: counterQualityBonus,
-    };
-
-    return { playContext, tact };
-  };
-
   const resolvePlaySequence = (
     minute: number,
     atkIsHome: boolean,
@@ -416,7 +196,8 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
 
     const shooter = selectShooter(atkPlayers, rng);
     const defenderGk = selectGoalkeeper(defPlayers);
-    const { playContext, tact } = buildContext(
+    const { playContext, tact } = buildPlayContext(
+      config,
       atkRatings,
       defRatings,
       atkTactics,
@@ -472,12 +253,8 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
         if (assister) {
           assister.assists++;
         }
-      }
 
-      possessionSide = atkIsHome ? 'away' : 'home';
-
-      if (isFullMode) {
-        events.push({
+        pushMatchEvent(events, {
           minute,
           type: 'gol',
           teamId: outcome.authorTeamId,
@@ -485,11 +262,13 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
           authorPlayerId,
           assistPlayerId,
           stateSequence: outcome.stateSequence,
-          xg: roundTo(shotXg, 3),
+          xg: shotXg,
           homeScore: homeGoals,
           awayScore: awayGoals,
         });
       }
+
+      possessionSide = atkIsHome ? 'away' : 'home';
     } else if (outcome.terminalState === 'defesaGoleiro') {
       if (atkIsHome) {
         homeShots++;
@@ -519,14 +298,14 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       possessionSide = atkIsHome ? 'away' : 'home';
 
       if (isFullMode) {
-        events.push({
+        pushMatchEvent(events, {
           minute,
           type: 'defesaGoleiro',
           teamId: outcome.authorTeamId,
           opponentTeamId: outcome.opponentTeamId,
           authorPlayerId,
           stateSequence: outcome.stateSequence,
-          xg: roundTo(shotXg, 3),
+          xg: shotXg,
           homeScore: homeGoals,
           awayScore: awayGoals,
         });
@@ -566,14 +345,14 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       possessionSide = atkIsHome ? 'away' : 'home';
 
       if (isFullMode) {
-        events.push({
+        pushMatchEvent(events, {
           minute,
           type: 'finalizacaoFora',
           teamId: outcome.authorTeamId,
           opponentTeamId: outcome.opponentTeamId,
           authorPlayerId,
           stateSequence: outcome.stateSequence,
-          xg: roundTo(shotXg, 3),
+          xg: shotXg,
           homeScore: homeGoals,
           awayScore: awayGoals,
         });
@@ -592,11 +371,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
         if (tacklerCounter) {
           tacklerCounter.tackles++;
         }
-      }
 
-      possessionSide = atkIsHome ? 'away' : 'home';
-
-      if (isFullMode) {
         events.push({
           minute,
           type: 'desarme',
@@ -608,6 +383,8 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
           awayScore: awayGoals,
         });
       }
+
+      possessionSide = atkIsHome ? 'away' : 'home';
 
       const defTactForCounter = atkIsHome ? cachedAwayAttackTact : cachedHomeAttackTact;
       const counterChance = clamp(
@@ -640,7 +417,6 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
         );
       }
     } else {
-      // falta cometida pelo time defensor
       const foulMaker = selectDefender(defPlayers, rng);
       const victim = shooter;
 
@@ -657,83 +433,27 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
         });
       }
 
-      if (foulMaker && !foulMaker.redCard) {
-        if (rng.next() < DIRECT_RED_CARD_CHANCE * tact.defenderFoulMultiplier) {
-          foulMaker.redCard = true;
-          ratingsDirty = true;
-          tacticsDirty = true;
-          if (isFullMode) {
-            events.push({
-              minute,
-              type: 'cartaoVermelho',
-              teamId: defTeam.clubId,
-              opponentTeamId: atkTeam.clubId,
-              authorPlayerId: foulMaker.id,
-              stateSequence: [],
-              homeScore: homeGoals,
-              awayScore: awayGoals,
-            });
-          }
-        } else if (rng.next() < YELLOW_CARD_BASE_CHANCE * tact.defenderFoulMultiplier) {
-          foulMaker.yellowCards = Math.min(2, foulMaker.yellowCards + 1);
-          if (isFullMode) {
-            events.push({
-              minute,
-              type: 'cartaoAmarelo',
-              teamId: defTeam.clubId,
-              opponentTeamId: atkTeam.clubId,
-              authorPlayerId: foulMaker.id,
-              stateSequence: [],
-              homeScore: homeGoals,
-              awayScore: awayGoals,
-            });
-          }
-          if (foulMaker.yellowCards >= 2) {
-            foulMaker.redCard = true;
-            ratingsDirty = true;
-            tacticsDirty = true;
-            if (isFullMode) {
-              events.push({
-                minute,
-                type: 'cartaoVermelho',
-                teamId: defTeam.clubId,
-                opponentTeamId: atkTeam.clubId,
-                authorPlayerId: foulMaker.id,
-                stateSequence: [],
-                homeScore: homeGoals,
-                awayScore: awayGoals,
-              });
-            }
-          }
-        }
+      const { ratingsOrTacticsDirty } = resolveFoulDisciplineAndInjury({
+        minute,
+        foulMaker,
+        victim,
+        defTeamId: defTeam.clubId,
+        atkTeamId: atkTeam.clubId,
+        defenderFoulMultiplier: tact.defenderFoulMultiplier,
+        homeGoals,
+        awayGoals,
+        isFullMode,
+        events,
+        rng,
+      });
+      if (ratingsOrTacticsDirty) {
+        ratingsDirty = true;
+        tacticsDirty = true;
       }
 
-      if (victim && !victim.injured && !victim.redCard) {
-        const injuryMult = victim.traits.includes('vidro') ? VIDRO_INJURY_MULTIPLIER : 1;
-        if (rng.next() < INJURY_BASE_ON_FOUL_CHANCE * injuryMult) {
-          victim.injured = true;
-          ratingsDirty = true;
-          tacticsDirty = true;
-          if (isFullMode) {
-            events.push({
-              minute,
-              type: 'lesao',
-              teamId: atkTeam.clubId,
-              opponentTeamId: defTeam.clubId,
-              authorPlayerId: victim.id,
-              stateSequence: [],
-              homeScore: homeGoals,
-              awayScore: awayGoals,
-            });
-          }
-        }
-      }
-
+      possessionSide = atkIsHome ? 'home' : 'away';
       if (allowFollowUp && outcome.inOffensiveZone && rng.next() < OFFENSIVE_FOUL_SET_PIECE_CHANCE) {
-        possessionSide = atkIsHome ? 'home' : 'away';
         resolvePlaySequence(minute, atkIsHome, atkRatings, defRatings, 'bolaParada', false);
-      } else {
-        possessionSide = atkIsHome ? 'home' : 'away';
       }
     }
   };
@@ -821,12 +541,9 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       tacticsDirty = false;
     }
 
-    const homeRatings = cachedHomeRatings;
-    const awayRatings = cachedAwayRatings;
-
     const homeHasBall = possessionSide === 'home';
-    const atkRatings = homeHasBall ? homeRatings : awayRatings;
-    const defRatings = homeHasBall ? awayRatings : homeRatings;
+    const atkRatings = homeHasBall ? cachedHomeRatings : cachedAwayRatings;
+    const defRatings = homeHasBall ? cachedAwayRatings : cachedHomeRatings;
 
     if (homeHasBall) {
       homePossessionMinutes++;
