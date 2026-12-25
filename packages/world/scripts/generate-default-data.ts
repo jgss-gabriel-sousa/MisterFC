@@ -12,6 +12,7 @@ import type {
   Manager,
   Player,
   Rivalry,
+  Stadium,
 } from '../src/index.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -312,6 +313,7 @@ const manifest: DatabaseManifest = {
 };
 
 const clubs: Club[] = [];
+const stadiums: Stadium[] = [];
 const players: Player[] = [];
 const managers: Manager[] = [];
 
@@ -524,6 +526,23 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
   players.push(...clubKeyPlayers);
 
   const payroll = Math.round(estimatedPayroll);
+  const annualSponsorshipTotal = Math.round(def.reputation * 350000);
+  const stadiumId = `stad_${def.id}`;
+  stadiums.push({
+    id: stadiumId,
+    name: def.stadiumName,
+    countryId: def.countryId,
+    city: def.stateCode ?? def.countryId.replace('country_', '').toUpperCase(),
+    capacity: def.stadiumCapacity,
+    pitchCondition: tier >= 80 ? 'excelente' : 'muitoBom',
+    structureQuality: (tier >= 82 ? 4 : 3) * 20,
+    hasRoof: tier >= 82,
+    ownership: 'proprio',
+    ownerClubId: def.id,
+    namingRights: null,
+    stadiumSponsor: null,
+    activeWork: null,
+  });
 
   clubs.push({
     id: def.id,
@@ -534,16 +553,44 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
     primaryColor: def.primaryColor,
     secondaryColor: def.secondaryColor,
     badgeFile: `${def.id}.png`,
-    stadiumName: def.stadiumName,
-    stadiumCapacity: def.stadiumCapacity,
-    pitchCondition: tier >= 80 ? 'excelente' : 'muitoBom',
+    stadiumId,
+    stadiumUsage: {
+      leaseModel: 'fixoMensal',
+      leaseValue: 0,
+      ticketShare: 1,
+      startYear: 2026,
+      endYear: 2125,
+      isLongConcession: false,
+      namingRightsShare: 1,
+    },
     reputation: def.reputation,
     fanTrust: def.fanTrust,
     finances: {
       balance: Math.round(tier * 250000),
       monthlyPayroll: payroll,
-      annualSponsorship: Math.round(def.reputation * 350000),
       ticketPrice: Math.round(40 + Math.max(0, def.reputation - 60) * 1.8),
+    },
+    sponsorships: [
+      {
+        id: `spon_${def.id}_master`,
+        slot: 'master',
+        sponsorName: 'Banco Horizonte',
+        annualValue: Math.round(annualSponsorshipTotal * 0.48),
+        bonuses: {
+          leagueTitle: Math.round(annualSponsorshipTotal * 0.06),
+          continentalSpot: Math.round(annualSponsorshipTotal * 0.03),
+          cupTitle: Math.round(annualSponsorshipTotal * 0.04),
+        },
+        startYear: 2025,
+        endYear: 2027,
+        terminationPenalty: Math.round(annualSponsorshipTotal * 0.12),
+      },
+    ],
+    delegation: {
+      financas: false,
+      estadio: false,
+      patrocinios: false,
+      directorId: null,
     },
     infrastructure: {
       estadio: tier >= 82 ? 4 : 3,
@@ -1251,6 +1298,7 @@ mkdirSync(resolve(dataDir, 'escudos'), { recursive: true });
 writeFileSync(resolve(dataDir, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n', 'utf-8');
 writeFileSync(resolve(dataDir, 'competitions.json'), JSON.stringify(competitions, null, 2) + '\n', 'utf-8');
 writeFileSync(resolve(dataDir, 'clubs.json'), JSON.stringify(clubs, null, 2) + '\n', 'utf-8');
+writeFileSync(resolve(dataDir, 'stadiums.json'), JSON.stringify(stadiums, null, 2) + '\n', 'utf-8');
 writeFileSync(resolve(dataDir, 'players.json'), JSON.stringify(players, null, 2) + '\n', 'utf-8');
 writeFileSync(resolve(dataDir, 'managers.json'), JSON.stringify(managers, null, 2) + '\n', 'utf-8');
 writeFileSync(resolve(dataDir, 'rivalries.json'), JSON.stringify(rivalries, null, 2) + '\n', 'utf-8');

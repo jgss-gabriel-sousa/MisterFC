@@ -5,6 +5,7 @@ import {
   PercentageValueSchema,
   PrimaryPositionSchema,
 } from '@misterfc/engine';
+import { FinanceCategorySchema } from './finance.js';
 
 export const TransferModalitySchema = z.enum([
   'direct',
@@ -96,6 +97,7 @@ export const MonthlyFinanceSummarySchema = z
     payrollExpense: z.number().min(0),
     maintenanceExpense: z.number().min(0),
     netBalance: z.number(),
+    byCategory: z.record(FinanceCategorySchema, z.number()).default({}),
   })
   .strict();
 

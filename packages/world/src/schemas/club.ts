@@ -2,7 +2,6 @@ import { z } from 'zod';
 import {
   IdSchema,
   PercentageValueSchema,
-  PitchConditionSchema,
   PrimaryPositionSchema,
   TacticalSetupSchema,
 } from '@misterfc/engine';
@@ -12,6 +11,9 @@ import {
   InfrastructureQualitySchema,
   MonthlyTrainingFocusSchema,
 } from './common.js';
+import { ClubDelegationSchema } from './director.js';
+import { SponsorshipContractSchema } from './sponsorship.js';
+import { StadiumActiveWorkSchema, StadiumUsageSchema } from './stadium.js';
 
 export const HexColorSchema = z
   .string()
@@ -21,7 +23,6 @@ export const ClubFinancesSchema = z
   .object({
     balance: z.number(),
     monthlyPayroll: z.number().min(0),
-    annualSponsorship: z.number().min(0),
     ticketPrice: z.number().min(1),
   })
   .strict();
@@ -57,12 +58,19 @@ export const ClubSchema = z
     primaryColor: HexColorSchema,
     secondaryColor: HexColorSchema,
     badgeFile: z.string().min(1).optional(),
-    stadiumName: z.string().min(1),
-    stadiumCapacity: z.number().int().min(0),
-    pitchCondition: PitchConditionSchema,
+    stadiumId: IdSchema,
+    stadiumUsage: StadiumUsageSchema,
+    stadiumProject: StadiumActiveWorkSchema.nullable().optional(),
     reputation: PercentageValueSchema,
     fanTrust: PercentageValueSchema,
     finances: ClubFinancesSchema,
+    sponsorships: z.array(SponsorshipContractSchema).default([]),
+    delegation: ClubDelegationSchema.default({
+      financas: false,
+      estadio: false,
+      patrocinios: false,
+      directorId: null,
+    }),
     infrastructure: InfrastructureLevelsSchema,
     infrastructureQuality: InfrastructureQualitySchema.optional(),
     infrastructureInvestment: InfrastructureInvestmentSchema.optional(),

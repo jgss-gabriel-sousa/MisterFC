@@ -9,6 +9,8 @@ import {
   calculatePlayerAbility,
   compressSaveBytes,
   createSaveGame,
+  getClubStadium,
+  getEffectiveStadiumCapacity,
   serializeSaveCompact,
   simulateFullSeason,
   validateDatabase,
@@ -30,6 +32,8 @@ function loadDefaultSave(seed = 20260707): SaveGame {
     manifest: readJson('manifest.json'),
     competitions: readJson('competitions.json'),
     clubs: readJson('clubs.json'),
+    stadiums: readJson('stadiums.json'),
+    sponsors: readJson('sponsors.json'),
     players: readJson('players.json'),
     managers: readJson('managers.json'),
     rivalries: readJson('rivalries.json'),
@@ -76,9 +80,11 @@ function runPairBatch(
   iterations: number,
   homeClub: Club,
   awayClub: Club,
-  players: ReadonlyArray<Player>,
+  save: SaveGame,
   neutralVenue: boolean,
 ) {
+  const players = save.database.players;
+  const homeStadium = getClubStadium(save.database, homeClub);
   const homeSheet = buildClubTeamSheet(
     homeClub,
     players.filter((p) => p.clubId === homeClub.id),
@@ -107,8 +113,8 @@ function runPairBatch(
         isKnockout: false,
         allowPenalties: false,
         matchWeight: 1.5,
-        stadiumCapacity: homeClub.stadiumCapacity,
-        pitchCondition: homeClub.pitchCondition,
+        stadiumCapacity: getEffectiveStadiumCapacity(homeStadium),
+        pitchCondition: homeStadium.pitchCondition,
         mode: 'fast',
       },
     });
@@ -210,22 +216,22 @@ async function main() {
   const pal = initialSave.database.clubs.find((c) => c.id === 'club_palmeiras')!;
   console.log(
     '1) Clássico real (FLA x PAL) Mando Normal (2k):',
-    runPairBatch(2000, fla, pal, initialSave.database.players, false),
+    runPairBatch(2000, fla, pal, initialSave, false),
   );
   console.log(
     '2) Clássico real (FLA x PAL) Campo Neutro (2k):',
-    runPairBatch(2000, fla, pal, initialSave.database.players, true),
+    runPairBatch(2000, fla, pal, initialSave, true),
   );
   console.log(
     '3) Espelho simétrico (FLA x FLA) Campo Neutro (2k):',
-    runPairBatch(2000, fla, fla, initialSave.database.players, true),
+    runPairBatch(2000, fla, fla, initialSave, true),
   );
 
   const samplePair = [...pairs].sort((a, b) => Math.abs(a.repDiff) - Math.abs(b.repDiff))[0];
   if (samplePair) {
     console.log(
       `4) Real (${samplePair.real.name} rep ${samplePair.real.reputation}) vs Hidratado (${samplePair.auto.name} rep ${samplePair.auto.reputation}) Campo Neutro (2k):`,
-      runPairBatch(2000, samplePair.real, samplePair.auto, initialSave.database.players, true),
+      runPairBatch(2000, samplePair.real, samplePair.auto, initialSave, true),
     );
   }
 

@@ -81,6 +81,205 @@ export const SAVE_MIGRATIONS: ReadonlyArray<SaveMigrationStep> = [
       return next;
     },
   },
+  {
+    fromVersion: '1.2.0',
+    toVersion: '1.3.0',
+    migrate: (raw) => {
+      const next = structuredClone(raw);
+      next.schemaVersion = '1.3.0';
+
+      const seasonYear =
+        isPlainRecord(next.season) && typeof next.season.year === 'number'
+          ? next.season.year
+          : 2026;
+
+      if (isPlainRecord(next.database)) {
+        const db = next.database;
+        const existingStadiums = Array.isArray(db.stadiums) ? db.stadiums : [];
+        const migratedStadiums: Array<Record<string, unknown>> = [...existingStadiums]
+          .filter(isPlainRecord);
+        const stadiumIds = new Set<string>(
+          migratedStadiums
+            .map((s) => (typeof s.id === 'string' ? s.id : ''))
+            .filter((id) => id.length > 0),
+        );
+
+        if (Array.isArray(db.clubs)) {
+          db.clubs = db.clubs.map((entry: unknown) => {
+            if (!isPlainRecord(entry)) return entry;
+            const club = { ...entry };
+            const clubId = typeof club.id === 'string' ? club.id : 'unknown';
+
+            // 1) Estádio independente
+            const legacyStadiumName =
+              typeof club.stadiumName === 'string' && club.stadiumName.trim().length > 0
+                ? club.stadiumName
+                : `Estádio ${typeof club.name === 'string' ? club.name : clubId}`;
+            const legacyStadiumCap =
+              typeof club.stadiumCapacity === 'number' && club.stadiumCapacity >= 0
+                ? Math.round(club.stadiumCapacity)
+                : 20000;
+            const legacyPitch =
+              club.pitchCondition === 'excelente' ||
+              club.pitchCondition === 'muitoBom' ||
+              club.pitchCondition === 'ruim' ||
+              club.pitchCondition === 'pessimo'
+                ? club.pitchCondition
+                : 'muitoBom';
+            const infraObj = isPlainRecord(club.infrastructure) ? club.infrastructure : {};
+            const infraQualObj = isPlainRecord(club.infrastructureQuality)
+              ? club.infrastructureQuality
+              : {};
+            const stadiumLevel =
+              typeof infraObj.estadio === 'number' ? infraObj.estadio : 2;
+            const structureQuality =
+              typeof infraQualObj.estadio === 'number'
+                ? Math.max(0, Math.min(100, infraQualObj.estadio))
+                : Math.max(0, Math.min(100, stadiumLevel * 20));
+
+            if (typeof club.stadiumId !== 'string' || club.stadiumId.length === 0) {
+              const stadiumId = `stad_${clubId}`;
+              club.stadiumId = stadiumId;
+              if (!stadiumIds.has(stadiumId)) {
+                stadiumIds.add(stadiumId);
+                migratedStadiums.push({
+                  id: stadiumId,
+                  name: legacyStadiumName,
+                  countryId:
+                    typeof club.countryId === 'string' ? club.countryId : 'country_bra',
+                  city:
+                    typeof club.stateCode === 'string'
+                      ? club.stateCode
+                      : typeof club.countryId === 'string'
+                        ? club.countryId
+                        : 'BRA',
+                  capacity: legacyStadiumCap,
+                  pitchCondition: legacyPitch,
+                  structureQuality,
+                  hasRoof: stadiumLevel >= 4,
+                  ownership: 'proprio',
+                  ownerClubId: clubId,
+                });
+              }
+            }
+
+            if (!isPlainRecord(club.stadiumUsage)) {
+              club.stadiumUsage = {
+                leaseModel: 'fixoMensal',
+                leaseValue: 0,
+                ticketShare: 1,
+                startYear: seasonYear,
+                endYear: seasonYear + 99,
+                isLongConcession: false,
+                namingRightsShare: 1,
+              };
+            }
+
+            delete club.stadiumName;
+            delete club.stadiumCapacity;
+            delete club.pitchCondition;
+
+            // 2) Patrocínio anual -> contrato master
+            const existingSponsorships = Array.isArray(club.sponsorships)
+              ? club.sponsorships
+              : [];
+            const nextSponsorships = [...existingSponsorships];
+            if (isPlainRecord(club.finances)) {
+              const finances = { ...club.finances };
+              const annualSponsorship =
+                typeof finances.annualSponsorship === 'number'
+                  ? Math.max(0, finances.annualSponsorship)
+                  : 0;
+              if (annualSponsorship > 0 && nextSponsorships.length === 0) {
+                nextSponsorships.push({
+                  id: `spon_migrated_${clubId}_master`,
+                  slot: 'master',
+                  sponsorName: 'Patrocinador Master',
+                  annualValue: Math.round(annualSponsorship),
+                  bonuses: {
+                    leagueTitle: 0,
+                    continentalSpot: 0,
+                    cupTitle: 0,
+                  },
+                  startYear: seasonYear,
+                  endYear: seasonYear + 2,
+                  terminationPenalty: Math.round(annualSponsorship * 0.25),
+                });
+              }
+              delete finances.annualSponsorship;
+              club.finances = finances;
+            }
+            club.sponsorships = nextSponsorships;
+
+            // 3) Delegação padrão
+            if (!isPlainRecord(club.delegation)) {
+              club.delegation = {
+                financas: false,
+                estadio: false,
+                patrocinios: false,
+                directorId: null,
+              };
+            }
+
+            return club;
+          });
+        }
+
+        db.stadiums = migratedStadiums;
+        if (!Array.isArray(db.sponsors)) {
+          db.sponsors = [];
+        }
+      }
+
+      if (!Array.isArray(next.financeTransactions)) {
+        next.financeTransactions = [];
+      }
+      if (!Array.isArray(next.annualFinances)) {
+        next.annualFinances = [];
+      }
+      if (!Array.isArray(next.sponsorshipOffers)) {
+        next.sponsorshipOffers = [];
+      }
+      if (!Array.isArray(next.directors)) {
+        next.directors = [];
+      }
+
+      if (Array.isArray(next.monthlyFinances)) {
+        next.monthlyFinances = next.monthlyFinances.map((entry: unknown) => {
+          if (!isPlainRecord(entry)) return entry;
+          if (isPlainRecord(entry.byCategory) && Object.keys(entry.byCategory).length > 0) {
+            return entry;
+          }
+          const byCategory: Record<string, number> = {};
+          const gate = typeof entry.gateRevenue === 'number' ? entry.gateRevenue : 0;
+          const transfer =
+            typeof entry.transferRevenue === 'number' ? entry.transferRevenue : 0;
+          const sponsorPrize =
+            typeof entry.sponsorAndPrizeRevenue === 'number'
+              ? entry.sponsorAndPrizeRevenue
+              : 0;
+          const payroll =
+            typeof entry.payrollExpense === 'number' ? entry.payrollExpense : 0;
+          const maintenance =
+            typeof entry.maintenanceExpense === 'number' ? entry.maintenanceExpense : 0;
+
+          if (gate !== 0) byCategory.bilheteria = gate;
+          if (transfer > 0) byCategory.vendaJogadores = transfer;
+          else if (transfer < 0) byCategory.compraJogadores = transfer;
+          if (sponsorPrize !== 0) byCategory.patrocinioCamisa = sponsorPrize;
+          if (payroll !== 0) byCategory.salarios = -Math.abs(payroll);
+          if (maintenance !== 0) byCategory.manutencaoInfraestrutura = -Math.abs(maintenance);
+
+          return {
+            ...entry,
+            byCategory,
+          };
+        });
+      }
+
+      return next;
+    },
+  },
 ];
 
 /**

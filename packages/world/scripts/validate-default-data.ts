@@ -18,6 +18,8 @@ const rawPack = assembleDatabasePack({
     typeof assembleDatabasePack
   >[0]['competitions'],
   clubs: readJson('clubs.json') as Parameters<typeof assembleDatabasePack>[0]['clubs'],
+  stadiums: readJson('stadiums.json') as Parameters<typeof assembleDatabasePack>[0]['stadiums'],
+  sponsors: readJson('sponsors.json') as Parameters<typeof assembleDatabasePack>[0]['sponsors'],
   players: readJson('players.json') as Parameters<typeof assembleDatabasePack>[0]['players'],
   managers: readJson('managers.json') as Parameters<typeof assembleDatabasePack>[0]['managers'],
   rivalries: readJson('rivalries.json') as Parameters<typeof assembleDatabasePack>[0]['rivalries'],

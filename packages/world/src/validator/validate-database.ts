@@ -8,6 +8,8 @@ import {
   type Manager,
   type Player,
   type Rivalry,
+  type SponsorCatalogEntry,
+  type Stadium,
 } from '../schemas/index.js';
 
 export type ValidationErrorCode =
@@ -17,12 +19,22 @@ export type ValidationErrorCode =
   | 'INVALID_GOALKEEPER_POSITION'
   | 'CLUB_INSUFFICIENT_GOALKEEPERS'
   | 'CLUB_INSUFFICIENT_OUTFIELD'
-  | 'COMPETITION_INSUFFICIENT_CLUBS';
+  | 'COMPETITION_INSUFFICIENT_CLUBS'
+  | 'INVALID_STADIUM_OWNERSHIP';
 
 export interface DatabaseValidationError {
   code: ValidationErrorCode;
   message: string;
-  entityType?: 'manifest' | 'country' | 'competition' | 'club' | 'player' | 'manager' | 'rivalry';
+  entityType?:
+    | 'manifest'
+    | 'country'
+    | 'competition'
+    | 'club'
+    | 'stadium'
+    | 'sponsor'
+    | 'player'
+    | 'manager'
+    | 'rivalry';
   entityId?: string;
   path?: string;
 }
@@ -38,6 +50,8 @@ export function assembleDatabasePack(parts: {
   manifest: DatabaseManifest;
   competitions: CompetitionRule[];
   clubs: Club[];
+  stadiums: Stadium[];
+  sponsors?: SponsorCatalogEntry[];
   players: Player[];
   managers: Manager[];
   rivalries?: Rivalry[];
@@ -46,6 +60,8 @@ export function assembleDatabasePack(parts: {
     manifest: parts.manifest,
     competitions: parts.competitions,
     clubs: parts.clubs,
+    stadiums: parts.stadiums,
+    sponsors: parts.sponsors ?? [],
     players: parts.players,
     managers: parts.managers,
     rivalries: parts.rivalries ?? [],
@@ -91,9 +107,48 @@ export function validateDatabase(rawData: unknown): DatabaseValidationResult {
   const countryIds = collectUniqueIds(data.manifest.countries, 'country', errors);
   const competitionIds = collectUniqueIds(data.competitions, 'competition', errors);
   const clubIds = collectUniqueIds(data.clubs, 'club', errors);
+  const stadiumIds = collectUniqueIds(data.stadiums, 'stadium', errors);
+  collectUniqueIds(data.sponsors, 'sponsor', errors);
   const playerIds = collectUniqueIds(data.players, 'player', errors);
   collectUniqueIds(data.managers, 'manager', errors);
   collectUniqueIds(data.rivalries, 'rivalry', errors);
+
+  const stadiumsById = new Map(data.stadiums.map((s) => [s.id, s]));
+
+  for (const stadium of data.stadiums) {
+    if (!countryIds.has(stadium.countryId)) {
+      errors.push({
+        code: 'MISSING_REFERENCE',
+        message: `Estádio '${stadium.id}' referencia país inexistente '${stadium.countryId}'.`,
+        entityType: 'stadium',
+        entityId: stadium.id,
+      });
+    }
+    if (stadium.ownership === 'proprio') {
+      if (!stadium.ownerClubId) {
+        errors.push({
+          code: 'INVALID_STADIUM_OWNERSHIP',
+          message: `Estádio próprio '${stadium.id}' precisa definir ownerClubId.`,
+          entityType: 'stadium',
+          entityId: stadium.id,
+        });
+      } else if (!clubIds.has(stadium.ownerClubId)) {
+        errors.push({
+          code: 'MISSING_REFERENCE',
+          message: `Estádio '${stadium.id}' referencia clube proprietário inexistente '${stadium.ownerClubId}'.`,
+          entityType: 'stadium',
+          entityId: stadium.id,
+        });
+      }
+    } else if (stadium.ownerClubId) {
+      errors.push({
+        code: 'INVALID_STADIUM_OWNERSHIP',
+        message: `Estádio '${stadium.id}' (${stadium.ownership}) não pode definir ownerClubId.`,
+        entityType: 'stadium',
+        entityId: stadium.id,
+      });
+    }
+  }
 
   for (const club of data.clubs) {
     if (!countryIds.has(club.countryId)) {
@@ -103,6 +158,29 @@ export function validateDatabase(rawData: unknown): DatabaseValidationResult {
         entityType: 'club',
         entityId: club.id,
       });
+    }
+    if (!stadiumIds.has(club.stadiumId)) {
+      errors.push({
+        code: 'MISSING_REFERENCE',
+        message: `Clube '${club.id}' referencia estádio inexistente '${club.stadiumId}'.`,
+        entityType: 'club',
+        entityId: club.id,
+      });
+    } else {
+      const stadium = stadiumsById.get(club.stadiumId)!;
+      if (
+        stadium.ownership === 'proprio' &&
+        stadium.ownerClubId !== club.id &&
+        club.stadiumUsage.ticketShare === 1 &&
+        club.stadiumUsage.leaseValue === 0
+      ) {
+        errors.push({
+          code: 'INVALID_STADIUM_OWNERSHIP',
+          message: `Clube '${club.id}' utiliza estádio próprio '${stadium.id}' pertencente a '${stadium.ownerClubId ?? 'desconhecido'}' sem contrato de aluguel.`,
+          entityType: 'club',
+          entityId: club.id,
+        });
+      }
     }
   }
 

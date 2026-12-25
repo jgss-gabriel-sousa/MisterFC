@@ -6,7 +6,7 @@ import {
   SCHEMA_VERSION,
 } from '@misterfc/engine';
 
-export const SAVE_SCHEMA_VERSION = '1.2.0' as const;
+export const SAVE_SCHEMA_VERSION = '1.3.0' as const;
 import { ContinentSchema, RivalrySchema } from './common.js';
 import { ClubSchema } from './club.js';
 import {
@@ -14,6 +14,11 @@ import {
   CalendarSeasonSchema,
   CompetitionRuleSchema,
 } from './competition.js';
+import { DirectorSchema } from './director.js';
+import {
+  AnnualFinanceSummarySchema,
+  FinanceTransactionSchema,
+} from './finance.js';
 import { ManagerSchema } from './manager.js';
 import {
   BoardGoalSchema,
@@ -31,6 +36,11 @@ import {
   NationsLeagueStateSchema,
 } from './national-team.js';
 import { PlayerSchema } from './player.js';
+import {
+  SponsorCatalogEntrySchema,
+  SponsorshipOfferSchema,
+} from './sponsorship.js';
+import { StadiumSchema } from './stadium.js';
 
 export const CountrySchema = z
   .object({
@@ -146,6 +156,8 @@ export const DatabasePackSchema = z
     manifest: DatabaseManifestSchema,
     competitions: z.array(CompetitionRuleSchema).min(1),
     clubs: z.array(ClubSchema).min(2),
+    stadiums: z.array(StadiumSchema).min(1),
+    sponsors: z.array(SponsorCatalogEntrySchema).default([]),
     players: z.array(PlayerSchema).default([]),
     managers: z.array(ManagerSchema),
     rivalries: z.array(RivalrySchema).default([]),
@@ -210,6 +222,10 @@ export const SaveGameSchema = z
     defendingChampions: z.record(z.string(), IdSchema).default({}),
     boardGoals: z.array(BoardGoalSchema).default([]),
     monthlyFinances: z.array(MonthlyFinanceSummarySchema).default([]),
+    financeTransactions: z.array(FinanceTransactionSchema).default([]),
+    annualFinances: z.array(AnnualFinanceSummarySchema).default([]),
+    sponsorshipOffers: z.array(SponsorshipOfferSchema).default([]),
+    directors: z.array(DirectorSchema).default([]),
     jobOffers: z.array(JobOfferSchema).default([]),
     clubVacancyWeeks: z.record(IdSchema, z.number().int().min(0)).default({}),
     retiredPlayerIds: z.array(IdSchema).default([]),

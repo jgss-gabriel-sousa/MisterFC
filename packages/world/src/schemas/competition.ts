@@ -103,6 +103,7 @@ export const CalendarFixtureSchema = z
     groupIndex: z.number().int().min(1).optional(),
     penaltyWinnerClubId: IdSchema.optional(),
     isFinal: z.boolean().optional(),
+    attendance: z.number().int().min(0).optional(),
   })
   .strict();
 
