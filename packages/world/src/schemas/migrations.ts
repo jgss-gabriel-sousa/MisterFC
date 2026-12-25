@@ -39,6 +39,48 @@ export const SAVE_MIGRATIONS: ReadonlyArray<SaveMigrationStep> = [
       return next;
     },
   },
+  {
+    fromVersion: '1.1.0',
+    toVersion: '1.2.0',
+    migrate: (raw) => {
+      const next = structuredClone(raw);
+      next.schemaVersion = '1.2.0';
+      if (!isPlainRecord(next.clubVacancyWeeks)) {
+        next.clubVacancyWeeks = {};
+      }
+      if (isPlainRecord(next.database) && Array.isArray(next.database.managers)) {
+        next.database.managers = next.database.managers.map((entry: unknown) => {
+          if (!isPlainRecord(entry)) return entry;
+          return {
+            ...entry,
+            careerHistory: Array.isArray(entry.careerHistory) ? entry.careerHistory : [],
+            matchesAtCurrentClub:
+              typeof entry.matchesAtCurrentClub === 'number' ? entry.matchesAtCurrentClub : 0,
+            unemployedWeeks: typeof entry.unemployedWeeks === 'number' ? entry.unemployedWeeks : 0,
+            boardWarningActive:
+              typeof entry.boardWarningActive === 'boolean' ? entry.boardWarningActive : false,
+          };
+        });
+      }
+      if (Array.isArray(next.jobOffers)) {
+        next.jobOffers = next.jobOffers.map((offer: unknown) => {
+          if (!isPlainRecord(offer)) return offer;
+          return {
+            ...offer,
+            kind:
+              offer.kind === 'desempregado' || offer.kind === 'fimTemporada'
+                ? offer.kind
+                : 'fimTemporada',
+            expiresWeek:
+              typeof offer.expiresWeek === 'number' && offer.expiresWeek >= 1 && offer.expiresWeek <= 52
+                ? offer.expiresWeek
+                : 52,
+          };
+        });
+      }
+      return next;
+    },
+  },
 ];
 
 /**

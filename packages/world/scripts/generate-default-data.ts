@@ -589,6 +589,10 @@ for (let cIdx = 0; cIdx < ALL_CLUB_DEFS.length; cIdx++) {
     rankingPoints: Math.round(def.reputation * 2),
     titlesCount: tier >= 82 ? 3 : 1,
     isFormerPlayer: cIdx % 2 === 0,
+    careerHistory: [],
+    matchesAtCurrentClub: 0,
+    unemployedWeeks: 0,
+    boardWarningActive: false,
   });
 }
 

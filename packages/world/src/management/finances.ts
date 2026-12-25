@@ -258,6 +258,8 @@ export function evaluateSeasonBoardAndJobOffers(
         clubId: targetClub.id,
         managerId: mgr.id,
         offeredClubReputation: targetClub.reputation,
+        kind: 'fimTemporada',
+        expiresWeek: 52,
       });
     }
   }

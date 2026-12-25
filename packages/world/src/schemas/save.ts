@@ -6,7 +6,7 @@ import {
   SCHEMA_VERSION,
 } from '@misterfc/engine';
 
-export const SAVE_SCHEMA_VERSION = '1.1.0' as const;
+export const SAVE_SCHEMA_VERSION = '1.2.0' as const;
 import { ContinentSchema, RivalrySchema } from './common.js';
 import { ClubSchema } from './club.js';
 import {
@@ -211,6 +211,7 @@ export const SaveGameSchema = z
     boardGoals: z.array(BoardGoalSchema).default([]),
     monthlyFinances: z.array(MonthlyFinanceSummarySchema).default([]),
     jobOffers: z.array(JobOfferSchema).default([]),
+    clubVacancyWeeks: z.record(IdSchema, z.number().int().min(0)).default({}),
     retiredPlayerIds: z.array(IdSchema).default([]),
     nationalTeamRanking: z.record(z.string(), NationalTeamRankingEntrySchema).default({}),
     nationalTeamCallUps: z.record(z.string(), NationalTeamCallUpSchema).default({}),

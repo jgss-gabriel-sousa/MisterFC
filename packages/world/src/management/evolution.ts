@@ -338,6 +338,10 @@ export function processAnnualSquadRenewal(save: SaveGame, rng: SeededRng): void 
             titlesCount: 0,
             isFormerPlayer: true,
             formerPlayerId: player.id,
+            careerHistory: [],
+            matchesAtCurrentClub: 0,
+            unemployedWeeks: 0,
+            boardWarningActive: false,
           };
           save.database.managers.push(newManager);
         }
@@ -357,9 +361,11 @@ export function processAnnualSquadRenewal(save: SaveGame, rng: SeededRng): void 
   }
 
   // Limita tecnicos desempregados antigos para manter save leve em 30 temporadas
-  const employedManagers = save.database.managers.filter((m) => m.clubId !== null || m.isHuman);
+  const employedManagers = save.database.managers.filter(
+    (m) => m.clubId !== null || m.nationalTeamId !== null || m.isHuman,
+  );
   const freeManagers = save.database.managers
-    .filter((m) => m.clubId === null && !m.isHuman)
+    .filter((m) => m.clubId === null && m.nationalTeamId === null && !m.isHuman)
     .sort((a, b) => b.rankingPoints - a.rankingPoints)
     .slice(0, 25);
   save.database.managers = [...employedManagers, ...freeManagers];

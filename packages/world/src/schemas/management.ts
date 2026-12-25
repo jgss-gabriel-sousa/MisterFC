@@ -99,12 +99,16 @@ export const MonthlyFinanceSummarySchema = z
   })
   .strict();
 
+export const JobOfferKindSchema = z.enum(['fimTemporada', 'desempregado']);
+
 export const JobOfferSchema = z
   .object({
     id: IdSchema,
     clubId: IdSchema,
     managerId: IdSchema,
     offeredClubReputation: PercentageValueSchema,
+    kind: JobOfferKindSchema.default('fimTemporada'),
+    expiresWeek: z.number().int().min(1).max(52).default(52),
   })
   .strict();
 
@@ -131,4 +135,5 @@ export type ScoutAssignment = z.infer<typeof ScoutAssignmentSchema>;
 export type ScoutReport = z.infer<typeof ScoutReportSchema>;
 export type BoardGoal = z.infer<typeof BoardGoalSchema>;
 export type MonthlyFinanceSummary = z.infer<typeof MonthlyFinanceSummarySchema>;
+export type JobOfferKind = z.infer<typeof JobOfferKindSchema>;
 export type JobOffer = z.infer<typeof JobOfferSchema>;
