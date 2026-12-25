@@ -26,6 +26,8 @@ function loadDefaultSave() {
     manifest: readJson('manifest.json'),
     competitions: readJson('competitions.json'),
     clubs: readJson('clubs.json'),
+    stadiums: readJson('stadiums.json'),
+    sponsors: readJson('sponsors.json'),
     players: readJson('players.json'),
     managers: readJson('managers.json'),
     rivalries: readJson('rivalries.json'),
@@ -92,7 +94,7 @@ describe('migracoes de SaveGame e serializacao compacta', () => {
     if (!result.ok) return;
 
     expect(result.migratedFrom).toBe('1.1.0');
-    expect(result.data.schemaVersion).toBe('1.2.0');
+    expect(result.data.schemaVersion).toBe('1.3.0');
     expect(result.data.clubVacancyWeeks).toEqual({});
     expect(result.data.jobOffers[0]?.kind).toBe('fimTemporada');
     expect(result.data.jobOffers[0]?.expiresWeek).toBe(52);

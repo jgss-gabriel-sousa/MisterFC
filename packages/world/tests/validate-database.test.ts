@@ -23,6 +23,8 @@ function loadDefaultPack(): DatabasePack {
     manifest: read('manifest.json'),
     competitions: read('competitions.json'),
     clubs: read('clubs.json'),
+    stadiums: read('stadiums.json'),
+    sponsors: read('sponsors.json'),
     players: read('players.json'),
     managers: read('managers.json'),
     rivalries: read('rivalries.json'),

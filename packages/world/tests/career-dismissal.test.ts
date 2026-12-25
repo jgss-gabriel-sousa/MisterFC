@@ -32,6 +32,8 @@ function createDefaultSave(seed = 20260801) {
     manifest: readJson('manifest.json'),
     competitions: readJson('competitions.json'),
     clubs: readJson('clubs.json'),
+    stadiums: readJson('stadiums.json'),
+    sponsors: readJson('sponsors.json'),
     players: readJson('players.json'),
     managers: readJson('managers.json'),
     rivalries: readJson('rivalries.json'),

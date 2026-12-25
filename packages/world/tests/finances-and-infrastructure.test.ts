@@ -5,6 +5,7 @@ import {
   computeInjuryDurationDays,
   createSaveGame,
   evaluateContractRenewalProposal,
+  getClubStadium,
   getInfrastructureQuality,
   processMonthlyClubFinances,
   processMonthlyInfrastructureProgress,
@@ -26,17 +27,36 @@ function makeClub(id: string, balance = 10_000_000, rep = 75): Club {
     countryId: 'country_bra',
     primaryColor: '#111111',
     secondaryColor: '#ffffff',
-    stadiumName: 'Arena',
-    stadiumCapacity: 25000,
-    pitchCondition: 'ruim',
+    stadiumId: `stad_${id}`,
+    stadiumUsage: {
+      leaseModel: 'fixoMensal',
+      leaseValue: 0,
+      ticketShare: 1,
+      startYear: 2026,
+      endYear: 2125,
+      isLongConcession: false,
+      namingRightsShare: 1,
+    },
     reputation: rep,
     fanTrust: 70,
     finances: {
       balance,
       monthlyPayroll: 200_000,
-      annualSponsorship: 2_400_000,
       ticketPrice: 50,
     },
+    sponsorships: [
+      {
+        id: `spon_${id}`,
+        slot: 'master',
+        sponsorName: 'Master',
+        annualValue: 2_400_000,
+        bonuses: { leagueTitle: 0, continentalSpot: 0, cupTitle: 0 },
+        startYear: 2026,
+        endYear: 2028,
+        terminationPenalty: 500_000,
+      },
+    ],
+    delegation: { financas: false, estadio: false, patrocinios: false, directorId: null },
     infrastructure: { estadio: 2, base: 2, dm: 2, olheiros: 2 },
     monthlyTrainingFocus: 'entrosamento',
     individualYouthFocusIds: [],
@@ -161,6 +181,19 @@ function makeSimpleWorld(): DatabasePack {
       },
     ],
     clubs,
+    stadiums: clubs.map((c) => ({
+      id: c.stadiumId,
+      name: `Arena ${c.id}`,
+      countryId: 'country_bra',
+      city: 'BR',
+      capacity: 25000,
+      pitchCondition: 'ruim' as const,
+      structureQuality: 40,
+      hasRoof: false,
+      ownership: 'proprio' as const,
+      ownerClubId: c.id,
+    })),
+    sponsors: [],
     players,
     managers,
     rivalries: [],
@@ -169,7 +202,15 @@ function makeSimpleWorld(): DatabasePack {
 
 describe('financas, infraestrutura (4 pilares) e equilibrio de 10 temporadas', () => {
   it('calcula bilheteria 100% mandante na liga e 50/50 em copa/neutro, mais balanco mensal', () => {
-    const club = makeClub('c1', 5_000_000);
+    const save = createSaveGame(makeSimpleWorld(), {
+      saveId: 'save_gate_test',
+      seed: 42,
+      startYear: 2026,
+      humanManagerIds: ['mgr_1'],
+    });
+    const club = save.database.clubs[0]!;
+    const initialBalance = club.finances.balance;
+
     const leagueGate = calculateMatchGateRevenue(20_000, club, false);
     const cupGate = calculateMatchGateRevenue(20_000, club, true);
 
@@ -179,20 +220,28 @@ describe('financas, infraestrutura (4 pilares) e equilibrio de 10 temporadas', (
     expect(cupGate.homeRevenue).toBeGreaterThan(0);
     expect(cupGate.awayRevenue).toBeGreaterThan(0);
 
-    const summary = processMonthlyClubFinances(club, [], 2026, 1, 500_000, 0);
+    const summary = processMonthlyClubFinances(save, club, [], 2026, 1);
     expect(summary.sponsorAndPrizeRevenue).toBe(200_000);
     expect(summary.maintenanceExpense).toBe(200_000); // 8 niveis * 25k
-    expect(club.finances.balance).toBe(5_500_000);
+    expect(club.finances.balance).toBe(initialBalance);
+    expect(summary.netBalance).toBe(0);
   });
 
   it('evolui estadio e reduz duracao media de lesoes com upgrade de DM', () => {
-    const club = makeClub('c1', 50_000_000);
-    const initialCap = club.stadiumCapacity;
+    const save = createSaveGame(makeSimpleWorld(), {
+      saveId: 'save_infra_test',
+      seed: 42,
+      startYear: 2026,
+      humanManagerIds: ['mgr_1'],
+    });
+    const club = save.database.clubs[0]!;
+    const stadium = getClubStadium(save.database, club);
+    const initialCap = stadium.capacity;
 
-    expect(upgradeInfrastructure(club, 'estadio').success).toBe(true);
+    expect(upgradeInfrastructure(save, club, 'estadio').success).toBe(true);
     expect(club.infrastructure.estadio).toBe(3);
-    expect(club.stadiumCapacity).toBeGreaterThan(initialCap);
-    expect(club.pitchCondition).toBe('muitoBom');
+    expect(stadium.capacity).toBeGreaterThan(initialCap);
+    expect(stadium.pitchCondition).toBe('muitoBom');
 
     const rng1 = createSeededRng(42);
     const rng2 = createSeededRng(42);

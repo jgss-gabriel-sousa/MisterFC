@@ -31,6 +31,8 @@ function loadDefaultPack() {
     manifest: readJson<DatabaseManifest>('manifest.json'),
     competitions: readJson<CompetitionRule[]>('competitions.json'),
     clubs: readJson<Club[]>('clubs.json'),
+    stadiums: readJson('stadiums.json'),
+    sponsors: readJson('sponsors.json'),
     players: readJson<Player[]>('players.json'),
     managers: readJson<Manager[]>('managers.json'),
     rivalries: readJson<Rivalry[]>('rivalries.json'),
