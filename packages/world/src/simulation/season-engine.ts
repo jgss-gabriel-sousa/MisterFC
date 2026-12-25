@@ -7,8 +7,11 @@ import {
   resolveFixtureAllowPenalties,
 } from '../competitions/index.js';
 import {
+  evaluateManagerDismissals,
+  generateUnemployedJobOffers,
   getDmEnergyRecoveryBonus,
   getDmWeeklyRecoveryDays,
+  initializeManagerCareerHistories,
   processMonthlyClubFinances,
   processMonthlyContracts,
   processMonthlyTraining,
@@ -103,6 +106,7 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     boardGoals: buildInitialBoardGoals(hydratedDatabase, year),
     monthlyFinances: [],
     jobOffers: [],
+    clubVacancyWeeks: {},
     retiredPlayerIds: [],
     nationalTeamRanking,
     nationalTeamCallUps: {},
@@ -115,7 +119,9 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
   };
 
   evaluateNationalTeamOffers(save);
-  return SaveGameSchema.parse(save);
+  const parsed = SaveGameSchema.parse(save);
+  initializeManagerCareerHistories(parsed);
+  return parsed;
 }
 
 /**
@@ -137,9 +143,15 @@ export function advanceWeek(
     save.database.competitions.map((c) => [c.id, c]),
   );
   const managersByClubId = new Map<string, Manager>();
+  const previouslyUnemployedHumanIds = new Set<string>();
+  const previouslyUnemployedAiIds = new Set<string>();
   for (const mgr of save.database.managers) {
     if (mgr.clubId) {
       managersByClubId.set(mgr.clubId, mgr);
+    } else if (mgr.isHuman || save.humanManagerIds.includes(mgr.id)) {
+      previouslyUnemployedHumanIds.add(mgr.id);
+    } else {
+      previouslyUnemployedAiIds.add(mgr.id);
     }
   }
 
@@ -256,13 +268,32 @@ export function advanceWeek(
   }
 
   progressLiveTournaments(save, rng);
+  evaluateManagerDismissals(save, rng);
+
+  for (const mgr of save.database.managers) {
+    if (mgr.clubId === null && previouslyUnemployedAiIds.has(mgr.id)) {
+      mgr.unemployedWeeks += 1;
+    }
+  }
 
   if (save.season.currentWeek < 52) {
     save.season.currentWeek++;
+    for (const mgr of save.database.managers) {
+      if (mgr.clubId === null && previouslyUnemployedHumanIds.has(mgr.id)) {
+        generateUnemployedJobOffers(save, mgr.id, rng);
+        mgr.unemployedWeeks += 1;
+      }
+    }
     return save;
   }
 
   if (options?.autoCloseSeason === false) {
+    for (const mgr of save.database.managers) {
+      if (mgr.clubId === null && previouslyUnemployedHumanIds.has(mgr.id)) {
+        generateUnemployedJobOffers(save, mgr.id, rng);
+        mgr.unemployedWeeks += 1;
+      }
+    }
     return save;
   }
 

@@ -13,6 +13,7 @@ import {
 } from '../history/index.js';
 import {
   calculateMatchGateRevenue,
+  recordOfficialMatchForManager,
   updatePostMatchReputationAndTrust,
 } from '../management/index.js';
 import type {
@@ -197,10 +198,16 @@ export function applyMatchEffectsToSave(
   const homeMgr = managersByClubId.get(homeClub.id);
   if (homeMgr) {
     homeMgr.rankingPoints += calculateMatchManagerPoints(homeOutcome, divLevel, comp.type, false);
+    if (comp.type !== 'friendly') {
+      recordOfficialMatchForManager(homeMgr, homeClub.id);
+    }
   }
   const awayMgr = managersByClubId.get(awayClub.id);
   if (awayMgr) {
     awayMgr.rankingPoints += calculateMatchManagerPoints(awayOutcome, divLevel, comp.type, true);
+    if (comp.type !== 'friendly') {
+      recordOfficialMatchForManager(awayMgr, awayClub.id);
+    }
   }
 }
 

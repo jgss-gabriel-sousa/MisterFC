@@ -35,6 +35,7 @@ import {
 import {
   calculateSeasonPrizeMoney,
   evaluateSeasonBoardAndJobOffers,
+  fillClubManagerVacancies,
   processAnnualSquadRenewal,
   resolveEndOfSeasonLoans,
   updateAnnualClubSponsorship,
@@ -912,6 +913,7 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
   evaluateNationalTeamOffers(save);
   resolveEndOfSeasonLoans(save);
   processAnnualSquadRenewal(save, rng);
+  fillClubManagerVacancies(save, rng, { forceFillAll: true });
 
   save.archives = compressOldArchives(save.archives, year, 5);
   save.playerSeasonStats = {};
