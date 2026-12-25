@@ -347,6 +347,13 @@ export function processAnnualSquadRenewal(save: SaveGame, rng: SeededRng): void 
 
   if (retiredIds.size > 0) {
     save.database.players = save.database.players.filter((p) => !retiredIds.has(p.id));
+    for (const club of save.database.clubs) {
+      if (club.roster && club.roster.length > 0) {
+        club.roster = club.roster.filter(
+          (entry) => !entry.playerId || !retiredIds.has(entry.playerId),
+        );
+      }
+    }
   }
 
   // Limita tecnicos desempregados antigos para manter save leve em 30 temporadas
