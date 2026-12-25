@@ -12,6 +12,7 @@ const CATEGORY_LABELS: Readonly<Record<'todas' | MessageCategory, string>> = {
 
 export function MessagesScreen() {
   const {
+    isUnemployed,
     messages,
     unreadMessagesCount,
     markMessageRead,
@@ -35,7 +36,9 @@ export function MessagesScreen() {
 
   const handleSelect = (id: string) => {
     setSelectedId(id);
-    markMessageRead(id);
+    if (!isUnemployed) {
+      markMessageRead(id);
+    }
   };
 
   return (
@@ -45,9 +48,14 @@ export function MessagesScreen() {
         <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 text-sm font-bold text-slate-100">
             <Mail className="h-4 w-4 text-emerald-400" />
-            Mensagens ({unreadMessagesCount} não lidas)
+            <span>Mensagens ({unreadMessagesCount} não lidas)</span>
+            {isUnemployed && (
+              <span className="rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-bold text-amber-300">
+                Somente leitura
+              </span>
+            )}
           </h2>
-          {unreadMessagesCount > 0 && (
+          {!isUnemployed && unreadMessagesCount > 0 && (
             <button
               type="button"
               onClick={markAllMessagesRead}
@@ -146,7 +154,12 @@ export function MessagesScreen() {
               </p>
             </div>
 
-            {selectedMessage.actionScreen && (
+            {selectedMessage.actionScreen &&
+              (!isUnemployed ||
+                selectedMessage.actionScreen === 'hub' ||
+                selectedMessage.actionScreen === 'messages' ||
+                selectedMessage.actionScreen === 'standings' ||
+                selectedMessage.actionScreen === 'world') && (
               <div className="mt-4 flex justify-end border-t border-slate-800 pt-3">
                 <button
                   type="button"

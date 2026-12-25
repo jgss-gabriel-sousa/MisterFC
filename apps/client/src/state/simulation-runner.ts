@@ -2,9 +2,11 @@ import type { MatchResult } from '@misterfc/engine';
 import type { SaveGame } from '@misterfc/world';
 import {
   runAdvanceToHumanMatchTask,
+  runAdvanceUnemployedRoundTask,
   runCloseSeasonTask,
   runCommitAndAdvanceWeekTask,
   type AdvanceToMatchResult,
+  type AdvanceUnemployedRoundResult,
   type CloseSeasonResult,
   type CommitAndAdvanceResult,
   type ProgressCallback,
@@ -17,8 +19,14 @@ import type {
 type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : never;
 type SimulationWorkerPayload = DistributiveOmit<SimulationWorkerRequest, 'id'>;
 
+type SimulationResultUnion =
+  | AdvanceToMatchResult
+  | AdvanceUnemployedRoundResult
+  | CommitAndAdvanceResult
+  | CloseSeasonResult;
+
 interface PendingRequest {
-  resolve: (value: AdvanceToMatchResult | CommitAndAdvanceResult | CloseSeasonResult) => void;
+  resolve: (value: SimulationResultUnion) => void;
   reject: (reason: Error) => void;
   onProgress?: ProgressCallback;
   timerId: ReturnType<typeof setTimeout>;
@@ -95,7 +103,7 @@ export class SimulationRunner {
     }
   }
 
-  private dispatch<T extends AdvanceToMatchResult | CommitAndAdvanceResult | CloseSeasonResult>(
+  private dispatch<T extends SimulationResultUnion>(
     payload: SimulationWorkerPayload,
     onProgress?: ProgressCallback,
   ): Promise<T> {
@@ -112,9 +120,7 @@ export class SimulationRunner {
       }, this.timeoutMs);
 
       this.pending.set(id, {
-        resolve: resolve as (
-          value: AdvanceToMatchResult | CommitAndAdvanceResult | CloseSeasonResult,
-        ) => void,
+        resolve: resolve as (value: SimulationResultUnion) => void,
         reject,
         onProgress,
         timerId,
@@ -152,6 +158,19 @@ export class SimulationRunner {
     }
     return this.dispatch<CommitAndAdvanceResult>(
       { type: 'commitAndAdvanceWeek', save, fixtureId, matchResult, humanClubId },
+      onProgress,
+    );
+  }
+
+  advanceUnemployedRound(
+    save: SaveGame,
+    onProgress?: ProgressCallback,
+  ): Promise<AdvanceUnemployedRoundResult> {
+    if (!this.supportsWorker()) {
+      return Promise.resolve(runAdvanceUnemployedRoundTask(save, onProgress));
+    }
+    return this.dispatch<AdvanceUnemployedRoundResult>(
+      { type: 'advanceUnemployedRound', save },
       onProgress,
     );
   }

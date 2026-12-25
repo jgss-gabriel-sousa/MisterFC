@@ -2,9 +2,11 @@ import type { MatchResult } from '@misterfc/engine';
 import type { SaveGame } from '@misterfc/world';
 import {
   runAdvanceToHumanMatchTask,
+  runAdvanceUnemployedRoundTask,
   runCloseSeasonTask,
   runCommitAndAdvanceWeekTask,
   type AdvanceToMatchResult,
+  type AdvanceUnemployedRoundResult,
   type CloseSeasonResult,
   type CommitAndAdvanceResult,
   type SimulationProgressPayload,
@@ -27,6 +29,11 @@ export type SimulationWorkerRequest =
     }
   | {
       id: number;
+      type: 'advanceUnemployedRound';
+      save: SaveGame;
+    }
+  | {
+      id: number;
       type: 'closeSeason';
       save: SaveGame;
     };
@@ -40,7 +47,11 @@ export type SimulationWorkerResponse =
   | {
       id: number;
       type: 'result';
-      result: AdvanceToMatchResult | CommitAndAdvanceResult | CloseSeasonResult;
+      result:
+        | AdvanceToMatchResult
+        | AdvanceUnemployedRoundResult
+        | CommitAndAdvanceResult
+        | CloseSeasonResult;
     }
   | {
       id: number;
@@ -77,6 +88,9 @@ workerScope.onmessage = (event: MessageEvent<SimulationWorkerRequest>) => {
         req.humanClubId,
         emitProgress,
       );
+      workerScope.postMessage({ id: req.id, type: 'result', result });
+    } else if (req.type === 'advanceUnemployedRound') {
+      const result = runAdvanceUnemployedRoundTask(req.save, emitProgress);
       workerScope.postMessage({ id: req.id, type: 'result', result });
     } else {
       const result = runCloseSeasonTask(req.save, emitProgress);

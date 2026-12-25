@@ -30,6 +30,7 @@ export function WorldHistoryScreen() {
     save,
     humanClub,
     humanManager,
+    isUnemployed,
     acceptNationalOffer,
     resignCurrentNationalTeam,
     updateNationalCallUp,
@@ -38,7 +39,7 @@ export function WorldHistoryScreen() {
   const [h2hOpponentId, setH2hOpponentId] = useState<string>('');
   const [ntContinentFilter, setNtContinentFilter] = useState<'all' | Continent>('all');
   const [selectedCountryId, setSelectedCountryId] = useState<string>(
-    humanManager?.nationalTeamId ?? humanClub.countryId,
+    humanManager?.nationalTeamId ?? (isUnemployed ? (humanManager?.nationality ?? humanClub.countryId) : humanClub.countryId),
   );
   const [editingCallUp, setEditingCallUp] = useState<boolean>(false);
 
@@ -317,7 +318,13 @@ export function WorldHistoryScreen() {
         </div>
       )}
 
-      {tab === 'hall' && (
+      {tab === 'hall' && isUnemployed && (
+        <div className="flex flex-1 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/90 p-6 text-center text-xs text-slate-400">
+          Você está desempregado no momento. Assuma um clube para consultar o Hall da Fama e o histórico H2H da equipe.
+        </div>
+      )}
+
+      {tab === 'hall' && !isUnemployed && (
         <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-2">
           <section className="flex min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900/90 p-4">
             <h2 className="mb-3 shrink-0 text-sm font-bold text-slate-100">

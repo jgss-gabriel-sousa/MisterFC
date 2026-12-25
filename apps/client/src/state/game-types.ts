@@ -11,6 +11,7 @@ import type {
   Club,
   ContractRenewalDecision,
   InfrastructurePillar,
+  JobOffer,
   Manager,
   MonthlyTrainingFocus,
   Player,
@@ -78,6 +79,12 @@ export interface GameContextValue {
   save: SaveGame;
   humanClub: Club;
   humanManager: Manager | undefined;
+  isDebugMode: boolean;
+  isUnemployed: boolean;
+  unemployedJobOffers: JobOffer[];
+  advanceUnemployedRound: () => void;
+  acceptUnemployedOffer: (offerId: string) => boolean;
+  rejectUnemployedOffers: (offerId?: string) => void;
   clubPlayers: Player[];
   activeScreen: ScreenId;
   setActiveScreen: (screen: ScreenId) => void;

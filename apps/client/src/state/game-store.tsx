@@ -17,6 +17,7 @@ import {
   type TacticalSetup,
 } from '@misterfc/engine';
 import {
+  acceptJobOffer,
   acceptNationalTeamOffer,
   buildClubTeamSheet,
   buildFixtureMatchInput,
@@ -24,6 +25,7 @@ import {
   evaluateContractRenewalProposal,
   promoteYouthPlayer,
   recalculateClubMonthlyPayroll,
+  rejectJobOffers,
   renewPlayerContract,
   resignNationalTeam,
   respondToCounterOffer,
@@ -51,6 +53,7 @@ import {
 import { getFormationSlots, type SupportedFormation } from '../utils/formations.js';
 import {
   runAdvanceToHumanMatchTask,
+  runAdvanceUnemployedRoundTask,
   runCloseSeasonTask,
   runCommitAndAdvanceWeekTask,
 } from '../workers/simulation-tasks.js';
@@ -92,6 +95,42 @@ export type {
 
 const GameContext = createContext<GameContextValue | null>(null);
 
+const UNEMPLOYED_ALLOWED_SCREENS = new Set<ScreenId>([
+  'hub',
+  'messages',
+  'standings',
+  'world',
+]);
+
+function resolveDebugMode(propDebugMode?: boolean): boolean {
+  if (typeof propDebugMode === 'boolean') return propDebugMode;
+  try {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('debug') === '1') return true;
+      if (window.localStorage?.getItem('misterfc:debug') === '1') return true;
+    }
+  } catch {
+    // Ambiente sem acesso a window/localStorage
+  }
+  return false;
+}
+
+function mergeSaveMessages(
+  currentMessages: ReadonlyArray<GameMessage>,
+  saveMessages: ReadonlyArray<GameMessage> | undefined,
+): GameMessage[] {
+  if (!saveMessages || saveMessages.length === 0) {
+    return [...currentMessages];
+  }
+  const existingIds = new Set(currentMessages.map((m) => m.id));
+  const incoming = saveMessages.filter((m) => !existingIds.has(m.id));
+  if (incoming.length === 0) {
+    return [...currentMessages];
+  }
+  return [...incoming, ...currentMessages].slice(0, 60);
+}
+
 function attachUiStateToSave(
   save: SaveGame,
   messages: ReadonlyArray<GameMessage>,
@@ -110,12 +149,15 @@ export function GameProvider({
   initialSave,
   storageAdapter,
   simulationRunner: injectedRunner,
+  debugMode,
 }: {
   children: ReactNode;
   initialSave?: SaveGame;
   storageAdapter?: StorageAdapter;
   simulationRunner?: SimulationRunner;
+  debugMode?: boolean;
 }) {
+  const isDebugMode = useMemo(() => resolveDebugMode(debugMode), [debugMode]);
   const storageRef = useRef<StorageAdapter>(storageAdapter ?? new IndexedDbStorageAdapter());
   const runnerRef = useRef<SimulationRunner>(injectedRunner ?? new SimulationRunner());
   const ownsRunnerRef = useRef<boolean>(!injectedRunner);
@@ -252,14 +294,32 @@ export function GameProvider({
     };
   }, [initialSave, refreshSlots]);
 
+  const humanClub = useMemo(() => resolveHumanClub(save), [save]);
+  const humanManager = useMemo(
+    () =>
+      save.database.managers.find((m) => save.humanManagerIds.includes(m.id)) ??
+      save.database.managers.find((m) => m.isHuman),
+    [save.database.managers, save.humanManagerIds],
+  );
+  const isUnemployed = Boolean(humanManager && humanManager.clubId === null);
+  const unemployedJobOffers = useMemo(() => {
+    if (!humanManager || !isUnemployed) return [];
+    return save.jobOffers.filter(
+      (o) => o.managerId === humanManager.id && o.kind === 'desempregado',
+    );
+  }, [humanManager, isUnemployed, save.jobOffers]);
+
   const setActiveScreen = useCallback(
     (screen: ScreenId) => {
       if (isMatchLocked && screen !== 'matchday') {
         return;
       }
+      if (isUnemployed && !UNEMPLOYED_ALLOWED_SCREENS.has(screen)) {
+        return;
+      }
       setActiveScreenRaw(screen);
     },
-    [isMatchLocked],
+    [isMatchLocked, isUnemployed],
   );
 
   const openStartScreen = useCallback(() => {
@@ -290,25 +350,22 @@ export function GameProvider({
     [messages],
   );
 
-  const humanClub = useMemo(() => resolveHumanClub(save), [save]);
-  const humanManager = useMemo(
-    () =>
-      save.database.managers.find((m) => save.humanManagerIds.includes(m.id)) ??
-      save.database.managers.find((m) => m.isHuman),
-    [save.database.managers, save.humanManagerIds],
-  );
   const clubPlayers = useMemo(
     () => save.database.players.filter((p) => p.clubId === humanClub.id),
     [save.database.players, humanClub.id],
   );
 
-  const isSeasonReadyToClose = useMemo(
-    () =>
-      !save.season.fixtures.some(
-        (f) => !f.played && (f.homeClubId === humanClub.id || f.awayClubId === humanClub.id),
-      ),
-    [humanClub.id, save.season.fixtures],
-  );
+  const isSeasonReadyToClose = useMemo(() => {
+    if (isUnemployed) {
+      return (
+        save.season.currentWeek >= 52 &&
+        !save.season.fixtures.some((f) => !f.played && f.week === 52)
+      );
+    }
+    return !save.season.fixtures.some(
+      (f) => !f.played && (f.homeClubId === humanClub.id || f.awayClubId === humanClub.id),
+    );
+  }, [humanClub.id, isUnemployed, save.season.currentWeek, save.season.fixtures]);
 
   const lineup = useMemo(() => {
     const existing = lineupByClub[humanClub.id];
@@ -344,7 +401,7 @@ export function GameProvider({
 
   const switchHumanClub = useCallback(
     (clubId: string) => {
-      if (isMatchLocked) return;
+      if (isMatchLocked || !isDebugMode || isUnemployed) return;
       const draft = structuredClone(save);
       const target = draft.database.clubs.find((c) => c.id === clubId);
       if (!target) return;
@@ -366,6 +423,10 @@ export function GameProvider({
           rankingPoints: 50,
           titlesCount: 0,
           isFormerPlayer: false,
+          careerHistory: [],
+          matchesAtCurrentClub: 0,
+          unemployedWeeks: 0,
+          boardWarningActive: false,
         };
         draft.database.managers.push(mgr);
       } else {
@@ -377,7 +438,7 @@ export function GameProvider({
       setMessages(buildInitialMessages(draft, target));
       setToast({ type: 'info', message: `Clube ativo alterado para ${target.name}.` });
     },
-    [isMatchLocked, save],
+    [isDebugMode, isMatchLocked, isUnemployed, save],
   );
 
   const saveCareer = useCallback(
@@ -789,7 +850,7 @@ export function GameProvider({
 
   const applyCommitOutcome = useCallback(
     (draft: SaveGame, newReports: number) => {
-      let nextMessages = messages;
+      let nextMessages = mergeSaveMessages(messages, draft.messages);
       if (newReports > 0) {
         const id = `msg_${draft.season.year}_${draft.season.currentWeek}_${msgSeqRef.current++}`;
         const reportMsg: GameMessage = {
@@ -803,17 +864,146 @@ export function GameProvider({
           actionScreen: 'market',
           actionLabel: 'Abrir Olheiros',
         };
-        nextMessages = [reportMsg, ...messages].slice(0, 60);
-        setMessages(nextMessages);
+        nextMessages = [reportMsg, ...nextMessages].slice(0, 60);
       }
 
+      const nextHumanMgr =
+        draft.database.managers.find((m) => draft.humanManagerIds.includes(m.id)) ??
+        draft.database.managers.find((m) => m.isHuman);
+      const nowUnemployed = Boolean(nextHumanMgr && nextHumanMgr.clubId === null);
+
+      setMessages(nextMessages);
       setSave(draft);
       sessionRef.current = null;
       setActiveMatch(null);
       setActiveScreenRaw('hub');
+      if (!isUnemployed && nowUnemployed) {
+        setToast({
+          type: 'error',
+          message: `Você foi demitido do ${humanClub.name}. Aguarde propostas para retornar ao comando.`,
+        });
+      }
+      void persistAutosave(draft, nextMessages, lineupByClub);
+    },
+    [humanClub.name, isUnemployed, lineupByClub, messages, persistAutosave],
+  );
+
+  const applyUnemployedRoundOutcome = useCallback(
+    (draft: SaveGame, simulatedWeek: number) => {
+      const nextMessages = mergeSaveMessages(messages, draft.messages);
+      const nextHumanMgr =
+        draft.database.managers.find((m) => draft.humanManagerIds.includes(m.id)) ??
+        draft.database.managers.find((m) => m.isHuman);
+      const newOffers = nextHumanMgr
+        ? draft.jobOffers.filter(
+            (o) => o.managerId === nextHumanMgr.id && o.kind === 'desempregado',
+          )
+        : [];
+
+      setMessages(nextMessages);
+      setSave(draft);
+      if (newOffers.length > 0) {
+        setToast({
+          type: 'success',
+          message: `${newOffers.length} proposta(s) de contrato recebida(s)!`,
+        });
+      } else {
+        setToast({
+          type: 'info',
+          message: `Rodada ${simulatedWeek} simulada. Nenhuma nova proposta recebida.`,
+        });
+      }
       void persistAutosave(draft, nextMessages, lineupByClub);
     },
     [lineupByClub, messages, persistAutosave],
+  );
+
+  const advanceUnemployedRound = useCallback(() => {
+    if (!isUnemployed || isMatchLocked) return;
+    if (unemployedJobOffers.length > 0) {
+      setToast({
+        type: 'info',
+        message: 'Aceite ou recuse as propostas pendentes antes de avançar a rodada.',
+      });
+      return;
+    }
+
+    const runner = runnerRef.current;
+    if (!runner.supportsWorker()) {
+      const outcome = runAdvanceUnemployedRoundTask(save);
+      applyUnemployedRoundOutcome(outcome.save, outcome.simulatedWeek);
+      return;
+    }
+
+    setSimulationProgress({
+      percent: 20,
+      label: `Simulando rodada ${save.season.currentWeek}/52...`,
+      currentWeek: save.season.currentWeek,
+    });
+    void runner
+      .advanceUnemployedRound(save, setSimulationProgress)
+      .then((outcome) => {
+        setSimulationProgress(null);
+        applyUnemployedRoundOutcome(outcome.save, outcome.simulatedWeek);
+      })
+      .catch((err) => {
+        setSimulationProgress(null);
+        setToast({
+          type: 'error',
+          message: err instanceof Error ? err.message : 'Erro ao avançar rodada.',
+        });
+      });
+  }, [applyUnemployedRoundOutcome, isMatchLocked, isUnemployed, save, unemployedJobOffers.length]);
+
+  const acceptUnemployedOffer = useCallback(
+    (offerId: string): boolean => {
+      if (!humanManager) return false;
+      const draft = structuredClone(save);
+      const outcome = acceptJobOffer(draft, humanManager.id, offerId);
+      if (!outcome.success || !outcome.clubId) {
+        setToast({
+          type: 'error',
+          message: outcome.reason ?? 'Não foi possível aceitar esta proposta.',
+        });
+        return false;
+      }
+
+      const hiredClub = draft.database.clubs.find((c) => c.id === outcome.clubId);
+      const nextMessages = mergeSaveMessages(messages, draft.messages);
+      setMessages(nextMessages);
+      setSave(draft);
+      setActiveScreenRaw('hub');
+      setToast({
+        type: 'success',
+        message: `Contrato assinado! Você assumiu o comando do ${hiredClub?.name ?? outcome.clubId}.`,
+      });
+      void persistAutosave(draft, nextMessages, lineupByClub);
+      return true;
+    },
+    [humanManager, lineupByClub, messages, persistAutosave, save],
+  );
+
+  const rejectUnemployedOffers = useCallback(
+    (offerId?: string) => {
+      if (!humanManager) return;
+      const draft = structuredClone(save);
+      const removed = rejectJobOffers(draft, humanManager.id, offerId);
+      if (removed <= 0) return;
+
+      setSave(draft);
+      const remaining = draft.jobOffers.filter(
+        (o) => o.managerId === humanManager.id && o.kind === 'desempregado',
+      ).length;
+      setToast({
+        type: 'info',
+        message:
+          remaining === 0
+            ? 'Proposta(s) recusada(s). Avance a rodada para seguir aguardando convites.'
+            : 'Proposta recusada.',
+      });
+      void persistAutosave(draft, messages, lineupByClub);
+    },
+    [humanManager, lineupByClub, messages, persistAutosave, save],
   );
 
   const finishAndCommitMatch = useCallback(() => {
@@ -1222,6 +1412,12 @@ export function GameProvider({
     save,
     humanClub,
     humanManager,
+    isDebugMode,
+    isUnemployed,
+    unemployedJobOffers,
+    advanceUnemployedRound,
+    acceptUnemployedOffer,
+    rejectUnemployedOffers,
     clubPlayers,
     activeScreen,
     setActiveScreen,

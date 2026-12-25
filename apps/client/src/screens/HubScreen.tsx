@@ -276,6 +276,17 @@ export function HubScreen() {
   // Ate 4 alertas criticos acionaveis
   const alerts: CriticalAlert[] = [];
 
+  if (humanClub.fanTrust < 30) {
+    alerts.push({
+      id: 'alert_job_threatened',
+      title: `Cargo ameaçado (${humanClub.fanTrust}% confiança)`,
+      detail: 'Melhore os resultados para evitar demissão (limite: 20%).',
+      severity: 'danger',
+      targetScreen: 'squad',
+      actionLabel: 'Tática',
+    });
+  }
+
   const pendingCounters = save.activeOffers.filter(
     (o) => o.buyerClubId === humanClub.id && o.status === 'countered',
   );

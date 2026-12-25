@@ -47,16 +47,23 @@ function isInternationalCompetition(comp: {
 }
 
 export function StandingsScreen() {
-  const { save, humanClub } = useGame();
+  const { save, humanClub, humanManager, isUnemployed } = useGame();
 
   const nextMatchCompId = useMemo(() => {
+    if (isUnemployed) {
+      const countryId = humanManager?.nationality ?? 'country_bra';
+      const topLeague = save.database.competitions.find(
+        (c) => c.type === 'league' && c.countryId === countryId && (c.divisionLevel ?? 1) === 1,
+      );
+      return topLeague?.id ?? save.database.competitions[0]?.id ?? '';
+    }
     const nextFix = getNextClubFixture(save, humanClub.id);
     if (nextFix) return nextFix.competitionId;
     const primaryLeague = save.database.competitions.find(
       (c) => c.type === 'league' && c.clubIds.includes(humanClub.id),
     );
     return primaryLeague?.id ?? save.database.competitions[0]?.id ?? '';
-  }, [humanClub.id, save]);
+  }, [humanClub.id, humanManager?.nationality, isUnemployed, save]);
 
   const initialComp = useMemo(
     () =>
@@ -347,7 +354,7 @@ export function StandingsScreen() {
                     {sortedStandings.map((row) => {
                       const club = clubsById.get(row.clubId);
                       const zone = row.zoneColor ? ZONE_COLOR_STYLES[row.zoneColor] : undefined;
-                      const isHuman = row.clubId === humanClub.id;
+                      const isHuman = !isUnemployed && row.clubId === humanClub.id;
                       return (
                         <tr
                           key={row.clubId}
@@ -456,7 +463,7 @@ export function StandingsScreen() {
                               <tr
                                 key={row.clubId}
                                 className={
-                                  row.clubId === humanClub.id
+                                  !isUnemployed && row.clubId === humanClub.id
                                     ? 'bg-emerald-950/40 font-bold'
                                     : isQual
                                       ? 'border-l-2 border-l-sky-500'

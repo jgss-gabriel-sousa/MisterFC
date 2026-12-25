@@ -35,12 +35,22 @@ export const FIXED_NAV_SCREENS: ReadonlyArray<{
   { id: 'world', label: 'Histórico & Troféus', shortLabel: 'Troféus', shortcut: '9', icon: Award },
 ];
 
+const UNEMPLOYED_NAV_IDS = new Set<Exclude<ScreenId, 'matchday'>>([
+  'hub',
+  'messages',
+  'standings',
+  'world',
+]);
+
 export const TOAST_AUTO_DISMISS_MS = 4500;
 
 export function AppShell({ children }: { children: ReactNode }) {
   const {
     save,
     humanClub,
+    humanManager,
+    isDebugMode,
+    isUnemployed,
     activeScreen,
     setActiveScreen,
     isMatchLocked,
@@ -52,6 +62,12 @@ export function AppShell({ children }: { children: ReactNode }) {
     toast,
     dismissToast,
   } = useGame();
+
+  const visibleNavScreens = isUnemployed
+    ? FIXED_NAV_SCREENS.filter((s) => UNEMPLOYED_NAV_IDS.has(s.id)).map((s) =>
+        s.id === 'hub' ? { ...s, label: 'Carreira Livre', shortLabel: 'Livre' } : s,
+      )
+    : FIXED_NAV_SCREENS;
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -75,8 +91,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       }
 
       const idx = Number(event.key) - 1;
-      if (!event.ctrlKey && !event.metaKey && !event.altKey && idx >= 0 && idx < FIXED_NAV_SCREENS.length) {
-        const screen = FIXED_NAV_SCREENS[idx];
+      if (!event.ctrlKey && !event.metaKey && !event.altKey && idx >= 0 && idx < visibleNavScreens.length) {
+        const screen = visibleNavScreens[idx];
         if (screen) {
           setActiveScreen(screen.id);
         }
@@ -85,7 +101,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [isMatchLocked, saveCareer, setActiveScreen]);
+  }, [isMatchLocked, saveCareer, setActiveScreen, visibleNavScreens]);
 
   useEffect(() => {
     if (!toast) return;
@@ -98,7 +114,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const activeLabel =
     activeScreen === 'matchday'
       ? 'Dia de Jogo (Partida em Destaque)'
-      : (FIXED_NAV_SCREENS.find((s) => s.id === activeScreen)?.label ?? 'MisterFC');
+      : (visibleNavScreens.find((s) => s.id === activeScreen)?.label ?? 'MisterFC');
 
   return (
     <div className="h-screen overflow-hidden bg-slate-950 text-slate-100 flex flex-col lg:flex-row">
@@ -110,18 +126,26 @@ export function AppShell({ children }: { children: ReactNode }) {
       >
         <div className="border-b border-slate-800 px-3.5 py-3">
           <div className="flex items-center gap-2.5">
-            <ClubBadge club={humanClub} size="md" />
+            {isUnemployed ? (
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40">
+                <Briefcase className="h-4 w-4" />
+              </div>
+            ) : (
+              <ClubBadge club={humanClub} size="md" />
+            )}
             <div className="min-w-0">
               <div className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400">
                 MisterFC
               </div>
-              <div className="truncate text-sm font-bold text-slate-100">{humanClub.name}</div>
+              <div className="truncate text-sm font-bold text-slate-100">
+                {isUnemployed ? (humanManager?.name ?? 'Desempregado') : humanClub.name}
+              </div>
             </div>
           </div>
         </div>
 
         <nav aria-label="Navegação principal" className="flex-1 space-y-1 p-2.5 overflow-y-auto">
-          {FIXED_NAV_SCREENS.map((screen) => {
+          {visibleNavScreens.map((screen, navIndex) => {
             const Icon = screen.icon;
             const active = activeScreen === screen.id;
             return (
@@ -151,7 +175,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     </span>
                   )}
                   <kbd className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400">
-                    {screen.shortcut}
+                    {navIndex + 1}
                   </kbd>
                 </span>
               </button>
@@ -178,7 +202,13 @@ export function AppShell({ children }: { children: ReactNode }) {
         <header className="shrink-0 border-b border-slate-800 bg-slate-950/95 px-4 py-2">
           <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2.5">
-              <ClubBadge club={humanClub} size="sm" className="lg:hidden" />
+              {isUnemployed ? (
+                <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-amber-500/20 text-amber-300 ring-1 ring-amber-500/40 lg:hidden">
+                  <Briefcase className="h-3.5 w-3.5" />
+                </div>
+              ) : (
+                <ClubBadge club={humanClub} size="sm" className="lg:hidden" />
+              )}
               <div>
                 <h1 className="flex items-center gap-2 text-sm font-bold text-slate-100 sm:text-base">
                   <span>{activeLabel}</span>
@@ -196,22 +226,41 @@ export function AppShell({ children }: { children: ReactNode }) {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <label className="sr-only" htmlFor="club-switcher">
-                Clube ativo
-              </label>
-              <select
-                id="club-switcher"
-                disabled={isMatchLocked}
-                value={humanClub.id}
-                onChange={(e) => switchHumanClub(e.target.value)}
-                className="min-h-[34px] max-w-[160px] rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-xs text-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-none"
-              >
-                {save.database.clubs.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.shortName} · {c.name}
-                  </option>
-                ))}
-              </select>
+              {isDebugMode ? (
+                <>
+                  <label className="sr-only" htmlFor="club-switcher">
+                    Clube ativo
+                  </label>
+                  <select
+                    id="club-switcher"
+                    disabled={isMatchLocked || isUnemployed}
+                    value={humanClub.id}
+                    onChange={(e) => switchHumanClub(e.target.value)}
+                    className="min-h-[34px] max-w-[160px] rounded-lg border border-amber-500/40 bg-slate-900 px-2 py-1 text-xs text-slate-100 disabled:cursor-not-allowed disabled:opacity-50 sm:max-w-none"
+                  >
+                    {save.database.clubs.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.shortName} · {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </>
+              ) : (
+                <div
+                  data-testid="active-club-indicator"
+                  data-club-id={isUnemployed ? 'unemployed' : humanClub.id}
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900/90 px-2.5 py-1 text-xs font-semibold text-slate-200"
+                >
+                  {isUnemployed ? (
+                    <span className="text-amber-300">Desempregado</span>
+                  ) : (
+                    <>
+                      <span className="text-emerald-400">{humanClub.shortName}</span>
+                      <span className="hidden sm:inline">{humanClub.name}</span>
+                    </>
+                  )}
+                </div>
+              )}
 
               <button
                 type="button"
@@ -296,11 +345,11 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Bottom Bar Mobile (< 1024px) */}
       <nav
         aria-label="Navegação mobile"
-        className={`fixed inset-x-0 bottom-0 z-30 grid grid-cols-9 border-t border-slate-800 bg-slate-900/95 backdrop-blur lg:hidden ${
+        className={`fixed inset-x-0 bottom-0 z-30 grid ${isUnemployed ? 'grid-cols-4' : 'grid-cols-9'} border-t border-slate-800 bg-slate-900/95 backdrop-blur lg:hidden ${
           isMatchLocked ? 'opacity-45' : 'opacity-100'
         }`}
       >
-        {FIXED_NAV_SCREENS.map((screen) => {
+        {visibleNavScreens.map((screen) => {
           const Icon = screen.icon;
           const active = activeScreen === screen.id;
           return (

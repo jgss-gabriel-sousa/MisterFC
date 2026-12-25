@@ -55,8 +55,14 @@ interface StoredSlotRecord {
 
 function resolveHumanClubSummary(save: SaveGame): { clubId: string; clubName: string } {
   const humanMgr =
-    save.database.managers.find((m) => save.humanManagerIds.includes(m.id) && m.clubId) ??
-    save.database.managers.find((m) => m.isHuman && m.clubId);
+    save.database.managers.find((m) => save.humanManagerIds.includes(m.id)) ??
+    save.database.managers.find((m) => m.isHuman);
+  if (humanMgr && humanMgr.clubId === null) {
+    return {
+      clubId: 'unemployed',
+      clubName: 'Desempregado',
+    };
+  }
   const club =
     (humanMgr?.clubId ? save.database.clubs.find((c) => c.id === humanMgr.clubId) : undefined) ??
     save.database.clubs[0];

@@ -30,6 +30,7 @@ export function StartScreen() {
   const {
     save,
     humanClub,
+    isUnemployed,
     saveSlots,
     availablePacks,
     startNewCareer,
@@ -89,7 +90,10 @@ export function StartScreen() {
     setBusy(true);
     try {
       const slotId = `slot_${Date.now()}`;
-      await saveCareer(slotId, manualSlotName.trim() || `Save · ${humanClub.name}`);
+      await saveCareer(
+        slotId,
+        manualSlotName.trim() || `Save · ${isUnemployed ? 'Desempregado' : humanClub.name}`,
+      );
       setManualSlotName('');
     } finally {
       setBusy(false);
@@ -136,7 +140,11 @@ export function StartScreen() {
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-3 min-w-0">
                 <ClubBadge
-                  club={DEFAULT_DATABASE_PACK.clubs.find((c) => c.id === latestSlot.clubId) ?? humanClub}
+                  club={
+                    latestSlot.clubId === 'unemployed'
+                      ? undefined
+                      : (DEFAULT_DATABASE_PACK.clubs.find((c) => c.id === latestSlot.clubId) ?? humanClub)
+                  }
                   size="lg"
                 />
                 <div className="min-w-0">
@@ -392,7 +400,7 @@ export function StartScreen() {
               </ul>
             )}
             <p className="text-[10px] text-slate-500">
-              Carreira atual em memória: {humanClub.name} ({save.season.year} · Sem{' '}
+              Carreira atual em memória: {isUnemployed ? 'Desempregado' : humanClub.name} ({save.season.year} · Sem{' '}
               {save.season.currentWeek}/52).
             </p>
           </section>

@@ -11,12 +11,30 @@ import { MessagesScreen } from './screens/MessagesScreen.js';
 import { SquadTacticsScreen } from './screens/SquadTacticsScreen.js';
 import { StandingsScreen } from './screens/StandingsScreen.js';
 import { StartScreen } from './screens/StartScreen.js';
+import { UnemployedScreen } from './screens/UnemployedScreen.js';
 import { WorldHistoryScreen } from './screens/WorldHistoryScreen.js';
 import { YouthAcademyScreen } from './screens/YouthAcademyScreen.js';
 import { GameProvider, useGame } from './state/game-store.js';
 
 function ActiveScreenView() {
-  const { activeScreen, seasonSummaryModal } = useGame();
+  const { activeScreen, isUnemployed, seasonSummaryModal } = useGame();
+
+  if (isUnemployed) {
+    return (
+      <>
+        {activeScreen === 'messages' ? (
+          <MessagesScreen />
+        ) : activeScreen === 'standings' ? (
+          <StandingsScreen />
+        ) : activeScreen === 'world' ? (
+          <WorldHistoryScreen />
+        ) : (
+          <UnemployedScreen />
+        )}
+        <SeasonSummaryModal summary={seasonSummaryModal} />
+      </>
+    );
+  }
 
   return (
     <>
@@ -60,12 +78,14 @@ function RootRouter() {
 export function App({
   initialSave,
   storageAdapter,
+  debugMode,
 }: {
   initialSave?: SaveGame;
   storageAdapter?: StorageAdapter;
+  debugMode?: boolean;
 } = {}) {
   return (
-    <GameProvider initialSave={initialSave} storageAdapter={storageAdapter}>
+    <GameProvider initialSave={initialSave} storageAdapter={storageAdapter} debugMode={debugMode}>
       <RootRouter />
     </GameProvider>
   );

@@ -23,6 +23,11 @@ export interface AdvanceToMatchResult {
   fixture: CalendarFixture | null;
 }
 
+export interface AdvanceUnemployedRoundResult {
+  save: SaveGame;
+  simulatedWeek: number;
+}
+
 export interface CommitAndAdvanceResult {
   save: SaveGame;
   newReportsCount: number;
@@ -118,6 +123,32 @@ export function runCommitAndAdvanceWeekTask(
   return {
     save: workingSave,
     newReportsCount,
+  };
+}
+
+export function runAdvanceUnemployedRoundTask(
+  save: SaveGame,
+  onProgress?: ProgressCallback,
+): AdvanceUnemployedRoundResult {
+  const workingSave = structuredClone(save);
+  const simulatedWeek = workingSave.season.currentWeek;
+  onProgress?.({
+    percent: 30,
+    label: `Simulando rodada ${simulatedWeek}/52...`,
+    currentWeek: simulatedWeek,
+  });
+
+  advanceWeek(workingSave, undefined, { autoCloseSeason: false });
+
+  onProgress?.({
+    percent: 100,
+    label: `Rodada ${simulatedWeek} concluída.`,
+    currentWeek: workingSave.season.currentWeek,
+  });
+
+  return {
+    save: workingSave,
+    simulatedWeek,
   };
 }
 

@@ -59,6 +59,10 @@ export function createInitialSave(clubId = 'club_flamengo', seed = 20260101): Sa
       rankingPoints: 50,
       titlesCount: 0,
       isFormerPlayer: false,
+      careerHistory: [],
+      matchesAtCurrentClub: 0,
+      unemployedWeeks: 0,
+      boardWarningActive: false,
     };
     pack.managers.push(humanMgr);
   } else {
