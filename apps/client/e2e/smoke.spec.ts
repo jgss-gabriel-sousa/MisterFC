@@ -100,6 +100,26 @@ test.describe('Fluxos E2E MisterFC (Fase 7)', () => {
 
     await page.getByRole('button', { name: 'Fim' }).click();
 
+    // Fase 11: Central de Partida em modo detalhado (5 abas, filtro temporal e mapas sem overflow)
+    const mcPanel = page.getByTestId('match-center-panel');
+    await expect(mcPanel).toBeVisible();
+    if ((await mcPanel.getAttribute('data-view-mode')) === 'compact') {
+      await page.getByTestId('match-center-mode-toggle').click();
+    }
+    await expect(page.getByTestId('momentum-chart')).toBeVisible();
+    await assertNoHorizontalOverflow(page, `match-center-overview-${tag}`);
+    await page.getByTestId('mc-tab-stats').click();
+    await page.getByTestId('period-btn-firstHalf').click();
+    await assertNoHorizontalOverflow(page, `match-center-stats-${tag}`);
+    await page.getByTestId('mc-tab-lineups').click();
+    await assertNoHorizontalOverflow(page, `match-center-lineups-${tag}`);
+    await page.getByTestId('mc-tab-maps').click();
+    await page.getByTestId('map-mode-shots').click();
+    await assertNoHorizontalOverflow(page, `match-center-maps-${tag}`);
+    await page.getByTestId('mc-tab-context').click();
+    await assertNoHorizontalOverflow(page, `match-center-context-${tag}`);
+    await page.screenshot({ path: `${SCREENSHOT_DIR}/04b-match-center-${tag}.png`, fullPage: false });
+
     // Mede maior intervalo entre frames (rAF) durante commit + simulacao da semana no Web Worker
     const maxGapPromise = page.evaluate(
       () =>
@@ -138,6 +158,13 @@ test.describe('Fluxos E2E MisterFC (Fase 7)', () => {
     );
 
     await navigateTo(page, /Mensagens/i, /^Msgs$/i, isMobile);
+    // As mensagens iniciais seguem lidas apos reload; se houver feedback "Vestiário & Treino" da Fase 11, pode haver 1 nova não lida
+    await expect(page.getByText(/[01] não lidas/i)).toBeVisible();
+    const markReadAfterMatch = page.getByRole('button', { name: /Marcar lidas/i });
+    if (await markReadAfterMatch.isEnabled()) {
+      await expect(page.getByText(/Vestiário & Treino/i).first()).toBeVisible();
+      await markReadAfterMatch.click();
+    }
     await expect(page.getByText(/0 não lidas/i)).toBeVisible();
 
     await navigateTo(page, /Elenco & Tática/i, /^Elenco$/i, isMobile);
