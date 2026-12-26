@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -241,5 +241,101 @@ describe('validador de banco aberto e schemas do mundo', () => {
     });
 
     expect(invalidOffer.success).toBe(false);
+  });
+
+  it('valida data/base/ (players vazio, 118 SVGs com iniciais, hidratacao deterministica)', () => {
+    const baseDir = resolve(__dirname, '../../../data/base');
+    const readBase = <T>(name: string): T =>
+      JSON.parse(readFileSync(resolve(baseDir, name), 'utf-8')) as T;
+
+    const basePlayers = readBase<unknown[]>('players.json');
+    expect(basePlayers).toEqual([]);
+
+    const pack = assembleDatabasePack({
+      manifest: readBase('manifest.json'),
+      competitions: readBase('competitions.json'),
+      clubs: readBase('clubs.json'),
+      stadiums: readBase('stadiums.json'),
+      sponsors: readBase('sponsors.json'),
+      players: readBase('players.json'),
+      managers: readBase('managers.json'),
+      rivalries: readBase('rivalries.json'),
+    });
+
+    const validation = validateDatabase(pack);
+    expect(validation.errors).toEqual([]);
+    expect(validation.valid).toBe(true);
+    expect(validation.data?.manifest.packId).toBe('base');
+    expect(validation.data?.manifest.isOfficialBase).toBe(true);
+    expect(validation.data?.manifest.badgeFormat).toBe('svg');
+    expect(validation.data?.clubs).toHaveLength(118);
+    expect(validation.data?.clubs.every((c) => c.autoGenerateRoster === true)).toBe(true);
+
+    // Confere que todos os 118 escudos SVG existem e exibem as iniciais do clube
+    for (const club of validation.data!.clubs) {
+      expect(club.badgeFile?.endsWith('.svg')).toBe(true);
+      const svgPath = resolve(baseDir, 'escudos', club.badgeFile!);
+      expect(existsSync(svgPath), `SVG ausente: ${svgPath}`).toBe(true);
+      const svgText = readFileSync(svgPath, 'utf-8');
+      expect(svgText).toContain(`>${club.shortName.toUpperCase()}<`);
+    }
+
+    // Mesma seed gera exatamente os mesmos elencos (1888 atletas validos)
+    const saveA = createSaveGame(pack, {
+      saveId: 'base_a',
+      seed: 20260777,
+      humanManagerIds: [pack.managers[0]!.id],
+    });
+    const saveB = createSaveGame(pack, {
+      saveId: 'base_b',
+      seed: 20260777,
+      humanManagerIds: [pack.managers[0]!.id],
+    });
+    expect(saveA.database.players).toHaveLength(1888);
+    expect(saveA.database.players.map((p) => p.name)).toEqual(
+      saveB.database.players.map((p) => p.name),
+    );
+    for (const club of saveA.database.clubs) {
+      const squad = saveA.database.players.filter((p) => p.clubId === club.id && !p.isYouth);
+      expect(squad.filter((p) => p.isGoalkeeper).length).toBeGreaterThanOrEqual(1);
+      expect(squad.filter((p) => !p.isGoalkeeper).length).toBeGreaterThanOrEqual(11);
+    }
+  });
+
+  it('valida data/retro-1994/ (2V, 3 subs, Copa 32, formatos declarativos e temporada completa)', () => {
+    const retroDir = resolve(__dirname, '../../../data/retro-1994');
+    const readRetro = <T>(name: string): T =>
+      JSON.parse(readFileSync(resolve(retroDir, name), 'utf-8')) as T;
+
+    const pack = assembleDatabasePack({
+      manifest: readRetro('manifest.json'),
+      competitions: readRetro('competitions.json'),
+      clubs: readRetro('clubs.json'),
+      stadiums: readRetro('stadiums.json'),
+      sponsors: readRetro('sponsors.json'),
+      players: readRetro('players.json'),
+      managers: readRetro('managers.json'),
+      rivalries: readRetro('rivalries.json'),
+    });
+
+    const validation = validateDatabase(pack);
+    expect(validation.errors).toEqual([]);
+    expect(validation.valid).toBe(true);
+    expect(validation.data?.manifest.startYear).toBe(1994);
+    expect(validation.data?.manifest.eraRules.pointsSystem.win).toBe(2);
+    expect(validation.data?.manifest.eraRules.maxSubstitutions).toBe(3);
+    expect(validation.data?.manifest.eraRules.nationalTeams.worldCupTeams).toBe(32);
+
+    const save = createSaveGame(pack, {
+      saveId: 'retro_94',
+      seed: 19940101,
+      humanManagerIds: [pack.managers[0]!.id],
+    });
+    expect(save.season.year).toBe(1994);
+    const after = simulateFullSeason(save);
+    expect(after.season.year).toBe(1995);
+    expect(after.trophyRoom.some((t) => t.competitionId === 'comp_nacional_94')).toBe(true);
+    expect(after.trophyRoom.some((t) => t.competitionId === 'comp_platino_94')).toBe(true);
+    expect(after.nationalTeamHistory.some((h) => h.kind === 'worldCup' && h.qualifiedCountryIds.length === 32)).toBe(true);
   });
 });

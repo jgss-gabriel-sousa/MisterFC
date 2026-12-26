@@ -127,11 +127,45 @@ describe('migracoes de SaveGame e serializacao compacta', () => {
     if (!result.ok) return;
 
     expect(result.migratedFrom).toBe('1.3.0');
-    expect(result.data.schemaVersion).toBe('1.4.0');
+    expect(result.data.schemaVersion).toBe('1.5.0');
     expect(result.data.recentMatchReports).toEqual([]);
     expect(result.data.playerSeasonStats.ply_legacy_1?.xg).toBe(0);
     expect(result.data.playerSeasonStats.ply_legacy_1?.shots).toBe(0);
     expect(result.data.playerSeasonStats.ply_legacy_1?.goalsPrevented).toBe(0);
+    expect(result.data.season.stagePipelines).toEqual({});
+    expect(result.data.clubPromedioHistory).toEqual({});
+  });
+
+  it('migra save v1.4.0 para v1.5.0 preenchendo stagePipelines, promedio e defaults de eraRules', () => {
+    const currentSave = loadDefaultSave();
+    const v140Raw = structuredClone(currentSave) as unknown as Record<string, unknown>;
+    v140Raw.schemaVersion = '1.4.0';
+    delete v140Raw.clubPromedioHistory;
+    if (typeof v140Raw.season === 'object' && v140Raw.season !== null) {
+      delete (v140Raw.season as Record<string, unknown>).stagePipelines;
+    }
+    if (typeof v140Raw.database === 'object' && v140Raw.database !== null) {
+      const manifest = (v140Raw.database as Record<string, unknown>).manifest as Record<
+        string,
+        unknown
+      >;
+      delete manifest.eraRules;
+      delete manifest.startYear;
+      delete manifest.isOfficialBase;
+      delete manifest.badgeFormat;
+    }
+
+    const result = migrateAndValidateSaveGame(v140Raw);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.migratedFrom).toBe('1.4.0');
+    expect(result.data.schemaVersion).toBe('1.5.0');
+    expect(result.data.season.stagePipelines).toEqual({});
+    expect(result.data.clubPromedioHistory).toEqual({});
+    expect(result.data.database.manifest.startYear).toBe(2026);
+    expect(result.data.database.manifest.eraRules.pointsSystem.win).toBe(3);
+    expect(result.data.database.manifest.eraRules.nationalTeams.worldCupTeams).toBe(48);
   });
 
   it('suporta pipeline multi-etapa e rejeita versao desconhecida, ciclo ou payload corrompido', () => {
