@@ -1,3 +1,4 @@
+import type { FieldZoneState } from './markov.js';
 import type { SeededRng } from './rng.js';
 import type { MatchEvent, PlayerMatchState, PlayerRole, TacticalSetup } from './schemas.js';
 
@@ -31,6 +32,8 @@ export interface MatchSessionState {
   awayGoals: number;
   homeSubsUsed: number;
   awaySubsUsed: number;
+  currentZone?: FieldZoneState;
+  possessionSide?: 'home' | 'away';
   homeStarters: ReadonlyArray<PlayerMatchState>;
   awayStarters: ReadonlyArray<PlayerMatchState>;
   homeBench: ReadonlyArray<PlayerMatchState>;

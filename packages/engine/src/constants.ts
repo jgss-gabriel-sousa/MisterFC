@@ -1,8 +1,10 @@
 export const MIN_TRANSITION_WEIGHT = 0.01;
+export const MIN_PENALTY_WEIGHT = 0.001;
 export const MAX_MARKOV_STEPS = 15;
 
-export const MIN_PLAY_CHANCE = 0.05;
-export const MAX_PLAY_CHANCE = 0.30;
+export const MIN_PLAY_CHANCE = 0.35;
+export const MAX_PLAY_CHANCE = 0.78;
+export const BASE_PLAY_CHANCE = 0.56;
 export const PLAY_CHANCE_BASE_OFFSET = 138;
 export const PLAY_CHANCE_DIVISOR = 500;
 
@@ -10,6 +12,10 @@ export const HOME_ATTENDANCE_FACTOR_DIVISOR = 95_000;
 export const HOME_CONTEXT_ATTACK_BONUS = 1.18;
 export const HOME_DEFENSE_CROWD_WEIGHT = 0.75;
 export const HOME_FINISHING_CROWD_WEIGHT = 0.45;
+export const HOME_BONUS_BASE_POINTS = 3;
+export const HOME_BONUS_ATTENDANCE_DIVISOR = 20_000;
+export const HOME_BONUS_ATTENDANCE_SCALE = 3;
+export const HOME_BONUS_MAX_POINTS = 8;
 
 export const PENALTY_BASE_CONVERSION = 0.78;
 export const PENALTY_MIN_CONVERSION = 0.55;
@@ -29,7 +35,9 @@ export const HIGH_PRESS_POST_65_MULTIPLIER = 1.65;
 export const RACUDO_DRAIN_MULTIPLIER = 0.75;
 
 export const MAX_SUBSTITUTIONS_PER_TEAM = 5;
-export const CORNER_AFTER_SAVE_CHANCE = 0.22;
+export const CORNER_AFTER_SAVE_CHANCE = 0.25;
+export const REBOUND_AFTER_SAVE_CHANCE = 0.15;
+export const CATCH_AFTER_SAVE_CHANCE = 0.6;
 export const COUNTER_AFTER_TACKLE_CHANCE = 0.16;
 export const OFFENSIVE_FOUL_SET_PIECE_CHANCE = 0.55;
 export const YELLOW_CARD_BASE_CHANCE = 0.28;

@@ -1,9 +1,16 @@
-import { HOME_ATTENDANCE_FACTOR_DIVISOR } from './constants.js';
+import {
+  HOME_ATTENDANCE_FACTOR_DIVISOR,
+  HOME_BONUS_ATTENDANCE_DIVISOR,
+  HOME_BONUS_ATTENDANCE_SCALE,
+  HOME_BONUS_BASE_POINTS,
+  HOME_BONUS_MAX_POINTS,
+} from './constants.js';
 import type { MatchConfig, TeamSheet } from './schemas.js';
 
 export interface AttendanceResult {
   attendance: number;
   homeFactor: number;
+  homeBonusPoints: number;
 }
 
 /**
@@ -16,7 +23,7 @@ export function calculateAttendanceAndHomeFactor(
 ): AttendanceResult {
   const capacity = Math.max(0, config.stadiumCapacity);
   if (capacity === 0) {
-    return { attendance: 0, homeFactor: 1 };
+    return { attendance: 0, homeFactor: 1, homeBonusPoints: 0 };
   }
 
   let rawAttendance: number;
@@ -40,6 +47,13 @@ export function calculateAttendanceAndHomeFactor(
 
   const attendance = Math.max(0, Math.min(capacity, Math.round(rawAttendance)));
   const homeFactor = config.neutralVenue ? 1 : 1 + attendance / HOME_ATTENDANCE_FACTOR_DIVISOR;
+  const homeBonusPoints = config.neutralVenue
+    ? 0
+    : Math.min(
+        HOME_BONUS_MAX_POINTS,
+        HOME_BONUS_BASE_POINTS +
+          (attendance / HOME_BONUS_ATTENDANCE_DIVISOR) * HOME_BONUS_ATTENDANCE_SCALE,
+      );
 
-  return { attendance, homeFactor };
+  return { attendance, homeFactor, homeBonusPoints };
 }

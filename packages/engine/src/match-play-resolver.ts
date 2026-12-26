@@ -1,13 +1,11 @@
 import {
   DIRECT_RED_CARD_CHANCE,
-  HOME_CONTEXT_ATTACK_BONUS,
-  HOME_FINISHING_CROWD_WEIGHT,
   INJURY_BASE_ON_FOUL_CHANCE,
   VIDRO_INJURY_MULTIPLIER,
   YELLOW_CARD_BASE_CHANCE,
 } from './constants.js';
 import type { PlayContext } from './markov.js';
-import { roundTo } from './match-session-types.js';
+import { clamp, roundTo } from './match-session-types.js';
 import type { SeededRng } from './rng.js';
 import type {
   MatchConfig,
@@ -18,6 +16,95 @@ import type {
 import { computeTacticalModifiers, type TacticalModifiers } from './tactics.js';
 import type { TeamRatings } from './team-ratings.js';
 
+export function fillPlayContextInPlace(
+  out: PlayContext,
+  config: MatchConfig,
+  atkIsHome: boolean,
+  homeBonusPoints: number,
+  atkRatings: TeamRatings,
+  defRatings: TeamRatings,
+  tact: TacticalModifiers,
+  shooter: PlayerMatchState | undefined,
+  penaltyTaker: PlayerMatchState | undefined,
+  defenderGk: PlayerMatchState | undefined,
+  afterDefensiveTackle: boolean,
+): void {
+  const homeAtkBonus = atkIsHome && !config.neutralVenue ? homeBonusPoints : 0;
+  const homeDefBonus = !atkIsHome && !config.neutralVenue ? homeBonusPoints : 0;
+
+  const atkEff = atkRatings.attack + homeAtkBonus + (tact.agressividadeMultiplier - 1) * 40;
+  const meiAtkEff = atkRatings.midfield + homeAtkBonus;
+  const defAtkEff = atkRatings.defense + homeAtkBonus;
+
+  const defEff = defRatings.defense + homeDefBonus + (tact.pressaoAdversariaMultiplier - 1) * 45;
+  const meiDefEff = defRatings.midfield + homeDefBonus;
+
+  const shooterFinish =
+    shooter && !shooter.isGoalkeeper ? shooter.attributes.finalizacao : atkRatings.attack;
+  const shooterDribble =
+    shooter && !shooter.isGoalkeeper ? shooter.attributes.drible : atkRatings.attack;
+
+  const gkSave =
+    defenderGk && defenderGk.isGoalkeeper
+      ? defenderGk.attributes.reflexos * 0.5 + defenderGk.attributes.posicionamento * 0.5
+      : defRatings.goalkeeping;
+  const gkPenSave =
+    defenderGk && defenderGk.isGoalkeeper
+      ? defenderGk.attributes.defesaPenaltis * 0.7 + defenderGk.attributes.reflexos * 0.3
+      : defRatings.goalkeeping;
+
+  const takerFinish =
+    penaltyTaker && !penaltyTaker.isGoalkeeper
+      ? penaltyTaker.attributes.finalizacao * 0.8 + penaltyTaker.attributes.visaoJogo * 0.2
+      : shooterFinish;
+
+  const deltaAtk = clamp(
+    (atkEff * 0.6 + meiAtkEff * 0.4 - (defEff * 0.6 + meiDefEff * 0.4)) / 100,
+    -1,
+    1,
+  );
+  const deltaCtrl = clamp(
+    (meiAtkEff * 0.6 +
+      defAtkEff * 0.4 +
+      (tact.controleMultiplier - 1) * 45 -
+      (defEff * 0.6 + meiDefEff * 0.4)) /
+      100,
+    -1,
+    1,
+  );
+  const finishingPower =
+    atkEff * 0.55 +
+    meiAtkEff * 0.2 +
+    shooterFinish * 0.25 +
+    (tact.qualidadeFinalizacaoMultiplier - 1) * 45;
+  const defendingShotPower = defEff * 0.55 + gkSave * 0.45;
+  const deltaFin = clamp((finishingPower - defendingShotPower) / 100, -1, 1);
+
+  const qualidadeMedia = clamp(
+    ((atkRatings.attack + atkRatings.midfield + defRatings.defense + defRatings.midfield) / 4 -
+      70) /
+      100,
+    -1,
+    1,
+  );
+
+  out.deltaAtk = deltaAtk;
+  out.deltaCtrl = deltaCtrl;
+  out.deltaFin = deltaFin;
+  out.qualidadeMedia = qualidadeMedia;
+  out.offensiveBonus = clamp((tact.agressividadeMultiplier - 1) * 0.25, -0.1, 0.12);
+  out.counterAttackBonus = tact.counterAttackChanceBonus;
+  out.counterAttackQualityBonus = tact.counterAttackQualityBonus;
+  out.afterDefensiveTackle = afterDefensiveTackle;
+  out.foulWeightMultiplier = tact.defenderFoulMultiplier;
+  out.penaltyChanceMultiplier = clamp(
+    tact.defenderFoulMultiplier * (1 + (shooterDribble - defRatings.defense) / 120),
+    0.4,
+    2.5,
+  );
+  out.penaltyDelta = clamp((takerFinish - gkPenSave) / 100, -1, 1);
+}
+
 export function buildPlayContext(
   config: MatchConfig,
   atkRatings: TeamRatings,
@@ -26,10 +113,12 @@ export function buildPlayContext(
   defTactics: TacticalSetup,
   atkPlayers: ReadonlyArray<PlayerMatchState>,
   defPlayers: ReadonlyArray<PlayerMatchState>,
-  attackerHomeFactor: number,
+  atkIsHome: boolean,
+  homeBonusPoints: number,
   shooter: PlayerMatchState | undefined,
+  penaltyTaker: PlayerMatchState | undefined,
   defenderGk: PlayerMatchState | undefined,
-  counterQualityBonus: number,
+  afterDefensiveTackle = false,
   precomputedTact?: TacticalModifiers,
 ): { playContext: PlayContext; tact: TacticalModifiers } {
   const tact =
@@ -42,45 +131,26 @@ export function buildPlayContext(
       config.pitchCondition,
     );
 
-  let attackCtx = ((atkRatings.attack / 100) * (atkRatings.midfield / 100)) / 2;
-  attackCtx *= tact.agressividadeMultiplier;
-  if (attackerHomeFactor > 1) {
-    attackCtx *= HOME_CONTEXT_ATTACK_BONUS;
-  }
-
-  const controlCtx =
-    (((atkRatings.defense / 100) * (atkRatings.midfield / 100)) / 2) * tact.controleMultiplier;
-
-  const pressureCtx =
-    (((defRatings.defense / 100) * (defRatings.midfield / 100)) / 2) *
-    tact.pressaoAdversariaMultiplier;
-
-  const finishingCrowdMultiplier =
-    attackerHomeFactor > 1 ? 1 + (attackerHomeFactor - 1) * HOME_FINISHING_CROWD_WEIGHT : 1;
-
-  const shooterFinish =
-    shooter && !shooter.isGoalkeeper ? shooter.attributes.finalizacao : atkRatings.attack;
-  const gkSave =
-    defenderGk && defenderGk.isGoalkeeper
-      ? defenderGk.attributes.reflexos * 0.5 + defenderGk.attributes.posicionamento * 0.5
-      : defRatings.goalkeeping;
-
-  const qualityRaw =
-    (atkRatings.attack / 440 +
-      atkRatings.midfield / 880 +
-      (shooterFinish - 75) / 900 -
-      (gkSave - 75) / 480) *
-    tact.qualidadeFinalizacaoMultiplier *
-    finishingCrowdMultiplier;
-
   const playContext: PlayContext = {
-    agressividade: (0.2 + attackCtx) / 2,
-    controle: (0.3 + controlCtx) / 2,
-    pressaoAdversaria: (0.1 + pressureCtx) / 2,
-    qualidadeFinalizacao: Math.max(0.02, qualityRaw),
-    foulWeightMultiplier: tact.defenderFoulMultiplier,
-    counterAttackQualityBonus: counterQualityBonus,
+    deltaAtk: 0,
+    deltaCtrl: 0,
+    deltaFin: 0,
+    qualidadeMedia: 0,
   };
+
+  fillPlayContextInPlace(
+    playContext,
+    config,
+    atkIsHome,
+    homeBonusPoints,
+    atkRatings,
+    defRatings,
+    tact,
+    shooter,
+    penaltyTaker,
+    defenderGk,
+    afterDefensiveTackle,
+  );
 
   return { playContext, tact };
 }

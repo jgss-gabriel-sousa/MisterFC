@@ -1,19 +1,21 @@
 import { calculateAttendanceAndHomeFactor } from './attendance.js';
 import {
-  CORNER_AFTER_SAVE_CHANCE,
-  COUNTER_AFTER_TACKLE_CHANCE,
-  HOME_DEFENSE_CROWD_WEIGHT,
+  BASE_PLAY_CHANCE,
   MAX_PLAY_CHANCE,
   MAX_SUBSTITUTIONS_PER_TEAM,
   MIN_PLAY_CHANCE,
-  OFFENSIVE_FOUL_SET_PIECE_CHANCE,
-  PLAY_CHANCE_BASE_OFFSET,
-  PLAY_CHANCE_DIVISOR,
 } from './constants.js';
 import { drainTeamEnergyInPlace } from './fatigue.js';
-import { simulatePlay, type NonTerminalMarkovState } from './markov.js';
 import {
-  buildPlayContext,
+  createFastPlayResult,
+  mirrorZone,
+  simulatePlay,
+  simulatePlayFast,
+  type FieldZoneState,
+  type PlayContext,
+} from './markov.js';
+import {
+  fillPlayContextInPlace,
   pushMatchEvent,
   resolveFoulDisciplineAndInjury,
 } from './match-play-resolver.js';
@@ -32,9 +34,14 @@ import {
 } from './match-session-types.js';
 import { simulatePenaltyShootout } from './penalties.js';
 import {
+  createTeamSelectionCache,
+  pickCachedDefender,
+  pickCachedShooter,
+  refreshTeamSelectionCache,
   selectCreator,
   selectDefender,
   selectGoalkeeper,
+  selectPenaltyTaker,
   selectShooter,
 } from './player-selection.js';
 import { createSeededRng, type SeededRng } from './rng.js';
@@ -47,14 +54,23 @@ import {
   type PlayerRole,
   type TacticalSetup,
 } from './schemas.js';
-import { computeTacticalModifiers, type TacticalModifiers } from './tactics.js';
-import { computeEffectiveTeamRatings, type TeamRatings } from './team-ratings.js';
+import { computeTacticalModifiers } from './tactics.js';
+import { computeEffectiveTeamRatings } from './team-ratings.js';
 
 export type { MatchSession, MatchSessionLiveStats, MatchSessionState };
 
+function hasInconsistentTrait(players: ReadonlyArray<PlayerMatchState>): boolean {
+  for (let i = 0; i < players.length; i++) {
+    if (players[i]!.traits.includes('inconsistente')) {
+      return true;
+    }
+  }
+  return false;
+}
+
 /**
- * Cria uma sessao interativa de simulacao minuto a minuto, suportando substituicoes,
- * mudancas taticas ao vivo e modo Fast Sim sem mutar o MatchInput original.
+ * Cria uma sessao interativa de simulacao minuto a minuto com Cadeia de Markov em ciclo fechado,
+ * suportando substituicoes, mudancas taticas ao vivo e modo Fast Sim sem mutar o MatchInput.
  */
 export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): MatchSession {
   const rng = injectedRng ?? createSeededRng(input.config.seed);
@@ -68,33 +84,47 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
   const awayStarters = isFullMode
     ? awayTeam.starters.map(clonePlayer)
     : awayTeam.starters.map(fastClonePlayer);
-  const homeBench = isFullMode
+  let homeBench: PlayerMatchState[] | undefined = isFullMode
     ? homeTeam.bench.map(clonePlayer)
-    : homeTeam.bench.map(fastClonePlayer);
-  const awayBench = isFullMode
+    : undefined;
+  let awayBench: PlayerMatchState[] | undefined = isFullMode
     ? awayTeam.bench.map(clonePlayer)
-    : awayTeam.bench.map(fastClonePlayer);
+    : undefined;
+
+  const ensureHomeBench = (): PlayerMatchState[] => {
+    if (!homeBench) {
+      homeBench = homeTeam.bench.map(fastClonePlayer);
+    }
+    return homeBench;
+  };
+  const ensureAwayBench = (): PlayerMatchState[] => {
+    if (!awayBench) {
+      awayBench = awayTeam.bench.map(fastClonePlayer);
+    }
+    return awayBench;
+  };
 
   const homeParticipants: PlayerMatchState[] = isFullMode ? [...homeStarters] : [];
   const awayParticipants: PlayerMatchState[] = isFullMode ? [...awayStarters] : [];
 
-  let homeTactics = cloneTactics(homeTeam.tactics);
-  let awayTactics = cloneTactics(awayTeam.tactics);
+  let homeTactics: TacticalSetup = isFullMode ? cloneTactics(homeTeam.tactics) : homeTeam.tactics;
+  let awayTactics: TacticalSetup = isFullMode ? cloneTactics(awayTeam.tactics) : awayTeam.tactics;
 
-  let rawInconsistent: Map<string, number> | undefined;
+  let inconsistentModifiers: Map<string, number> | undefined;
   if (
-    homeStarters.some((p) => p.traits.includes('inconsistente')) ||
-    awayStarters.some((p) => p.traits.includes('inconsistente')) ||
-    homeBench.some((p) => p.traits.includes('inconsistente')) ||
-    awayBench.some((p) => p.traits.includes('inconsistente'))
+    hasInconsistentTrait(homeStarters) ||
+    hasInconsistentTrait(awayStarters) ||
+    hasInconsistentTrait(homeTeam.bench) ||
+    hasInconsistentTrait(awayTeam.bench)
   ) {
-    rawInconsistent = buildInconsistentMap(
-      [...homeStarters, ...homeBench, ...awayStarters, ...awayBench],
+    const rawInconsistent = buildInconsistentMap(
+      [...homeStarters, ...homeTeam.bench, ...awayStarters, ...awayTeam.bench],
       rng,
     );
+    if (rawInconsistent.size > 0) {
+      inconsistentModifiers = rawInconsistent;
+    }
   }
-  const inconsistentModifiers =
-    rawInconsistent && rawInconsistent.size > 0 ? rawInconsistent : undefined;
 
   let cachedHomeRatings = computeEffectiveTeamRatings(homeStarters, config, inconsistentModifiers);
   let cachedAwayRatings = computeEffectiveTeamRatings(awayStarters, config, inconsistentModifiers);
@@ -112,10 +142,18 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
     homeStarters,
     config.pitchCondition,
   );
+  const homeSelectionCache = createTeamSelectionCache(homeStarters);
+  const awaySelectionCache = createTeamSelectionCache(awayStarters);
+
   let ratingsDirty = false;
   let tacticsDirty = false;
+  let selectionDirty = false;
 
-  const { attendance, homeFactor } = calculateAttendanceAndHomeFactor(homeTeam, awayTeam, config);
+  const { attendance, homeBonusPoints } = calculateAttendanceAndHomeFactor(
+    homeTeam,
+    awayTeam,
+    config,
+  );
   const addedTime = calculateAddedTime(rng);
   const durationMinutes = rng.nextInt(90, 90 + addedTime);
 
@@ -124,7 +162,11 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
   let awayGoals = 0;
   let homeSubsUsed = 0;
   let awaySubsUsed = 0;
-  let possessionSide: 'home' | 'away' = rng.next() < 0.5 ? 'home' : 'away';
+
+  const kickoffSide: 'home' | 'away' = rng.next() < 0.5 ? 'home' : 'away';
+  let possessionSide: 'home' | 'away' = kickoffSide;
+  let currentZone: FieldZoneState = 'posseIntermediaria';
+  let afterDefensiveTackle = false;
 
   let homePossessionMinutes = 0;
   let awayPossessionMinutes = 0;
@@ -142,6 +184,13 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
 
   const events: MatchEvent[] = [];
   const counters = new Map<string, PlayerCounters>();
+  const reusablePlayContext: PlayContext = {
+    deltaAtk: 0,
+    deltaCtrl: 0,
+    deltaFin: 0,
+    qualidadeMedia: 0,
+  };
+  const reusableFastResult = createFastPlayResult();
 
   const ensureCounter = (playerId: string | undefined): PlayerCounters | undefined => {
     if (!playerId || !isFullMode) {
@@ -176,285 +225,33 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
     });
   }
 
-  const resolvePlaySequence = (
-    minute: number,
-    atkIsHome: boolean,
-    atkRatings: TeamRatings,
-    defRatings: TeamRatings,
-    initialState: NonTerminalMarkovState,
-    allowFollowUp: boolean,
-    counterQualityBonus = 0,
-    precomputedTact?: TacticalModifiers,
-  ): void => {
-    const atkTeam = atkIsHome ? homeTeam : awayTeam;
-    const defTeam = atkIsHome ? awayTeam : homeTeam;
-    const atkPlayers = atkIsHome ? homeStarters : awayStarters;
-    const defPlayers = atkIsHome ? awayStarters : homeStarters;
-    const atkTactics = atkIsHome ? homeTactics : awayTactics;
-    const defTactics = atkIsHome ? awayTactics : homeTactics;
-    const atkHomeFactor = atkIsHome && !config.neutralVenue ? homeFactor : 1;
-
-    const shooter = selectShooter(atkPlayers, rng);
-    const defenderGk = selectGoalkeeper(defPlayers);
-    const { playContext, tact } = buildPlayContext(
-      config,
-      atkRatings,
-      defRatings,
-      atkTactics,
-      defTactics,
-      atkPlayers,
-      defPlayers,
-      atkHomeFactor,
-      shooter,
-      defenderGk,
-      counterQualityBonus,
-      precomputedTact,
-    );
-
-    const outcome = simulatePlay(
-      playContext,
-      atkTeam.clubId,
-      defTeam.clubId,
-      rng,
-      isFullMode,
-      initialState,
-    );
-
-    const shotXg = outcome.xg ?? 0;
-    let authorPlayerId: string | undefined;
-    let assistPlayerId: string | undefined;
-
-    if (outcome.terminalState === 'gol') {
-      if (atkIsHome) {
-        homeGoals++;
-        homeShots++;
-        homeShotsOnTarget++;
-        homeXg += shotXg;
-      } else {
-        awayGoals++;
-        awayShots++;
-        awayShotsOnTarget++;
-        awayXg += shotXg;
-      }
-
-      if (isFullMode) {
-        authorPlayerId = shooter?.id;
-        const creator = selectCreator(atkPlayers, authorPlayerId, rng);
-        assistPlayerId = creator?.id;
-
-        const scorer = ensureCounter(authorPlayerId);
-        if (scorer) {
-          scorer.goals++;
-          scorer.shots++;
-          scorer.shotsOnTarget++;
-          scorer.xg += shotXg;
-        }
-        const assister = ensureCounter(assistPlayerId);
-        if (assister) {
-          assister.assists++;
-        }
-
-        pushMatchEvent(events, {
-          minute,
-          type: 'gol',
-          teamId: outcome.authorTeamId,
-          opponentTeamId: outcome.opponentTeamId,
-          authorPlayerId,
-          assistPlayerId,
-          stateSequence: outcome.stateSequence,
-          xg: shotXg,
-          homeScore: homeGoals,
-          awayScore: awayGoals,
-        });
-      }
-
-      possessionSide = atkIsHome ? 'away' : 'home';
-    } else if (outcome.terminalState === 'defesaGoleiro') {
-      if (atkIsHome) {
-        homeShots++;
-        homeShotsOnTarget++;
-        homeXg += shotXg;
-        awaySaves++;
-      } else {
-        awayShots++;
-        awayShotsOnTarget++;
-        awayXg += shotXg;
-        homeSaves++;
-      }
-
-      const shooterCounter = ensureCounter(shooter?.id);
-      if (shooterCounter) {
-        shooterCounter.shots++;
-        shooterCounter.shotsOnTarget++;
-        shooterCounter.xg += shotXg;
-      }
-
-      authorPlayerId = defenderGk?.id;
-      const gkCounter = ensureCounter(authorPlayerId);
-      if (gkCounter) {
-        gkCounter.saves++;
-      }
-
-      possessionSide = atkIsHome ? 'away' : 'home';
-
-      if (isFullMode) {
-        pushMatchEvent(events, {
-          minute,
-          type: 'defesaGoleiro',
-          teamId: outcome.authorTeamId,
-          opponentTeamId: outcome.opponentTeamId,
-          authorPlayerId,
-          stateSequence: outcome.stateSequence,
-          xg: shotXg,
-          homeScore: homeGoals,
-          awayScore: awayGoals,
-        });
-      }
-
-      if (allowFollowUp && rng.next() < CORNER_AFTER_SAVE_CHANCE) {
-        possessionSide = atkIsHome ? 'home' : 'away';
-        if (isFullMode) {
-          events.push({
-            minute,
-            type: 'escanteio',
-            teamId: atkTeam.clubId,
-            opponentTeamId: defTeam.clubId,
-            stateSequence: ['escanteio'],
-            homeScore: homeGoals,
-            awayScore: awayGoals,
-          });
-        }
-        resolvePlaySequence(minute, atkIsHome, atkRatings, defRatings, 'escanteio', false);
-      }
-    } else if (outcome.terminalState === 'finalizacaoFora') {
-      if (atkIsHome) {
-        homeShots++;
-        homeXg += shotXg;
-      } else {
-        awayShots++;
-        awayXg += shotXg;
-      }
-
-      authorPlayerId = shooter?.id;
-      const shooterCounter = ensureCounter(authorPlayerId);
-      if (shooterCounter) {
-        shooterCounter.shots++;
-        shooterCounter.xg += shotXg;
-      }
-
-      possessionSide = atkIsHome ? 'away' : 'home';
-
-      if (isFullMode) {
-        pushMatchEvent(events, {
-          minute,
-          type: 'finalizacaoFora',
-          teamId: outcome.authorTeamId,
-          opponentTeamId: outcome.opponentTeamId,
-          authorPlayerId,
-          stateSequence: outcome.stateSequence,
-          xg: shotXg,
-          homeScore: homeGoals,
-          awayScore: awayGoals,
-        });
-      }
-    } else if (outcome.terminalState === 'desarme') {
-      if (atkIsHome) {
-        awayTackles++;
-      } else {
-        homeTackles++;
-      }
-
-      if (isFullMode) {
-        const tackler = selectDefender(defPlayers, rng);
-        authorPlayerId = tackler?.id;
-        const tacklerCounter = ensureCounter(authorPlayerId);
-        if (tacklerCounter) {
-          tacklerCounter.tackles++;
-        }
-
-        events.push({
-          minute,
-          type: 'desarme',
-          teamId: outcome.authorTeamId,
-          opponentTeamId: outcome.opponentTeamId,
-          authorPlayerId,
-          stateSequence: outcome.stateSequence,
-          homeScore: homeGoals,
-          awayScore: awayGoals,
-        });
-      }
-
-      possessionSide = atkIsHome ? 'away' : 'home';
-
-      const defTactForCounter = atkIsHome ? cachedAwayAttackTact : cachedHomeAttackTact;
-      const counterChance = clamp(
-        COUNTER_AFTER_TACKLE_CHANCE + defTactForCounter.counterAttackChanceBonus,
-        0,
-        0.55,
+  const refreshCachesIfDirty = (): void => {
+    if (selectionDirty) {
+      refreshTeamSelectionCache(homeSelectionCache, homeStarters);
+      refreshTeamSelectionCache(awaySelectionCache, awayStarters);
+      selectionDirty = false;
+    }
+    if (ratingsDirty) {
+      cachedHomeRatings = computeEffectiveTeamRatings(homeStarters, config, inconsistentModifiers);
+      cachedAwayRatings = computeEffectiveTeamRatings(awayStarters, config, inconsistentModifiers);
+      ratingsDirty = false;
+    }
+    if (tacticsDirty) {
+      cachedHomeAttackTact = computeTacticalModifiers(
+        homeTactics,
+        awayTactics,
+        homeStarters,
+        awayStarters,
+        config.pitchCondition,
       );
-
-      if (allowFollowUp && rng.next() < counterChance) {
-        if (isFullMode) {
-          events.push({
-            minute,
-            type: 'contraAtaque',
-            teamId: defTeam.clubId,
-            opponentTeamId: atkTeam.clubId,
-            authorPlayerId,
-            stateSequence: ['contraAtaque'],
-            homeScore: homeGoals,
-            awayScore: awayGoals,
-          });
-        }
-        resolvePlaySequence(
-          minute,
-          !atkIsHome,
-          defRatings,
-          atkRatings,
-          'contraAtaque',
-          false,
-          defTactForCounter.counterAttackQualityBonus,
-        );
-      }
-    } else {
-      const foulMaker = selectDefender(defPlayers, rng);
-      const victim = shooter;
-
-      if (isFullMode) {
-        events.push({
-          minute,
-          type: 'falta',
-          teamId: outcome.authorTeamId,
-          opponentTeamId: outcome.opponentTeamId,
-          authorPlayerId: foulMaker?.id,
-          stateSequence: outcome.stateSequence,
-          homeScore: homeGoals,
-          awayScore: awayGoals,
-        });
-      }
-
-      const { ratingsOrTacticsDirty } = resolveFoulDisciplineAndInjury({
-        minute,
-        foulMaker,
-        victim,
-        defTeamId: defTeam.clubId,
-        atkTeamId: atkTeam.clubId,
-        defenderFoulMultiplier: tact.defenderFoulMultiplier,
-        homeGoals,
-        awayGoals,
-        isFullMode,
-        events,
-        rng,
-      });
-      if (ratingsOrTacticsDirty) {
-        ratingsDirty = true;
-        tacticsDirty = true;
-      }
-
-      possessionSide = atkIsHome ? 'home' : 'away';
-      if (allowFollowUp && outcome.inOffensiveZone && rng.next() < OFFENSIVE_FOUL_SET_PIECE_CHANCE) {
-        resolvePlaySequence(minute, atkIsHome, atkRatings, defRatings, 'bolaParada', false);
-      }
+      cachedAwayAttackTact = computeTacticalModifiers(
+        awayTactics,
+        homeTactics,
+        awayStarters,
+        homeStarters,
+        config.pitchCondition,
+      );
+      tacticsDirty = false;
     }
   };
 
@@ -472,10 +269,12 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       awayGoals,
       homeSubsUsed,
       awaySubsUsed,
+      currentZone,
+      possessionSide,
       homeStarters: homeStarters.map(clonePlayer),
       awayStarters: awayStarters.map(clonePlayer),
-      homeBench: homeBench.map(clonePlayer),
-      awayBench: awayBench.map(clonePlayer),
+      homeBench: (homeBench ?? homeTeam.bench).map(clonePlayer),
+      awayBench: (awayBench ?? awayTeam.bench).map(clonePlayer),
       homeTactics: cloneTactics(homeTactics),
       awayTactics: cloneTactics(awayTactics),
       liveStats: {
@@ -499,17 +298,39 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
 
     currentMinute++;
 
+    // Reset oficial do 2o tempo: posse inverte vs kick-off do 1o tempo em posseIntermediaria
+    if (currentMinute === 46) {
+      possessionSide = kickoffSide === 'home' ? 'away' : 'home';
+      currentZone = 'posseIntermediaria';
+      afterDefensiveTackle = false;
+      if (isFullMode) {
+        const restartTeamId = possessionSide === 'home' ? homeTeam.clubId : awayTeam.clubId;
+        const otherTeamId = possessionSide === 'home' ? awayTeam.clubId : homeTeam.clubId;
+        events.push({
+          minute: 46,
+          type: 'inicioSegundoTempo',
+          teamId: restartTeamId,
+          opponentTeamId: otherTeamId,
+          stateSequence: ['posseIntermediaria'],
+          homeScore: homeGoals,
+          awayScore: awayGoals,
+        });
+      }
+    }
+
     drainTeamEnergyInPlace(homeStarters, homeTactics.intensidadeMarcacao, currentMinute);
     drainTeamEnergyInPlace(awayStarters, awayTactics.intensidadeMarcacao, currentMinute);
 
     if (isFullMode) {
-      for (const p of homeStarters) {
+      for (let i = 0; i < homeStarters.length; i++) {
+        const p = homeStarters[i]!;
         if (!p.redCard && !p.injured) {
           const c = ensureCounter(p.id);
           if (c) c.minutesPlayed++;
         }
       }
-      for (const p of awayStarters) {
+      for (let i = 0; i < awayStarters.length; i++) {
+        const p = awayStarters[i]!;
         if (!p.redCard && !p.injured) {
           const c = ensureCounter(p.id);
           if (c) c.minutesPlayed++;
@@ -523,27 +344,14 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       ratingsDirty = false;
     }
 
-    if (tacticsDirty) {
-      cachedHomeAttackTact = computeTacticalModifiers(
-        homeTactics,
-        awayTactics,
-        homeStarters,
-        awayStarters,
-        config.pitchCondition,
-      );
-      cachedAwayAttackTact = computeTacticalModifiers(
-        awayTactics,
-        homeTactics,
-        awayStarters,
-        homeStarters,
-        config.pitchCondition,
-      );
-      tacticsDirty = false;
+    if (tacticsDirty || selectionDirty) {
+      refreshCachesIfDirty();
     }
 
     const homeHasBall = possessionSide === 'home';
     const atkRatings = homeHasBall ? cachedHomeRatings : cachedAwayRatings;
     const defRatings = homeHasBall ? cachedAwayRatings : cachedHomeRatings;
+    const tact = homeHasBall ? cachedHomeAttackTact : cachedAwayAttackTact;
 
     if (homeHasBall) {
       homePossessionMinutes++;
@@ -551,45 +359,374 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       awayPossessionMinutes++;
     }
 
-    const tact = homeHasBall ? cachedHomeAttackTact : cachedAwayAttackTact;
+    const homeAtkBonus = homeHasBall && !config.neutralVenue ? homeBonusPoints : 0;
+    const homeDefBonus = !homeHasBall && !config.neutralVenue ? homeBonusPoints : 0;
 
-    let attackPower = 1.5 * atkRatings.attack + atkRatings.midfield;
-    if (homeHasBall && !config.neutralVenue) {
-      attackPower *= homeFactor;
-    }
-    let defensePower = 1.5 * defRatings.defense + defRatings.midfield;
-    if (!homeHasBall && !config.neutralVenue) {
-      defensePower *= 1 + (homeFactor - 1) * HOME_DEFENSE_CROWD_WEIGHT;
-    }
+    const atkEff = atkRatings.attack + homeAtkBonus + (tact.agressividadeMultiplier - 1) * 40;
+    const meiAtkEff = atkRatings.midfield + homeAtkBonus;
+    const defAtkEff = atkRatings.defense + homeAtkBonus;
+    const defEff = defRatings.defense + homeDefBonus + (tact.pressaoAdversariaMultiplier - 1) * 45;
+    const meiDefEff = defRatings.midfield + homeDefBonus;
+
+    const deltaAtkMacro = clamp(
+      (atkEff * 0.6 + meiAtkEff * 0.4 - (defEff * 0.6 + meiDefEff * 0.4)) / 100,
+      -1,
+      1,
+    );
+    const qualidadeMediaMacro = clamp(
+      ((atkRatings.attack + atkRatings.midfield + defRatings.defense + defRatings.midfield) / 4 -
+        70) /
+        100,
+      -1,
+      1,
+    );
 
     const playChance = clamp(
-      (attackPower - defensePower + PLAY_CHANCE_BASE_OFFSET + tact.playChanceOffsetDelta) /
-        PLAY_CHANCE_DIVISOR,
+      BASE_PLAY_CHANCE +
+        0.2 * deltaAtkMacro +
+        0.04 * qualidadeMediaMacro +
+        tact.playChanceOffsetDelta / 500,
       MIN_PLAY_CHANCE,
       MAX_PLAY_CHANCE,
     );
 
     if (rng.next() < playChance) {
-      resolvePlaySequence(
-        currentMinute,
+      const atkSel = homeHasBall ? homeSelectionCache : awaySelectionCache;
+      const defSel = homeHasBall ? awaySelectionCache : homeSelectionCache;
+
+      const shooter = isFullMode
+        ? selectShooter(homeHasBall ? homeStarters : awayStarters, rng)
+        : pickCachedShooter(atkSel, rng);
+      const penaltyTaker = isFullMode
+        ? selectPenaltyTaker(homeHasBall ? homeStarters : awayStarters)
+        : atkSel.penaltyTaker;
+      const defenderGk = isFullMode
+        ? selectGoalkeeper(homeHasBall ? awayStarters : homeStarters)
+        : defSel.goalkeeper;
+
+      fillPlayContextInPlace(
+        reusablePlayContext,
+        config,
         homeHasBall,
+        homeBonusPoints,
         atkRatings,
         defRatings,
-        'posseIntermediaria',
-        true,
-        0,
         tact,
+        shooter,
+        penaltyTaker,
+        defenderGk,
+        afterDefensiveTackle,
       );
+
+      if (!isFullMode) {
+        simulatePlayFast(reusablePlayContext, rng, currentZone, reusableFastResult);
+
+        if (homeHasBall) {
+          homeGoals += reusableFastResult.goals;
+          homeShots += reusableFastResult.shots;
+          homeShotsOnTarget += reusableFastResult.shotsOnTarget;
+          homeXg += reusableFastResult.totalXg;
+          awaySaves += reusableFastResult.saves;
+          awayTackles += reusableFastResult.tackles;
+        } else {
+          awayGoals += reusableFastResult.goals;
+          awayShots += reusableFastResult.shots;
+          awayShotsOnTarget += reusableFastResult.shotsOnTarget;
+          awayXg += reusableFastResult.totalXg;
+          homeSaves += reusableFastResult.saves;
+          homeTackles += reusableFastResult.tackles;
+        }
+
+        if (reusableFastResult.fouls > 0) {
+          const defTeamId = homeHasBall ? awayTeam.clubId : homeTeam.clubId;
+          const atkTeamId = homeHasBall ? homeTeam.clubId : awayTeam.clubId;
+          for (let f = 0; f < reusableFastResult.fouls; f++) {
+            const foulMaker = pickCachedDefender(defSel, rng);
+            const { ratingsOrTacticsDirty } = resolveFoulDisciplineAndInjury({
+              minute: currentMinute,
+              foulMaker,
+              victim: shooter,
+              defTeamId,
+              atkTeamId,
+              defenderFoulMultiplier: tact.defenderFoulMultiplier,
+              homeGoals,
+              awayGoals,
+              isFullMode: false,
+              events,
+              rng,
+            });
+            if (ratingsOrTacticsDirty) {
+              ratingsDirty = true;
+              tacticsDirty = true;
+              selectionDirty = true;
+            }
+          }
+        }
+
+        currentZone = reusableFastResult.nextZone;
+        afterDefensiveTackle = reusableFastResult.afterDefensiveTackle;
+        if (reusableFastResult.flipPossession) {
+          possessionSide = homeHasBall ? 'away' : 'home';
+        }
+        return;
+      }
+
+      const atkTeam = homeHasBall ? homeTeam : awayTeam;
+      const defTeam = homeHasBall ? awayTeam : homeTeam;
+      const atkPlayers = homeHasBall ? homeStarters : awayStarters;
+      const defPlayers = homeHasBall ? awayStarters : homeStarters;
+
+      const outcome = simulatePlay(
+        reusablePlayContext,
+        atkTeam.clubId,
+        defTeam.clubId,
+        rng,
+        true,
+        currentZone,
+      );
+
+      let currentShooter = shooter;
+      for (let i = 0; i < outcome.subEvents.length; i++) {
+        const sub = outcome.subEvents[i]!;
+        const teamId = sub.authorSide === 'attacker' ? atkTeam.clubId : defTeam.clubId;
+        const oppTeamId = sub.authorSide === 'attacker' ? defTeam.clubId : atkTeam.clubId;
+
+        if (sub.type === 'gol') {
+          const shotXg = sub.xg ?? 0;
+          if (homeHasBall) {
+            homeGoals++;
+            homeShots++;
+            homeShotsOnTarget++;
+            homeXg += shotXg;
+          } else {
+            awayGoals++;
+            awayShots++;
+            awayShotsOnTarget++;
+            awayXg += shotXg;
+          }
+
+          const scorerPlayer = sub.isPenalty ? (penaltyTaker ?? currentShooter) : currentShooter;
+          const authorPlayerId = scorerPlayer?.id;
+          const assistPlayerId = sub.isPenalty
+            ? undefined
+            : selectCreator(atkPlayers, authorPlayerId, rng)?.id;
+
+          const scorerCounter = ensureCounter(authorPlayerId);
+          if (scorerCounter) {
+            scorerCounter.goals++;
+            scorerCounter.shots++;
+            scorerCounter.shotsOnTarget++;
+            scorerCounter.xg += shotXg;
+          }
+          const assisterCounter = ensureCounter(assistPlayerId);
+          if (assisterCounter) {
+            assisterCounter.assists++;
+          }
+
+          pushMatchEvent(events, {
+            minute: currentMinute,
+            type: 'gol',
+            teamId,
+            opponentTeamId: oppTeamId,
+            authorPlayerId,
+            assistPlayerId,
+            stateSequence: sub.stateSequence,
+            xg: shotXg,
+            homeScore: homeGoals,
+            awayScore: awayGoals,
+          });
+        } else if (sub.type === 'defesaGoleiro') {
+          const shotXg = sub.xg ?? 0;
+          if (homeHasBall) {
+            homeShots++;
+            homeShotsOnTarget++;
+            homeXg += shotXg;
+            awaySaves++;
+          } else {
+            awayShots++;
+            awayShotsOnTarget++;
+            awayXg += shotXg;
+            homeSaves++;
+          }
+
+          const shooterPlayer = sub.isPenalty ? (penaltyTaker ?? currentShooter) : currentShooter;
+          const shooterCounter = ensureCounter(shooterPlayer?.id);
+          if (shooterCounter) {
+            shooterCounter.shots++;
+            shooterCounter.shotsOnTarget++;
+            shooterCounter.xg += shotXg;
+          }
+
+          const gkId = defenderGk?.id;
+          const gkCounter = ensureCounter(gkId);
+          if (gkCounter) {
+            gkCounter.saves++;
+          }
+
+          pushMatchEvent(events, {
+            minute: currentMinute,
+            type: 'defesaGoleiro',
+            teamId,
+            opponentTeamId: oppTeamId,
+            authorPlayerId: gkId,
+            stateSequence: sub.stateSequence,
+            xg: shotXg,
+            homeScore: homeGoals,
+            awayScore: awayGoals,
+          });
+        } else if (sub.type === 'finalizacaoFora') {
+          const shotXg = sub.xg ?? 0;
+          if (homeHasBall) {
+            homeShots++;
+            homeXg += shotXg;
+          } else {
+            awayShots++;
+            awayXg += shotXg;
+          }
+
+          const shooterPlayer = sub.isPenalty ? (penaltyTaker ?? currentShooter) : currentShooter;
+          const shooterCounter = ensureCounter(shooterPlayer?.id);
+          if (shooterCounter) {
+            shooterCounter.shots++;
+            shooterCounter.xg += shotXg;
+          }
+
+          pushMatchEvent(events, {
+            minute: currentMinute,
+            type: 'finalizacaoFora',
+            teamId,
+            opponentTeamId: oppTeamId,
+            authorPlayerId: shooterPlayer?.id,
+            stateSequence: sub.stateSequence,
+            xg: shotXg,
+            homeScore: homeGoals,
+            awayScore: awayGoals,
+          });
+        } else if (sub.type === 'desarme') {
+          if (homeHasBall) {
+            awayTackles++;
+          } else {
+            homeTackles++;
+          }
+          const tackler = selectDefender(defPlayers, rng);
+          const tacklerCounter = ensureCounter(tackler?.id);
+          if (tacklerCounter) {
+            tacklerCounter.tackles++;
+          }
+          events.push({
+            minute: currentMinute,
+            type: 'desarme',
+            teamId,
+            opponentTeamId: oppTeamId,
+            authorPlayerId: tackler?.id,
+            stateSequence: sub.stateSequence,
+            homeScore: homeGoals,
+            awayScore: awayGoals,
+          });
+        } else if (sub.type === 'falta') {
+          const foulMaker = selectDefender(defPlayers, rng);
+          events.push({
+            minute: currentMinute,
+            type: 'falta',
+            teamId,
+            opponentTeamId: oppTeamId,
+            authorPlayerId: foulMaker?.id,
+            stateSequence: sub.stateSequence,
+            homeScore: homeGoals,
+            awayScore: awayGoals,
+          });
+
+          const { ratingsOrTacticsDirty } = resolveFoulDisciplineAndInjury({
+            minute: currentMinute,
+            foulMaker,
+            victim: currentShooter,
+            defTeamId: defTeam.clubId,
+            atkTeamId: atkTeam.clubId,
+            defenderFoulMultiplier: tact.defenderFoulMultiplier,
+            homeGoals,
+            awayGoals,
+            isFullMode: true,
+            events,
+            rng,
+          });
+          if (ratingsOrTacticsDirty) {
+            ratingsDirty = true;
+            tacticsDirty = true;
+            selectionDirty = true;
+          }
+        } else if (sub.type === 'rebote') {
+          currentShooter = selectShooter(atkPlayers, rng) ?? currentShooter;
+          events.push({
+            minute: currentMinute,
+            type: 'rebote',
+            teamId,
+            opponentTeamId: oppTeamId,
+            authorPlayerId: currentShooter?.id,
+            stateSequence: sub.stateSequence,
+            homeScore: homeGoals,
+            awayScore: awayGoals,
+          });
+        } else if (sub.type === 'encaixe') {
+          events.push({
+            minute: currentMinute,
+            type: 'encaixe',
+            teamId,
+            opponentTeamId: oppTeamId,
+            authorPlayerId: defenderGk?.id,
+            stateSequence: sub.stateSequence,
+            homeScore: homeGoals,
+            awayScore: awayGoals,
+          });
+        } else if (sub.type === 'penalti') {
+          events.push({
+            minute: currentMinute,
+            type: 'penalti',
+            teamId,
+            opponentTeamId: oppTeamId,
+            authorPlayerId: penaltyTaker?.id ?? currentShooter?.id,
+            stateSequence: sub.stateSequence,
+            homeScore: homeGoals,
+            awayScore: awayGoals,
+          });
+        } else {
+          // contraAtaque, escanteio, sobra
+          events.push({
+            minute: currentMinute,
+            type: sub.type,
+            teamId,
+            opponentTeamId: oppTeamId,
+            stateSequence: sub.stateSequence,
+            homeScore: homeGoals,
+            awayScore: awayGoals,
+          });
+        }
+      }
+
+      currentZone = outcome.nextZone;
+      afterDefensiveTackle = outcome.afterDefensiveTackle;
+      if (outcome.flipPossession) {
+        possessionSide = homeHasBall ? 'away' : 'home';
+      }
     } else {
-      const atkControl =
-        (((atkRatings.defense / 100) * (atkRatings.midfield / 100)) / 2) *
-        tact.controlDisputeMultiplier;
-      const defControl = ((defRatings.defense / 100) * (defRatings.midfield / 100)) / 2;
-      const totalControl = atkControl + defControl;
-      const keepPossessionProb = totalControl > 0 ? atkControl / totalControl : 0.5;
+      const deltaCtrlMacro = clamp(
+        (meiAtkEff * 0.6 +
+          defAtkEff * 0.4 +
+          (tact.controleMultiplier - 1) * 45 -
+          (defEff * 0.6 + meiDefEff * 0.4)) /
+          100,
+        -1,
+        1,
+      );
+      const keepPossessionProb = clamp(
+        0.5 + 0.25 * deltaCtrlMacro + (tact.controlDisputeMultiplier - 1) * 0.35,
+        0.25,
+        0.75,
+      );
 
       if (rng.next() > keepPossessionProb) {
         possessionSide = homeHasBall ? 'away' : 'home';
+        currentZone = mirrorZone(currentZone);
+        afterDefensiveTackle = false;
       }
     }
   };
@@ -610,7 +747,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
     }
 
     const starters = side === 'home' ? homeStarters : awayStarters;
-    const bench = side === 'home' ? homeBench : awayBench;
+    const bench = side === 'home' ? ensureHomeBench() : ensureAwayBench();
     const participants = side === 'home' ? homeParticipants : awayParticipants;
     const subsUsed = side === 'home' ? homeSubsUsed : awaySubsUsed;
 
@@ -639,6 +776,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
     }
     ratingsDirty = true;
     tacticsDirty = true;
+    selectionDirty = true;
 
     if (side === 'home') {
       homeSubsUsed++;
@@ -697,23 +835,16 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
     }
     finalized = true;
 
-    const finalHomeRatings = computeEffectiveTeamRatings(
-      homeStarters,
-      config,
-      inconsistentModifiers,
-      homeGoals === awayGoals && config.allowPenalties,
-    );
-    const finalAwayRatings = computeEffectiveTeamRatings(
-      awayStarters,
-      config,
-      inconsistentModifiers,
-      homeGoals === awayGoals && config.allowPenalties,
-    );
-
-    const penaltyShootout =
-      homeGoals === awayGoals && config.allowPenalties
-        ? simulatePenaltyShootout(homeTeam, awayTeam, finalHomeRatings, finalAwayRatings, rng)
-        : undefined;
+    const needPenalties = homeGoals === awayGoals && config.allowPenalties;
+    const penaltyShootout = needPenalties
+      ? simulatePenaltyShootout(
+          homeTeam,
+          awayTeam,
+          computeEffectiveTeamRatings(homeStarters, config, inconsistentModifiers, true),
+          computeEffectiveTeamRatings(awayStarters, config, inconsistentModifiers, true),
+          rng,
+        )
+      : undefined;
 
     const homePossessionPct = roundTo((homePossessionMinutes / durationMinutes) * 100, 1);
     const awayPossessionPct = roundTo(100 - homePossessionPct, 1);

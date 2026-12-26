@@ -120,6 +120,7 @@ export const SCOUT_REGION_LABELS: Readonly<Record<ScoutRegion, string>> = {
 
 export const EVENT_TYPE_LABELS: Readonly<Record<MatchEventType, string>> = {
   inicioPartida: 'Início de Partida',
+  inicioSegundoTempo: 'Início do 2º Tempo',
   gol: 'GOL!',
   defesaGoleiro: 'Defesa do Goleiro',
   finalizacaoFora: 'Finalização para Fora',
@@ -127,6 +128,10 @@ export const EVENT_TYPE_LABELS: Readonly<Record<MatchEventType, string>> = {
   falta: 'Falta Marcada',
   contraAtaque: 'Contra-Ataque',
   escanteio: 'Escanteio',
+  penalti: 'Pênalti Marcado!',
+  rebote: 'Rebote na Área!',
+  encaixe: 'Goleiro Encaixa',
+  sobra: 'Sobra Ofensiva',
   cartaoAmarelo: 'Cartão Amarelo',
   cartaoVermelho: 'Cartão Vermelho',
   lesao: 'Lesão em Campo',

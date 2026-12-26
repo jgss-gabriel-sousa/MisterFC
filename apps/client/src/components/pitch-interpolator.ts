@@ -8,6 +8,7 @@ export const STATE_ZONES: Readonly<Record<MarkovState, { x: number; spreadY: num
   finalizacao: { x: 90, spreadY: 14 },
   bolaParada: { x: 82, spreadY: 18 },
   escanteio: { x: 98, spreadY: 46 },
+  penalti: { x: 89, spreadY: 4 },
   gol: { x: 99, spreadY: 4 },
   defesaGoleiro: { x: 96, spreadY: 6 },
   finalizacaoFora: { x: 99, spreadY: 18 },
@@ -17,11 +18,14 @@ export const STATE_ZONES: Readonly<Record<MarkovState, { x: number; spreadY: num
 
 const HIGHLIGHT_EVENT_TYPES = new Set<MatchEventType>([
   'inicioPartida',
+  'inicioSegundoTempo',
   'gol',
   'defesaGoleiro',
   'finalizacaoFora',
   'contraAtaque',
   'escanteio',
+  'penalti',
+  'rebote',
   'cartaoVermelho',
   'lesao',
   'substituicao',
@@ -68,6 +72,16 @@ function fallbackStateForEvent(event: MatchEvent): MarkovState {
       return 'contraAtaque';
     case 'escanteio':
       return 'escanteio';
+    case 'penalti':
+      return 'penalti';
+    case 'rebote':
+      return 'finalizacao';
+    case 'encaixe':
+      return 'posseDefensiva';
+    case 'sobra':
+      return 'posseOfensiva';
+    case 'inicioSegundoTempo':
+      return 'posseIntermediaria';
     case 'desarme':
       return 'desarme';
     case 'falta':

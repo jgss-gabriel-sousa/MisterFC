@@ -161,6 +161,7 @@ export const MarkovStateSchema = z.enum([
   'contraAtaque',
   'bolaParada',
   'escanteio',
+  'penalti',
   'gol',
   'defesaGoleiro',
   'finalizacaoFora',
@@ -170,6 +171,7 @@ export const MarkovStateSchema = z.enum([
 
 export const MatchEventTypeSchema = z.enum([
   'inicioPartida',
+  'inicioSegundoTempo',
   'gol',
   'defesaGoleiro',
   'finalizacaoFora',
@@ -177,6 +179,10 @@ export const MatchEventTypeSchema = z.enum([
   'falta',
   'contraAtaque',
   'escanteio',
+  'penalti',
+  'rebote',
+  'encaixe',
+  'sobra',
   'cartaoAmarelo',
   'cartaoVermelho',
   'lesao',
