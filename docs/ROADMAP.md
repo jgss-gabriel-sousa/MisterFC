@@ -73,7 +73,7 @@ Os 5 refinamentos de UI, filtros e feedback visual solicitados já estão implem
 | D8 | Economia validada em 10 temporadas com 20 clubes. | ✅ Resolvido (Fase 9) | Calibrada no pacote completo (118 clubes): margem líquida de bilheteria (`0.35`), escala realista de premiações e tributos progressivos no livro-razão (`116/118` solventes, mediana `R$ 74.7M`, teto `R$ 412.3M`, save gzip `986 KB` em 10 anos). |
 | D9 | Seletor de clube ativo (`club-switcher` / `switchHumanClub` no `AppShell`) permite trocar de clube a qualquer momento. | ✅ Resolvido (Fase 8) | Restrito a modo debug (`debugMode` / `?debug=1` / `localStorage['misterfc:debug']`) e desabilitado no modo desempregado; fora de debug exibe indicador somente leitura. |
 | D10 | `club.finances.balance` é alterado diretamente em **15 pontos** de 4 arquivos (`season-engine.ts` 8, `transfers.ts` 5, `finances.ts` 1, `infrastructure.ts` 1); premiações não são registradas; `MonthlyFinanceSummary` tem só 5 categorias; a DRE da UI é projeção. | ✅ Resolvido (Fase 9) | Livro-razão único `postFinanceTransaction` (`ledger.ts`) protegido por ESLint + teste estático, DRE real em 3 colunas com *drill-down* e compactação anual em `annualFinances`. |
-| D11 | Cadeia de Markov v2 reinicia todo lance em `posseIntermediaria` (sem memória de zona entre minutos nem reset no minuto 46), tem desarme quase plano por zona, pesos sem normalização `1.0`/teto, e não possui pênalti no tempo normal nem rebote pós-defesa. | Fluxo espacial desconexo, volume baixo de eventos e lacunas que limitam a Central de Partida. | Evoluir para Markov em ciclo fechado (Fase 10). |
+| D11 | Cadeia de Markov v2 reinicia todo lance em `posseIntermediaria` (sem memória de zona entre minutos nem reset no minuto 46), tem desarme quase plano por zona, pesos sem normalização `1.0`/teto, e não possui pênalti no tempo normal nem rebote pós-defesa. | ✅ Resolvido (Fase 10) | Markov v3 em ciclo fechado (`currentZone` + `mirrorZone`, reset 46' + `inicioSegundoTempo`, transições soma = `1.0`, desarme progressivo `6%/14%/24%`, rebote/encaixe/escanteio, `sobra` e `penalti` no tempo normal); *Fast Sim* `500 jogos = 172.6ms`. |
 | D12 | `default-pack.ts` e `badges.ts` carregam estaticamente apenas `data/default/` (misturando dados reais 2026 com jogo base e aceitando só `.png`); regulamentos de campeonatos/seleções (pontuação `3V`, semanas fixas, Copa do Mundo `48` seleções, ausência de liga+mata-mata/Apertura-Clausura/Sistema Suíço) estão parcialmente hardcoded em `season-engine.ts`, `live-tournaments.ts` e `national-teams.ts`. | Impede distribuir jogo base livre de direitos separado da DB real e criar DBs históricas/alternativas com regulamentos distintos. | Separar Pacote Base Fake vs. DB Real 2026 e tornar regulamentos 100% declarativos (Fase 12). |
 
 ---
@@ -159,7 +159,9 @@ Os 5 refinamentos de UI, filtros e feedback visual solicitados já estão implem
   - UI: DRE com *drill-down* e aba Estádio com miniatura sem sobreposição em `1280×720` e `390×844`, acessíveis em ≤ 2 cliques.
 - **Skills:** `sistemas-gestao-economia`, `modelagem-competicoes-json`, `ui-matchday-2d`, `calibracao-monte-carlo`, `qa-revisao-misterfc`, `commitador`.
 
-### Fase 10 — Match Engine v3: Cadeia de Markov em Ciclo Fechado
+### Fase 10 — Match Engine v3: Cadeia de Markov em Ciclo Fechado ✅
+
+- **Status:** Concluída (Dez/2026).
 
 - **Objetivo:** evoluir `packages/engine` para uma Cadeia de Markov de ciclo fechado com continuidade espacial, pênalti no tempo normal, rebotes e probabilidades normalizadas (inspirada nas mecânicas de Markov de `referencias/simulador-futebol-web`), preservando 100% o modelo individual, tático e determinístico do MisterFC.
 - **Dependências:** Fase 7 (modularização de `match-session.ts` em D4). Pode ser desenvolvida em paralelo às Fases 8–9 e é pré-requisito da Fase 11 (Central de Partida).
