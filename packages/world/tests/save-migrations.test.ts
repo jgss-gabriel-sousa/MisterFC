@@ -94,7 +94,7 @@ describe('migracoes de SaveGame e serializacao compacta', () => {
     if (!result.ok) return;
 
     expect(result.migratedFrom).toBe('1.1.0');
-    expect(result.data.schemaVersion).toBe('1.3.0');
+    expect(result.data.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
     expect(result.data.clubVacancyWeeks).toEqual({});
     expect(result.data.jobOffers[0]?.kind).toBe('fimTemporada');
     expect(result.data.jobOffers[0]?.expiresWeek).toBe(52);
@@ -102,6 +102,36 @@ describe('migracoes de SaveGame e serializacao compacta', () => {
     expect(result.data.database.managers[0]?.matchesAtCurrentClub).toBe(0);
     expect(result.data.database.managers[0]?.unemployedWeeks).toBe(0);
     expect(result.data.database.managers[0]?.boardWarningActive).toBe(false);
+  });
+
+  it('migra save v1.3.0 para v1.4.0 adicionando recentMatchReports e telemetria agregada', () => {
+    const currentSave = loadDefaultSave();
+    const v130Raw: Record<string, unknown> = structuredClone(currentSave);
+    v130Raw.schemaVersion = '1.3.0';
+    delete v130Raw.recentMatchReports;
+    v130Raw.playerSeasonStats = {
+      ply_legacy_1: {
+        playerId: 'ply_legacy_1',
+        clubId: currentSave.database.clubs[0]!.id,
+        naturalPosition: 'ATA',
+        matchesInNaturalPos: 4,
+        goals: 3,
+        assists: 1,
+        ratingSum: 29.2,
+        ratingCount: 4,
+      },
+    };
+
+    const result = migrateAndValidateSaveGame(v130Raw);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+
+    expect(result.migratedFrom).toBe('1.3.0');
+    expect(result.data.schemaVersion).toBe('1.4.0');
+    expect(result.data.recentMatchReports).toEqual([]);
+    expect(result.data.playerSeasonStats.ply_legacy_1?.xg).toBe(0);
+    expect(result.data.playerSeasonStats.ply_legacy_1?.shots).toBe(0);
+    expect(result.data.playerSeasonStats.ply_legacy_1?.goalsPrevented).toBe(0);
   });
 
   it('suporta pipeline multi-etapa e rejeita versao desconhecida, ciclo ou payload corrompido', () => {

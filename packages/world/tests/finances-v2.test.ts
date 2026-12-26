@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { createSeededRng } from '@misterfc/engine';
 import {
+  SAVE_SCHEMA_VERSION,
   assembleDatabasePack,
   buyRentedStadium,
   calculateMatchGateRevenue,
@@ -157,7 +158,7 @@ describe('Fase 9 — Financas 2.0 (Livro-Razao, Estadios, Patrocinios e Gestor D
     if (!migrated.ok) return;
 
     expect(migrated.migratedFrom).toBe('1.2.0');
-    expect(migrated.data.schemaVersion).toBe('1.3.0');
+    expect(migrated.data.schemaVersion).toBe(SAVE_SCHEMA_VERSION);
     expect(migrated.data.database.stadiums.length).toBe(migrated.data.database.clubs.length);
 
     const palMigrated = migrated.data.database.clubs.find((c) => c.id === 'club_palmeiras')!;
