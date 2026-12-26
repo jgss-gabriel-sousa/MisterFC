@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { SAVE_SCHEMA_VERSION } from '@misterfc/world';
-import { createInitialSave } from '../src/data/default-pack.js';
+import { createInitialSave, getBuiltInPackIds } from '../src/data/default-pack.js';
 import {
   AUTOSAVE_SLOT_ID,
   DEFAULT_SLOT_ID,
@@ -79,7 +79,10 @@ describe('StorageAdapter (Memory & IndexedDB fallback)', () => {
 
     const loaded = await adapter.loadSlot('slot_1');
     expect(loaded.save.saveId).toBe(save.saveId);
-    expect(await adapter.listPacks()).toEqual(['default_br']);
+    expect(await adapter.listPacks()).toEqual(getBuiltInPackIds());
+    expect(await adapter.getBadgeUrl('base', 'club_base_fla')).toMatch(/\.svg|data:image\/svg/i);
+    expect(await adapter.getBadgeUrl('real_2026', 'club_flamengo')).toMatch(/\.png|data:image\/png/i);
+    expect(await adapter.getBadgeUrl('base', 'club_flamengo')).toBeNull();
   });
 
   it('lança erro ao ler caminho inexistente', async () => {

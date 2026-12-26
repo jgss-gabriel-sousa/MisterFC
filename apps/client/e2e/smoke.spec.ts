@@ -35,12 +35,16 @@ test.describe('Fluxos E2E MisterFC (Fase 7)', () => {
 
     await page.goto('/');
 
-    // 1) Tela inicial sem saves
+    // 1) Tela inicial sem saves (pacote base SVG padrao)
     await expect(page.getByTestId('start-screen')).toBeVisible();
+    await expect(page.getByLabel('Pacote de Dados')).toHaveValue('base');
+    await expect(page.getByTestId('pack-era-summary')).toContainText(/Escudos SVG/i);
     await assertNoHorizontalOverflow(page, `start-screen-${tag}`);
     await page.screenshot({ path: `${SCREENSHOT_DIR}/01-start-${tag}.png`, fullPage: false });
 
-    // Inicia Novo Jogo com Palmeiras
+    // Alterna para real_2026 e inicia Novo Jogo com Palmeiras
+    await page.getByLabel('Pacote de Dados').selectOption('real_2026');
+    await expect(page.getByTestId('pack-era-summary')).toContainText(/Escudos PNG/i);
     await page.getByLabel('Clube do novo jogo').selectOption('club_palmeiras');
     await page.getByTestId('start-new-career-btn').click();
     await expect(page.getByTestId('start-screen')).toBeHidden();
@@ -178,6 +182,7 @@ test.describe('Fluxos E2E MisterFC (Fase 7)', () => {
     await page.getByTestId('save-new-slot-btn').click();
     await expect(page.getByText('Slot Palmeiras')).toBeVisible();
 
+    await page.getByLabel('Pacote de Dados').selectOption('real_2026');
     await page.getByLabel('Clube do novo jogo').selectOption('club_flamengo');
     await page.getByTestId('start-new-career-btn').click();
     await expect(page.getByTestId('active-club-indicator')).toHaveAttribute(

@@ -25,6 +25,9 @@ describe('Persistência multi-slot, StartScreen, Ctrl+S e SimulationRunner', () 
     const startScreen = await screen.findByTestId('start-screen');
     expect(startScreen).toBeInTheDocument();
 
+    fireEvent.change(screen.getByLabelText('Pacote de Dados'), {
+      target: { value: 'real_2026' },
+    });
     fireEvent.change(screen.getByLabelText('Clube do novo jogo'), {
       target: { value: 'club_palmeiras' },
     });
