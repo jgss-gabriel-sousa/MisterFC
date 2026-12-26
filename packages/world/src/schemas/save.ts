@@ -7,7 +7,7 @@ import {
   SCHEMA_VERSION,
 } from '@misterfc/engine';
 
-export const SAVE_SCHEMA_VERSION = '1.4.0' as const;
+export const SAVE_SCHEMA_VERSION = '1.5.0' as const;
 import { ContinentSchema, RivalrySchema } from './common.js';
 import { ClubSchema } from './club.js';
 import {
@@ -16,6 +16,11 @@ import {
   CompetitionRuleSchema,
 } from './competition.js';
 import { DirectorSchema } from './director.js';
+import {
+  DEFAULT_ERA_RULES,
+  DatabaseBadgeFormatSchema,
+  DatabaseEraRulesSchema,
+} from './era.js';
 import {
   AnnualFinanceSummarySchema,
   FinanceTransactionSchema,
@@ -160,12 +165,25 @@ export const SeasonArchiveSchema = z
   })
   .strict();
 
+export const ClubPromedioEntrySchema = z
+  .object({
+    year: z.number().int().min(1900),
+    points: z.number().int().min(0),
+    played: z.number().int().min(0),
+  })
+  .strict();
+
 export const DatabaseManifestSchema = z
   .object({
     schemaVersion: z.literal(SCHEMA_VERSION),
     packId: IdSchema,
     packName: z.string().min(1),
     author: z.string().min(1),
+    description: z.string().min(1).optional(),
+    isOfficialBase: z.boolean().default(false),
+    startYear: z.number().int().min(1900).max(2100).default(2026),
+    badgeFormat: DatabaseBadgeFormatSchema.default('auto'),
+    eraRules: DatabaseEraRulesSchema.default(DEFAULT_ERA_RULES),
     countries: z.array(CountrySchema).min(1),
   })
   .strict();
@@ -257,10 +275,12 @@ export const SaveGameSchema = z
     messages: z.array(SavedGameMessageSchema).default([]),
     customLineups: z.record(IdSchema, SavedCustomLineupSchema).default({}),
     recentMatchReports: z.array(RecentMatchReportSchema).default([]),
+    clubPromedioHistory: z.record(z.string(), z.array(ClubPromedioEntrySchema)).default({}),
   })
   .strict();
 
 export type Country = z.infer<typeof CountrySchema>;
+export type ClubPromedioEntry = z.infer<typeof ClubPromedioEntrySchema>;
 export type StandingSummary = z.infer<typeof StandingSummarySchema>;
 export type TopScorerSummary = z.infer<typeof TopScorerSummarySchema>;
 export type HeadToHeadRecord = z.infer<typeof HeadToHeadRecordSchema>;

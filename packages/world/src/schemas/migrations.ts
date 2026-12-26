@@ -1,3 +1,4 @@
+import { DEFAULT_ERA_RULES } from './era.js';
 import { SAVE_SCHEMA_VERSION, SaveGameSchema, type SaveGame } from './save.js';
 
 export interface SaveMigrationStep {
@@ -310,6 +311,45 @@ export const SAVE_MIGRATIONS: ReadonlyArray<SaveMigrationStep> = [
           };
         }
         next.playerSeasonStats = updatedStats;
+      }
+
+      return next;
+    },
+  },
+  {
+    fromVersion: '1.4.0',
+    toVersion: '1.5.0',
+    migrate: (raw) => {
+      const next = structuredClone(raw);
+      next.schemaVersion = '1.5.0';
+
+      if (isPlainRecord(next.season) && !isPlainRecord(next.season.stagePipelines)) {
+        next.season.stagePipelines = {};
+      }
+      if (!isPlainRecord(next.clubPromedioHistory)) {
+        next.clubPromedioHistory = {};
+      }
+      if (isPlainRecord(next.database) && isPlainRecord(next.database.manifest)) {
+        const manifest = next.database.manifest;
+        if (typeof manifest.isOfficialBase !== 'boolean') {
+          manifest.isOfficialBase = manifest.packId === 'base';
+        }
+        if (typeof manifest.startYear !== 'number') {
+          manifest.startYear =
+            isPlainRecord(next.season) && typeof next.season.year === 'number'
+              ? next.season.year
+              : 2026;
+        }
+        if (
+          manifest.badgeFormat !== 'svg' &&
+          manifest.badgeFormat !== 'png' &&
+          manifest.badgeFormat !== 'auto'
+        ) {
+          manifest.badgeFormat = 'auto';
+        }
+        if (!isPlainRecord(manifest.eraRules)) {
+          manifest.eraRules = structuredClone(DEFAULT_ERA_RULES);
+        }
       }
 
       return next;
