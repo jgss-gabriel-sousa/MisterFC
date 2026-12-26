@@ -21,7 +21,7 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const dataDir = resolve(__dirname, '../../../data/default');
+const dataDir = resolve(__dirname, '../../../data/real-2026');
 
 function readJson<T>(fileName: string): T {
   return JSON.parse(readFileSync(resolve(dataDir, fileName), 'utf-8')) as T;

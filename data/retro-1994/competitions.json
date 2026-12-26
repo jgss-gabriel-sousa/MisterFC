@@ -1,0 +1,269 @@
+[
+  {
+    "id": "comp_nacional_94",
+    "name": "Campeonato Nacional 1994",
+    "shortName": "NAC 94",
+    "countryId": "country_bra",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 1,
+    "calendarWindow": {
+      "startWeek": 1,
+      "endWeek": 48
+    },
+    "pointsSystem": {
+      "win": 2,
+      "draw": 1,
+      "loss": 0
+    },
+    "usePromedioRelegation": false,
+    "formatPreset": "ligaComMataMata",
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_r94_fla",
+      "club_r94_pal",
+      "club_r94_sao",
+      "club_r94_cor",
+      "club_r94_bot",
+      "club_r94_vas",
+      "club_r94_flu",
+      "club_r94_san",
+      "club_r94_cam",
+      "club_r94_cru",
+      "club_r94_gre",
+      "club_r94_int",
+      "club_r94_bah",
+      "club_r94_vit",
+      "club_r94_spo",
+      "club_r94_cap",
+      "club_r94_cfc",
+      "club_r94_gua",
+      "club_r94_lus",
+      "club_r94_pon"
+    ],
+    "qualificationZones": [],
+    "cupStages": [],
+    "stages": [
+      {
+        "id": "fase_classificatoria",
+        "name": "Fase Classificatoria",
+        "kind": "roundRobin",
+        "calendarWindow": {
+          "startWeek": 1,
+          "endWeek": 34
+        },
+        "turns": 1,
+        "qualifiersFrom": [],
+        "dropDownTo": [],
+        "countsForStandings": true,
+        "countsForTitle": false
+      },
+      {
+        "id": "mata_mata_titulo",
+        "name": "Mata-Mata Final",
+        "kind": "knockout",
+        "calendarWindow": {
+          "startWeek": 35,
+          "endWeek": 48
+        },
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "awayGoalsRule": true,
+        "neutralFinal": true,
+        "qualifiersFrom": [
+          {
+            "fromStageId": "fase_classificatoria",
+            "rule": "topN",
+            "count": 8
+          }
+        ],
+        "dropDownTo": [],
+        "countsForStandings": false,
+        "countsForTitle": true
+      }
+    ]
+  },
+  {
+    "id": "comp_platino_94",
+    "name": "Torneio Platino Apertura e Clausura",
+    "shortName": "PLAT 94",
+    "countryId": "country_arg",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 4,
+    "roundRobinTurns": 1,
+    "calendarWindow": {
+      "startWeek": 1,
+      "endWeek": 48
+    },
+    "pointsSystem": {
+      "win": 2,
+      "draw": 1,
+      "loss": 0
+    },
+    "usePromedioRelegation": false,
+    "formatPreset": "aperturaClausura",
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.4,
+    "clubIds": [
+      "club_r94_riv",
+      "club_r94_boc",
+      "club_r94_vel",
+      "club_r94_ind",
+      "club_r94_rac",
+      "club_r94_slo",
+      "club_r94_est",
+      "club_r94_tal"
+    ],
+    "qualificationZones": [],
+    "cupStages": [],
+    "stages": [
+      {
+        "id": "apertura",
+        "name": "Apertura",
+        "kind": "roundRobin",
+        "calendarWindow": {
+          "startWeek": 1,
+          "endWeek": 18
+        },
+        "turns": 1,
+        "qualifiersFrom": [],
+        "dropDownTo": [],
+        "countsForStandings": true,
+        "countsForTitle": false
+      },
+      {
+        "id": "clausura",
+        "name": "Clausura",
+        "kind": "roundRobin",
+        "calendarWindow": {
+          "startWeek": 20,
+          "endWeek": 38
+        },
+        "turns": 1,
+        "qualifiersFrom": [],
+        "dropDownTo": [],
+        "countsForStandings": true,
+        "countsForTitle": false
+      },
+      {
+        "id": "final_anual",
+        "name": "Final Anual",
+        "kind": "knockout",
+        "calendarWindow": {
+          "startWeek": 40,
+          "endWeek": 48
+        },
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "awayGoalsRule": true,
+        "isOptionalFinal": true,
+        "qualifiersFrom": [
+          {
+            "fromStageId": "apertura",
+            "rule": "stageWinners",
+            "count": 1
+          },
+          {
+            "fromStageId": "clausura",
+            "rule": "stageWinners",
+            "count": 1
+          }
+        ],
+        "dropDownTo": [],
+        "countsForStandings": false,
+        "countsForTitle": true
+      }
+    ]
+  },
+  {
+    "id": "comp_sul_94",
+    "name": "Taca Sul-Americana 1994",
+    "shortName": "SUL 94",
+    "countryId": null,
+    "continent": "americaSul",
+    "type": "continental",
+    "minClubsRequired": 8,
+    "calendarWindow": {
+      "startWeek": 10,
+      "endWeek": 44
+    },
+    "pointsSystem": {
+      "win": 2,
+      "draw": 1,
+      "loss": 0
+    },
+    "usePromedioRelegation": false,
+    "formatPreset": "gruposEMataMata",
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 2,
+    "clubIds": [
+      "club_r94_fla",
+      "club_r94_pal",
+      "club_r94_sao",
+      "club_r94_cor",
+      "club_r94_riv",
+      "club_r94_boc",
+      "club_r94_vel",
+      "club_r94_ind"
+    ],
+    "qualificationZones": [],
+    "cupStages": [],
+    "stages": [
+      {
+        "id": "fase_grupos",
+        "name": "Fase de Grupos",
+        "kind": "groups",
+        "calendarWindow": {
+          "startWeek": 10,
+          "endWeek": 28
+        },
+        "groupSize": 4,
+        "advancePerGroup": 2,
+        "turns": 2,
+        "qualifiersFrom": [],
+        "dropDownTo": [],
+        "countsForTitle": false
+      },
+      {
+        "id": "mata_mata_sul",
+        "name": "Semifinais e Final",
+        "kind": "knockout",
+        "calendarWindow": {
+          "startWeek": 30,
+          "endWeek": 44
+        },
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "awayGoalsRule": true,
+        "neutralFinal": true,
+        "qualifiersFrom": [
+          {
+            "fromStageId": "fase_grupos",
+            "rule": "groupTopN",
+            "count": 2
+          }
+        ],
+        "dropDownTo": [],
+        "countsForTitle": true
+      }
+    ]
+  }
+]

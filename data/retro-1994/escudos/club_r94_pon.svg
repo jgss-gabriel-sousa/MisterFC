@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120" role="img" aria-label="PON">
+  <defs>
+    <clipPath id="clip_club_r94_pon">
+      <path d="M 18 16 Q 60 6 102 16 L 102 68 Q 92 98 60 110 Q 28 98 18 68 Z" />
+    </clipPath>
+  </defs>
+  <g clip-path="url(#clip_club_r94_pon)">
+    
+      <rect x="0" y="0" width="120" height="120" fill="#18181b" />
+      <rect x="0" y="24" width="120" height="18" fill="#f8fafc" opacity="0.92" />
+      <rect x="0" y="68" width="120" height="18" fill="#f8fafc" opacity="0.92" />
+    
+    <rect x="10" y="42" width="100" height="34" rx="6" fill="#18181b" stroke="#f8fafc" stroke-width="3" opacity="0.96" />
+  </g>
+  <path d="M 18 16 Q 60 6 102 16 L 102 68 Q 92 98 60 110 Q 28 98 18 68 Z" fill="none" stroke="#f8fafc" stroke-width="5" stroke-linejoin="round" />
+  <text x="60" y="67" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-weight="900" font-size="27" letter-spacing="1" fill="#f8fafc">PON</text>
+</svg>

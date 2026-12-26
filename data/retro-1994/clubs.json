@@ -1,0 +1,1822 @@
+[
+  {
+    "id": "club_r94_fla",
+    "name": "Rubro-Negro 94",
+    "shortName": "FLA",
+    "countryId": "country_bra",
+    "primaryColor": "#b91c1c",
+    "secondaryColor": "#18181b",
+    "badgeFile": "club_r94_fla.svg",
+    "stadiumId": "stad_r94_fla",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 82,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 20500000,
+      "monthlyPayroll": 656000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_pal",
+    "name": "Alviverde 94",
+    "shortName": "PAL",
+    "countryId": "country_bra",
+    "primaryColor": "#15803d",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_pal.svg",
+    "stadiumId": "stad_r94_pal",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 86,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 21500000,
+      "monthlyPayroll": 688000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_sao",
+    "name": "Tricolor Paulista 94",
+    "shortName": "SAO",
+    "countryId": "country_bra",
+    "primaryColor": "#dc2626",
+    "secondaryColor": "#0f172a",
+    "badgeFile": "club_r94_sao.svg",
+    "stadiumId": "stad_r94_sao",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 85,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 21250000,
+      "monthlyPayroll": 680000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_cor",
+    "name": "Alvinegro do Parque 94",
+    "shortName": "COR",
+    "countryId": "country_bra",
+    "primaryColor": "#111827",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_cor.svg",
+    "stadiumId": "stad_r94_cor",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 83,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 20750000,
+      "monthlyPayroll": 664000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_bot",
+    "name": "Estrela Solitaria 94",
+    "shortName": "BOT",
+    "countryId": "country_bra",
+    "primaryColor": "#0f172a",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_bot.svg",
+    "stadiumId": "stad_r94_bot",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 80,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 20000000,
+      "monthlyPayroll": 640000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_vas",
+    "name": "Colina Gigante 94",
+    "shortName": "VAS",
+    "countryId": "country_bra",
+    "primaryColor": "#111827",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_vas.svg",
+    "stadiumId": "stad_r94_vas",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 81,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 20250000,
+      "monthlyPayroll": 648000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_flu",
+    "name": "Tricolor Carioca 94",
+    "shortName": "FLU",
+    "countryId": "country_bra",
+    "primaryColor": "#881337",
+    "secondaryColor": "#065f46",
+    "badgeFile": "club_r94_flu.svg",
+    "stadiumId": "stad_r94_flu",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 78,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 19500000,
+      "monthlyPayroll": 624000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_san",
+    "name": "Alvinegro da Vila 94",
+    "shortName": "SAN",
+    "countryId": "country_bra",
+    "primaryColor": "#f8fafc",
+    "secondaryColor": "#0f172a",
+    "badgeFile": "club_r94_san.svg",
+    "stadiumId": "stad_r94_san",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 79,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 19750000,
+      "monthlyPayroll": 632000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_cam",
+    "name": "Galo da Montanha 94",
+    "shortName": "CAM",
+    "countryId": "country_bra",
+    "primaryColor": "#18181b",
+    "secondaryColor": "#e2e8f0",
+    "badgeFile": "club_r94_cam.svg",
+    "stadiumId": "stad_r94_cam",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 79,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 19750000,
+      "monthlyPayroll": 632000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_cru",
+    "name": "Celeste Mineiro 94",
+    "shortName": "CRU",
+    "countryId": "country_bra",
+    "primaryColor": "#1d4ed8",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_cru.svg",
+    "stadiumId": "stad_r94_cru",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 81,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 20250000,
+      "monthlyPayroll": 648000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_gre",
+    "name": "Imortal Gaucho 94",
+    "shortName": "GRE",
+    "countryId": "country_bra",
+    "primaryColor": "#0ea5e9",
+    "secondaryColor": "#0f172a",
+    "badgeFile": "club_r94_gre.svg",
+    "stadiumId": "stad_r94_gre",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 82,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 20500000,
+      "monthlyPayroll": 656000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_int",
+    "name": "Colorado Gaucho 94",
+    "shortName": "INT",
+    "countryId": "country_bra",
+    "primaryColor": "#be123c",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_int.svg",
+    "stadiumId": "stad_r94_int",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 79,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 19750000,
+      "monthlyPayroll": 632000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_bah",
+    "name": "Tricolor da Baia 94",
+    "shortName": "BAH",
+    "countryId": "country_bra",
+    "primaryColor": "#0284c7",
+    "secondaryColor": "#dc2626",
+    "badgeFile": "club_r94_bah.svg",
+    "stadiumId": "stad_r94_bah",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 74,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 18500000,
+      "monthlyPayroll": 592000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_vit",
+    "name": "Leao da Barra 94",
+    "shortName": "VIT",
+    "countryId": "country_bra",
+    "primaryColor": "#dc2626",
+    "secondaryColor": "#111827",
+    "badgeFile": "club_r94_vit.svg",
+    "stadiumId": "stad_r94_vit",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 73,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 18250000,
+      "monthlyPayroll": 584000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_spo",
+    "name": "Leao do Norte 94",
+    "shortName": "SPO",
+    "countryId": "country_bra",
+    "primaryColor": "#991b1b",
+    "secondaryColor": "#111827",
+    "badgeFile": "club_r94_spo.svg",
+    "stadiumId": "stad_r94_spo",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 73,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 18250000,
+      "monthlyPayroll": 584000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_cap",
+    "name": "Furacao do Sul 94",
+    "shortName": "CAP",
+    "countryId": "country_bra",
+    "primaryColor": "#b91c1c",
+    "secondaryColor": "#0f172a",
+    "badgeFile": "club_r94_cap.svg",
+    "stadiumId": "stad_r94_cap",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 72,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 18000000,
+      "monthlyPayroll": 576000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_cfc",
+    "name": "Alviverde do Sul 94",
+    "shortName": "CFC",
+    "countryId": "country_bra",
+    "primaryColor": "#15803d",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_cfc.svg",
+    "stadiumId": "stad_r94_cfc",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 72,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 18000000,
+      "monthlyPayroll": 576000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_gua",
+    "name": "Bugre Paulista 94",
+    "shortName": "GUA",
+    "countryId": "country_bra",
+    "primaryColor": "#166534",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_gua.svg",
+    "stadiumId": "stad_r94_gua",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 77,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 19250000,
+      "monthlyPayroll": 616000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_lus",
+    "name": "Rubro-Verde 94",
+    "shortName": "LUS",
+    "countryId": "country_bra",
+    "primaryColor": "#dc2626",
+    "secondaryColor": "#14532d",
+    "badgeFile": "club_r94_lus.svg",
+    "stadiumId": "stad_r94_lus",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 75,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 18750000,
+      "monthlyPayroll": 600000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_pon",
+    "name": "Alvinegro Campineiro 94",
+    "shortName": "PON",
+    "countryId": "country_bra",
+    "primaryColor": "#18181b",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_pon.svg",
+    "stadiumId": "stad_r94_pon",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 71,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 17750000,
+      "monthlyPayroll": 568000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_riv",
+    "name": "Banda Roja 94",
+    "shortName": "RIV",
+    "countryId": "country_arg",
+    "primaryColor": "#dc2626",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_riv.svg",
+    "stadiumId": "stad_r94_riv",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 84,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 21000000,
+      "monthlyPayroll": 672000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_boc",
+    "name": "Azul y Oro 94",
+    "shortName": "BOC",
+    "countryId": "country_arg",
+    "primaryColor": "#1e3a8a",
+    "secondaryColor": "#eab308",
+    "badgeFile": "club_r94_boc.svg",
+    "stadiumId": "stad_r94_boc",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 83,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 20750000,
+      "monthlyPayroll": 664000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_vel",
+    "name": "Fortin 94",
+    "shortName": "VEL",
+    "countryId": "country_arg",
+    "primaryColor": "#1d4ed8",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_vel.svg",
+    "stadiumId": "stad_r94_vel",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 84,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 21000000,
+      "monthlyPayroll": 672000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_ind",
+    "name": "Rojo del Sur 94",
+    "shortName": "IND",
+    "countryId": "country_arg",
+    "primaryColor": "#b91c1c",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_ind.svg",
+    "stadiumId": "stad_r94_ind",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 81,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 20250000,
+      "monthlyPayroll": 648000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_rac",
+    "name": "Academia 94",
+    "shortName": "RAC",
+    "countryId": "country_arg",
+    "primaryColor": "#38bdf8",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_rac.svg",
+    "stadiumId": "stad_r94_rac",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 77,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 19250000,
+      "monthlyPayroll": 616000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_slo",
+    "name": "Ciclon 94",
+    "shortName": "SLO",
+    "countryId": "country_arg",
+    "primaryColor": "#1e3a8a",
+    "secondaryColor": "#dc2626",
+    "badgeFile": "club_r94_slo.svg",
+    "stadiumId": "stad_r94_slo",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 78,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 19500000,
+      "monthlyPayroll": 624000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_est",
+    "name": "Pincha 94",
+    "shortName": "EST",
+    "countryId": "country_arg",
+    "primaryColor": "#dc2626",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_est.svg",
+    "stadiumId": "stad_r94_est",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 74,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 18500000,
+      "monthlyPayroll": 592000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  },
+  {
+    "id": "club_r94_tal",
+    "name": "Cordobes 94",
+    "shortName": "TAL",
+    "countryId": "country_arg",
+    "primaryColor": "#1e3a8a",
+    "secondaryColor": "#f8fafc",
+    "badgeFile": "club_r94_tal.svg",
+    "stadiumId": "stad_r94_tal",
+    "stadiumUsage": {
+      "leaseModel": "fixoMensal",
+      "leaseValue": 0,
+      "ticketShare": 1,
+      "startYear": 1994,
+      "endYear": 2094,
+      "isLongConcession": false,
+      "namingRightsShare": 1
+    },
+    "stadiumProject": null,
+    "reputation": 72,
+    "fanTrust": 70,
+    "finances": {
+      "balance": 18000000,
+      "monthlyPayroll": 576000,
+      "ticketPrice": 28
+    },
+    "sponsorships": [],
+    "delegation": {
+      "financas": false,
+      "estadio": false,
+      "patrocinios": false,
+      "directorId": null
+    },
+    "infrastructure": {
+      "estadio": 3,
+      "base": 3,
+      "dm": 3,
+      "olheiros": 3
+    },
+    "monthlyTrainingFocus": "entrosamento",
+    "individualYouthFocusIds": [],
+    "defaultTactics": {
+      "formation": "4-4-2",
+      "postura": "equilibrado",
+      "estiloPasse": "misto",
+      "linhaDefensiva": "media",
+      "intensidadeMarcacao": "media",
+      "roleBySlot": {
+        "slot_1": "goleiro",
+        "slot_2": "defensivo",
+        "slot_3": "rebatedor",
+        "slot_4": "rebatedor",
+        "slot_5": "defensivo",
+        "slot_6": "volanteMarcador",
+        "slot_7": "boxToBox",
+        "slot_8": "armador",
+        "slot_9": "armador",
+        "slot_10": "pivo",
+        "slot_11": "atacanteProfundidade"
+      }
+    },
+    "autoGenerateRoster": true,
+    "youthAcademyPlayerIds": [],
+    "hallOfFame": []
+  }
+]

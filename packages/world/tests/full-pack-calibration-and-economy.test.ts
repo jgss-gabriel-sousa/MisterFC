@@ -18,7 +18,7 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const dataDir = resolve(__dirname, '../../../data/default');
+const dataDir = resolve(__dirname, '../../../data/real-2026');
 
 function readJson<T>(fileName: string): T {
   return JSON.parse(readFileSync(resolve(dataDir, fileName), 'utf-8')) as T;
@@ -45,7 +45,7 @@ function loadFullPackSave(seed = 20260707) {
   });
 }
 
-describe('calibracao e economia do pacote completo (data/default)', () => {
+describe('calibracao e economia do pacote completo (data/real-2026)', () => {
   it('mantem paridade entre clubes explicitos e hidratados e simetria em campo neutro', () => {
     const save = loadFullPackSave();
     const rawPlayers = readJson<Player[]>('players.json');

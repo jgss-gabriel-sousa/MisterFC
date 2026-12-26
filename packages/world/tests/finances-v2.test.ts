@@ -40,7 +40,7 @@ import {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const dataDir = resolve(__dirname, '../../../data/default');
+const dataDir = resolve(__dirname, '../../../data/real-2026');
 const repoRoot = resolve(__dirname, '../../..');
 
 function readDefaultJson<T>(file: string): T {

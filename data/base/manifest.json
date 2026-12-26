@@ -1,0 +1,325 @@
+{
+  "schemaVersion": "1.0.0",
+  "packId": "base",
+  "packName": "MisterFC Base (Fictício)",
+  "author": "MisterFC",
+  "description": "Pacote oficial 100% fictício com escudos SVG, iniciais preservadas e elencos gerados deterministicamente.",
+  "isOfficialBase": true,
+  "startYear": 2026,
+  "badgeFormat": "svg",
+  "eraRules": {
+    "pointsSystem": {
+      "win": 3,
+      "draw": 1,
+      "loss": 0
+    },
+    "maxSubstitutions": 5,
+    "awayGoalsRule": false,
+    "extraTimeInKnockout": false,
+    "nationalTeams": {
+      "worldCupTeams": 48,
+      "worldCupIntervalYears": 4,
+      "worldCupBaseYear": 2026,
+      "continentalCupIntervalYears": 2,
+      "continentalCupBaseYear": 2027,
+      "qualifiersOffsetYears": 1,
+      "nationsLeagueEnabled": true
+    }
+  },
+  "countries": [
+    {
+      "id": "country_bra",
+      "name": "Brasil",
+      "code": "BRA",
+      "continent": "americaSul"
+    },
+    {
+      "id": "country_arg",
+      "name": "Argentina",
+      "code": "ARG",
+      "continent": "americaSul"
+    },
+    {
+      "id": "country_uru",
+      "name": "Uruguai",
+      "code": "URU",
+      "continent": "americaSul"
+    },
+    {
+      "id": "country_par",
+      "name": "Paraguai",
+      "code": "PAR",
+      "continent": "americaSul"
+    },
+    {
+      "id": "country_col",
+      "name": "Colombia",
+      "code": "COL",
+      "continent": "americaSul"
+    },
+    {
+      "id": "country_chi",
+      "name": "Chile",
+      "code": "CHI",
+      "continent": "americaSul"
+    },
+    {
+      "id": "country_ecu",
+      "name": "Equador",
+      "code": "ECU",
+      "continent": "americaSul"
+    },
+    {
+      "id": "country_eng",
+      "name": "Inglaterra",
+      "code": "ENG",
+      "continent": "europa"
+    },
+    {
+      "id": "country_esp",
+      "name": "Espanha",
+      "code": "ESP",
+      "continent": "europa"
+    },
+    {
+      "id": "country_ita",
+      "name": "Italia",
+      "code": "ITA",
+      "continent": "europa"
+    },
+    {
+      "id": "country_ger",
+      "name": "Alemanha",
+      "code": "GER",
+      "continent": "europa"
+    },
+    {
+      "id": "country_fra",
+      "name": "Franca",
+      "code": "FRA",
+      "continent": "europa"
+    },
+    {
+      "id": "country_per",
+      "name": "Peru",
+      "code": "PER",
+      "continent": "americaSul"
+    },
+    {
+      "id": "country_ven",
+      "name": "Venezuela",
+      "code": "VEN",
+      "continent": "americaSul"
+    },
+    {
+      "id": "country_bol",
+      "name": "Bolivia",
+      "code": "BOL",
+      "continent": "americaSul"
+    },
+    {
+      "id": "country_por",
+      "name": "Portugal",
+      "code": "POR",
+      "continent": "europa"
+    },
+    {
+      "id": "country_ned",
+      "name": "Paises Baixos",
+      "code": "NED",
+      "continent": "europa"
+    },
+    {
+      "id": "country_bel",
+      "name": "Belgica",
+      "code": "BEL",
+      "continent": "europa"
+    },
+    {
+      "id": "country_cro",
+      "name": "Croacia",
+      "code": "CRO",
+      "continent": "europa"
+    },
+    {
+      "id": "country_den",
+      "name": "Dinamarca",
+      "code": "DEN",
+      "continent": "europa"
+    },
+    {
+      "id": "country_sui",
+      "name": "Suica",
+      "code": "SUI",
+      "continent": "europa"
+    },
+    {
+      "id": "country_aut",
+      "name": "Austria",
+      "code": "AUT",
+      "continent": "europa"
+    },
+    {
+      "id": "country_pol",
+      "name": "Polonia",
+      "code": "POL",
+      "continent": "europa"
+    },
+    {
+      "id": "country_swe",
+      "name": "Suecia",
+      "code": "SWE",
+      "continent": "europa"
+    },
+    {
+      "id": "country_nor",
+      "name": "Noruega",
+      "code": "NOR",
+      "continent": "europa"
+    },
+    {
+      "id": "country_srb",
+      "name": "Servia",
+      "code": "SRB",
+      "continent": "europa"
+    },
+    {
+      "id": "country_ukr",
+      "name": "Ucrania",
+      "code": "UKR",
+      "continent": "europa"
+    },
+    {
+      "id": "country_tur",
+      "name": "Turquia",
+      "code": "TUR",
+      "continent": "europa"
+    },
+    {
+      "id": "country_sco",
+      "name": "Escocia",
+      "code": "SCO",
+      "continent": "europa"
+    },
+    {
+      "id": "country_cze",
+      "name": "Tchequia",
+      "code": "CZE",
+      "continent": "europa"
+    },
+    {
+      "id": "country_mex",
+      "name": "Mexico",
+      "code": "MEX",
+      "continent": "americaNorte"
+    },
+    {
+      "id": "country_usa",
+      "name": "Estados Unidos",
+      "code": "USA",
+      "continent": "americaNorte"
+    },
+    {
+      "id": "country_can",
+      "name": "Canada",
+      "code": "CAN",
+      "continent": "americaNorte"
+    },
+    {
+      "id": "country_crc",
+      "name": "Costa Rica",
+      "code": "CRC",
+      "continent": "americaNorte"
+    },
+    {
+      "id": "country_jam",
+      "name": "Jamaica",
+      "code": "JAM",
+      "continent": "americaNorte"
+    },
+    {
+      "id": "country_mar",
+      "name": "Marrocos",
+      "code": "MAR",
+      "continent": "africa"
+    },
+    {
+      "id": "country_sen",
+      "name": "Senegal",
+      "code": "SEN",
+      "continent": "africa"
+    },
+    {
+      "id": "country_nga",
+      "name": "Nigeria",
+      "code": "NGA",
+      "continent": "africa"
+    },
+    {
+      "id": "country_civ",
+      "name": "Costa do Marfim",
+      "code": "CIV",
+      "continent": "africa"
+    },
+    {
+      "id": "country_cmr",
+      "name": "Camaroes",
+      "code": "CMR",
+      "continent": "africa"
+    },
+    {
+      "id": "country_egy",
+      "name": "Egito",
+      "code": "EGY",
+      "continent": "africa"
+    },
+    {
+      "id": "country_gha",
+      "name": "Gana",
+      "code": "GHA",
+      "continent": "africa"
+    },
+    {
+      "id": "country_ang",
+      "name": "Angola",
+      "code": "ANG",
+      "continent": "africa"
+    },
+    {
+      "id": "country_jpn",
+      "name": "Japao",
+      "code": "JPN",
+      "continent": "asia"
+    },
+    {
+      "id": "country_kor",
+      "name": "Coreia do Sul",
+      "code": "KOR",
+      "continent": "asia"
+    },
+    {
+      "id": "country_aus",
+      "name": "Australia",
+      "code": "AUS",
+      "continent": "asia"
+    },
+    {
+      "id": "country_irn",
+      "name": "Ira",
+      "code": "IRN",
+      "continent": "asia"
+    },
+    {
+      "id": "country_ksa",
+      "name": "Arabia Saudita",
+      "code": "KSA",
+      "continent": "asia"
+    },
+    {
+      "id": "country_nzl",
+      "name": "Nova Zelandia",
+      "code": "NZL",
+      "continent": "oceania"
+    }
+  ]
+}

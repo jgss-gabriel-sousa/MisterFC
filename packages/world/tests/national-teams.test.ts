@@ -24,7 +24,7 @@ import {
 } from '../src/index.js';
 
 function loadDefaultPack() {
-  const baseDir = resolve(__dirname, '../../../data/default');
+  const baseDir = resolve(__dirname, '../../../data/real-2026');
   const readJson = <T,>(file: string): T =>
     JSON.parse(readFileSync(resolve(baseDir, file), 'utf-8')) as T;
   const pack = assembleDatabasePack({

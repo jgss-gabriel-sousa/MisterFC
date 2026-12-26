@@ -1,0 +1,263 @@
+[
+  {
+    "id": "riv_base_1",
+    "clubIds": [
+      "club_base_fla",
+      "club_base_flu"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 1"
+  },
+  {
+    "id": "riv_base_2",
+    "clubIds": [
+      "club_base_fla",
+      "club_base_vas"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 2"
+  },
+  {
+    "id": "riv_base_3",
+    "clubIds": [
+      "club_base_fla",
+      "club_base_bot"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 3"
+  },
+  {
+    "id": "riv_base_4",
+    "clubIds": [
+      "club_base_pal",
+      "club_base_cor"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 4"
+  },
+  {
+    "id": "riv_base_5",
+    "clubIds": [
+      "club_base_pal",
+      "club_base_sao"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 5"
+  },
+  {
+    "id": "riv_base_6",
+    "clubIds": [
+      "club_base_cor",
+      "club_base_sao"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 6"
+  },
+  {
+    "id": "riv_base_7",
+    "clubIds": [
+      "club_base_san",
+      "club_base_pal"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 7"
+  },
+  {
+    "id": "riv_base_8",
+    "clubIds": [
+      "club_base_gre",
+      "club_base_int"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 8"
+  },
+  {
+    "id": "riv_base_9",
+    "clubIds": [
+      "club_base_cam",
+      "club_base_cru"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 9"
+  },
+  {
+    "id": "riv_base_10",
+    "clubIds": [
+      "club_base_bah",
+      "club_base_vit"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 10"
+  },
+  {
+    "id": "riv_base_11",
+    "clubIds": [
+      "club_base_for",
+      "club_base_cea"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 11"
+  },
+  {
+    "id": "riv_base_12",
+    "clubIds": [
+      "club_base_gua",
+      "club_base_pon"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 12"
+  },
+  {
+    "id": "riv_base_13",
+    "clubIds": [
+      "club_base_cap",
+      "club_base_cfc"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 13"
+  },
+  {
+    "id": "riv_base_14",
+    "clubIds": [
+      "club_base_spo",
+      "club_base_nau"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 14"
+  },
+  {
+    "id": "riv_base_15",
+    "clubIds": [
+      "club_base_riv",
+      "club_base_boc"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 15"
+  },
+  {
+    "id": "riv_base_16",
+    "clubIds": [
+      "club_base_rac",
+      "club_base_ind"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 16"
+  },
+  {
+    "id": "riv_base_17",
+    "clubIds": [
+      "club_base_pen",
+      "club_base_nac"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 17"
+  },
+  {
+    "id": "riv_base_18",
+    "clubIds": [
+      "club_base_oli",
+      "club_base_cer"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 18"
+  },
+  {
+    "id": "riv_base_19",
+    "clubIds": [
+      "club_base_col",
+      "club_base_uch"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 19"
+  },
+  {
+    "id": "riv_base_20",
+    "clubIds": [
+      "club_base_bsc",
+      "club_base_eme"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 20"
+  },
+  {
+    "id": "riv_base_21",
+    "clubIds": [
+      "club_base_milc",
+      "club_base_sfe"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 21"
+  },
+  {
+    "id": "riv_base_22",
+    "clubIds": [
+      "club_base_rma",
+      "club_base_bar"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 22"
+  },
+  {
+    "id": "riv_base_23",
+    "clubIds": [
+      "club_base_rma",
+      "club_base_atm"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 23"
+  },
+  {
+    "id": "riv_base_24",
+    "clubIds": [
+      "club_base_mci",
+      "club_base_liv"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 24"
+  },
+  {
+    "id": "riv_base_25",
+    "clubIds": [
+      "club_base_ars",
+      "club_base_tot"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 25"
+  },
+  {
+    "id": "riv_base_26",
+    "clubIds": [
+      "club_base_intm",
+      "club_base_mil"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 26"
+  },
+  {
+    "id": "riv_base_27",
+    "clubIds": [
+      "club_base_rom",
+      "club_base_laz"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 27"
+  },
+  {
+    "id": "riv_base_28",
+    "clubIds": [
+      "club_base_bay",
+      "club_base_bvb"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 28"
+  },
+  {
+    "id": "riv_base_29",
+    "clubIds": [
+      "club_base_psg",
+      "club_base_om"
+    ],
+    "level": "historica",
+    "name": "Classico Historico 29"
+  }
+]

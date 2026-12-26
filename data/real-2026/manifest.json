@@ -1,8 +1,31 @@
 {
   "schemaVersion": "1.0.0",
-  "packId": "default_br",
-  "packName": "MisterFC Mundo (Europa & America do Sul)",
+  "packId": "real_2026",
+  "packName": "Mundo Real 2026",
   "author": "MisterFC",
+  "description": "Database externa com 118 clubes reais, elencos reais 2026 e escudos PNG.",
+  "isOfficialBase": false,
+  "startYear": 2026,
+  "badgeFormat": "png",
+  "eraRules": {
+    "pointsSystem": {
+      "win": 3,
+      "draw": 1,
+      "loss": 0
+    },
+    "maxSubstitutions": 5,
+    "awayGoalsRule": false,
+    "extraTimeInKnockout": false,
+    "nationalTeams": {
+      "worldCupTeams": 48,
+      "worldCupIntervalYears": 4,
+      "worldCupBaseYear": 2026,
+      "continentalCupIntervalYears": 2,
+      "continentalCupBaseYear": 2027,
+      "qualifiersOffsetYears": 1,
+      "nationsLeagueEnabled": true
+    }
+  },
   "countries": [
     {
       "id": "country_bra",

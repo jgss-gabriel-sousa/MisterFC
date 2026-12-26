@@ -17,7 +17,7 @@ import type {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const dataDir = resolve(__dirname, '../../../data/default');
+const dataDir = resolve(__dirname, '../../../data/real-2026');
 
 interface ClubSeedDef {
   id: string;
@@ -248,9 +248,10 @@ function clampAttr(value: number): number {
 
 const manifest: DatabaseManifest = {
   schemaVersion: SCHEMA_VERSION,
-  packId: 'default_br',
-  packName: 'MisterFC Mundo (Europa & America do Sul)',
+  packId: 'real_2026',
+  packName: 'Mundo Real 2026',
   author: 'MisterFC',
+  description: 'Database externa com 118 clubes reais, elencos reais 2026 e escudos PNG.',
   startYear: 2026,
   isOfficialBase: false,
   badgeFormat: 'png',

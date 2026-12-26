@@ -1,0 +1,1495 @@
+[
+  {
+    "id": "comp_paulistao",
+    "name": "Estadual Paulista Ficticio",
+    "shortName": "Est. SP",
+    "countryId": "country_bra",
+    "type": "state",
+    "stateCode": "SP",
+    "minClubsRequired": 6,
+    "roundRobinTurns": 1,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.2,
+    "clubIds": [
+      "club_base_pal",
+      "club_base_sao",
+      "club_base_cor",
+      "club_base_rbb",
+      "club_base_san",
+      "club_base_gua",
+      "club_base_pon",
+      "club_base_lus"
+    ],
+    "qualificationZones": [],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_carioca",
+    "name": "Estadual Carioca Ficticio",
+    "shortName": "Est. RJ",
+    "countryId": "country_bra",
+    "type": "state",
+    "stateCode": "RJ",
+    "minClubsRequired": 6,
+    "roundRobinTurns": 1,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.2,
+    "clubIds": [
+      "club_base_fla",
+      "club_base_bot",
+      "club_base_flu",
+      "club_base_vas",
+      "club_base_vre",
+      "club_base_nig"
+    ],
+    "qualificationZones": [],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_copa_nordeste",
+    "name": "Copa Regional Nordeste",
+    "shortName": "Nordeste",
+    "countryId": "country_bra",
+    "type": "regional",
+    "minClubsRequired": 6,
+    "roundRobinTurns": 1,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.3,
+    "clubIds": [
+      "club_base_bah",
+      "club_base_for",
+      "club_base_vit",
+      "club_base_cea",
+      "club_base_spo",
+      "club_base_nau",
+      "club_base_crb",
+      "club_base_abc"
+    ],
+    "qualificationZones": [],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_copa_sul_minas",
+    "name": "Copa Regional Sul-Minas",
+    "shortName": "Sul-Minas",
+    "countryId": "country_bra",
+    "type": "regional",
+    "minClubsRequired": 6,
+    "roundRobinTurns": 1,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.3,
+    "clubIds": [
+      "club_base_cam",
+      "club_base_int",
+      "club_base_cru",
+      "club_base_gre",
+      "club_base_cap",
+      "club_base_juv",
+      "club_base_ame",
+      "club_base_cfc"
+    ],
+    "qualificationZones": [],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_brasileirao_a",
+    "name": "Liga Nacional Serie A",
+    "shortName": "Serie A",
+    "countryId": "country_bra",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 20,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_base_fla",
+      "club_base_pal",
+      "club_base_bot",
+      "club_base_cam",
+      "club_base_sao",
+      "club_base_int",
+      "club_base_cor",
+      "club_base_cru",
+      "club_base_bah",
+      "club_base_for",
+      "club_base_gre",
+      "club_base_flu",
+      "club_base_vas",
+      "club_base_rbb",
+      "club_base_cap",
+      "club_base_vit",
+      "club_base_juv",
+      "club_base_cea",
+      "club_base_spo",
+      "club_base_san"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 4,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 7,
+        "toRank": 12,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "relegation": {
+      "directRelegationSlots": 4,
+      "playoffRelegationSlots": 0,
+      "playoffLegs": 2,
+      "promotionPlayoffTeams": 0,
+      "promotionPlayoffSpots": 0,
+      "relegationTargetCompetitionId": "comp_brasileirao_b"
+    },
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_brasileirao_b",
+    "name": "Liga Nacional Serie B",
+    "shortName": "Serie B",
+    "countryId": "country_bra",
+    "type": "league",
+    "divisionLevel": 2,
+    "minClubsRequired": 10,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.2,
+    "clubIds": [
+      "club_base_ame",
+      "club_base_cfc",
+      "club_base_gua",
+      "club_base_pon",
+      "club_base_lus",
+      "club_base_vre",
+      "club_base_nig",
+      "club_base_nau",
+      "club_base_crb",
+      "club_base_abc"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 4,
+        "targetCompetitionId": "comp_brasileirao_a",
+        "stage": "group",
+        "colorCode": "blue"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_liga_argentina",
+    "name": "Liga Platina A",
+    "shortName": "Liga ARG",
+    "countryId": "country_arg",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_base_riv",
+      "club_base_boc",
+      "club_base_rac",
+      "club_base_ind",
+      "club_base_slo",
+      "club_base_est",
+      "club_base_vel",
+      "club_base_tal"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_liga_uruguai",
+    "name": "Liga Oriental A",
+    "shortName": "Liga URU",
+    "countryId": "country_uru",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_base_pen",
+      "club_base_nac",
+      "club_base_def",
+      "club_base_dan",
+      "club_base_livu",
+      "club_base_wan",
+      "club_base_bos",
+      "club_base_clg"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_liga_paraguai",
+    "name": "Liga Guarani A",
+    "shortName": "Liga PAR",
+    "countryId": "country_par",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_base_oli",
+      "club_base_cer",
+      "club_base_lib",
+      "club_base_guap",
+      "club_base_nacp",
+      "club_base_luq",
+      "club_base_sol",
+      "club_base_amep"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_liga_colombia",
+    "name": "Liga Andina Norte",
+    "shortName": "Liga COL",
+    "countryId": "country_col",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_base_atn",
+      "club_base_amc",
+      "club_base_milc",
+      "club_base_sfe",
+      "club_base_jun",
+      "club_base_dim",
+      "club_base_cal",
+      "club_base_tol"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_liga_chile",
+    "name": "Liga do Pacifico Sul",
+    "shortName": "Liga CHI",
+    "countryId": "country_chi",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_base_col",
+      "club_base_uch",
+      "club_base_ucat",
+      "club_base_ues",
+      "club_base_hua",
+      "club_base_pale",
+      "club_base_evec",
+      "club_base_aud"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_liga_equador",
+    "name": "Liga Equatorial A",
+    "shortName": "Liga ECU",
+    "countryId": "country_ecu",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.5,
+    "clubIds": [
+      "club_base_ldu",
+      "club_base_idv",
+      "club_base_bsc",
+      "club_base_eme",
+      "club_base_eln",
+      "club_base_auc",
+      "club_base_uce",
+      "club_base_cue"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 2,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 3,
+        "toRank": 3,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 5,
+        "targetCompetitionId": "comp_sul_americana",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_premier_league",
+    "name": "Liga Inglesa A",
+    "shortName": "ENG A",
+    "countryId": "country_eng",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.6,
+    "clubIds": [
+      "club_base_mci",
+      "club_base_ars",
+      "club_base_liv",
+      "club_base_che",
+      "club_base_tot",
+      "club_base_avl",
+      "club_base_new",
+      "club_base_bha"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 3,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 4,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_la_liga",
+    "name": "Liga Iberica A",
+    "shortName": "ESP A",
+    "countryId": "country_esp",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.6,
+    "clubIds": [
+      "club_base_rma",
+      "club_base_bar",
+      "club_base_atm",
+      "club_base_ath",
+      "club_base_rso",
+      "club_base_vil",
+      "club_base_bet",
+      "club_base_sev"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 3,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 4,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_serie_a_ita",
+    "name": "Liga Italiana A",
+    "shortName": "ITA A",
+    "countryId": "country_ita",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.6,
+    "clubIds": [
+      "club_base_intm",
+      "club_base_mil",
+      "club_base_juvt",
+      "club_base_nap",
+      "club_base_ata",
+      "club_base_rom",
+      "club_base_laz",
+      "club_base_fio"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 3,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 4,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_bundesliga",
+    "name": "Liga Alema A",
+    "shortName": "GER A",
+    "countryId": "country_ger",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.6,
+    "clubIds": [
+      "club_base_bay",
+      "club_base_bvb",
+      "club_base_lev",
+      "club_base_rbl",
+      "club_base_bmg",
+      "club_base_scf",
+      "club_base_wob",
+      "club_base_svw"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 3,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 4,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_ligue_1",
+    "name": "Liga Francesa A",
+    "shortName": "FRA A",
+    "countryId": "country_fra",
+    "type": "league",
+    "divisionLevel": 1,
+    "minClubsRequired": 8,
+    "roundRobinTurns": 2,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.6,
+    "clubIds": [
+      "club_base_psg",
+      "club_base_om",
+      "club_base_mon",
+      "club_base_ol",
+      "club_base_lil",
+      "club_base_nic",
+      "club_base_rcl",
+      "club_base_ren"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 3,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "group",
+        "colorCode": "blue"
+      },
+      {
+        "fromRank": 4,
+        "toRank": 4,
+        "targetCompetitionId": "comp_champions_league",
+        "stage": "preliminary",
+        "colorCode": "lightBlue"
+      },
+      {
+        "fromRank": 5,
+        "toRank": 6,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_fa_cup",
+    "name": "Copa da Inglaterra",
+    "shortName": "Copa ENG",
+    "countryId": "country_eng",
+    "type": "cup",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_base_mci",
+      "club_base_ars",
+      "club_base_liv",
+      "club_base_che",
+      "club_base_tot",
+      "club_base_avl",
+      "club_base_new",
+      "club_base_bha"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Quartas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Semifinal",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_copa_del_rey",
+    "name": "Copa da Espanha",
+    "shortName": "Copa ESP",
+    "countryId": "country_esp",
+    "type": "cup",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_base_rma",
+      "club_base_bar",
+      "club_base_atm",
+      "club_base_ath",
+      "club_base_rso",
+      "club_base_vil",
+      "club_base_bet",
+      "club_base_sev"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Quartas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Semifinal",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_coppa_italia",
+    "name": "Copa da Italia",
+    "shortName": "Copa ITA",
+    "countryId": "country_ita",
+    "type": "cup",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_base_intm",
+      "club_base_mil",
+      "club_base_juvt",
+      "club_base_nap",
+      "club_base_ata",
+      "club_base_rom",
+      "club_base_laz",
+      "club_base_fio"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Quartas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Semifinal",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_dfb_pokal",
+    "name": "Copa da Alemanha",
+    "shortName": "Copa GER",
+    "countryId": "country_ger",
+    "type": "cup",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_base_bay",
+      "club_base_bvb",
+      "club_base_lev",
+      "club_base_rbl",
+      "club_base_bmg",
+      "club_base_scf",
+      "club_base_wob",
+      "club_base_svw"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Quartas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Semifinal",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_coupe_de_france",
+    "name": "Copa da Franca",
+    "shortName": "Copa FRA",
+    "countryId": "country_fra",
+    "type": "cup",
+    "minClubsRequired": 8,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_base_psg",
+      "club_base_om",
+      "club_base_mon",
+      "club_base_ol",
+      "club_base_lil",
+      "club_base_nic",
+      "club_base_rcl",
+      "club_base_ren"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_europa_league",
+        "stage": "group",
+        "colorCode": "yellow"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Quartas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Semifinal",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_copa_brasil",
+    "name": "Copa Nacional",
+    "shortName": "Copa Nac",
+    "countryId": "country_bra",
+    "type": "cup",
+    "minClubsRequired": 16,
+    "tiebreakers": [
+      "points",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 2,
+    "clubIds": [
+      "club_base_fla",
+      "club_base_pal",
+      "club_base_bot",
+      "club_base_cam",
+      "club_base_sao",
+      "club_base_int",
+      "club_base_cor",
+      "club_base_cru",
+      "club_base_bah",
+      "club_base_for",
+      "club_base_gre",
+      "club_base_flu",
+      "club_base_ame",
+      "club_base_cfc",
+      "club_base_gua",
+      "club_base_pon"
+    ],
+    "qualificationZones": [
+      {
+        "fromRank": 1,
+        "toRank": 1,
+        "targetCompetitionId": "comp_libertadores",
+        "stage": "group",
+        "colorCode": "blue"
+      }
+    ],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Primeira Fase",
+        "legs": 1,
+        "tieResolution": "awayAdvances",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Oitavas de Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Quartas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 4,
+        "name": "Semifinal",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 5,
+        "name": "Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": true,
+        "neutralVenue": false
+      }
+    ],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_libertadores",
+    "name": "Copa das Americas",
+    "shortName": "Americas",
+    "countryId": null,
+    "continent": "americaSul",
+    "type": "continental",
+    "minClubsRequired": 16,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 2.5,
+    "clubIds": [
+      "club_base_fla",
+      "club_base_pal",
+      "club_base_bot",
+      "club_base_cam",
+      "club_base_riv",
+      "club_base_boc",
+      "club_base_rac",
+      "club_base_pen",
+      "club_base_nac",
+      "club_base_oli",
+      "club_base_cer",
+      "club_base_atn",
+      "club_base_milc",
+      "club_base_col",
+      "club_base_ldu",
+      "club_base_idv"
+    ],
+    "qualificationZones": [],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Oitavas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false,
+        "dropDownToCompetitionId": "comp_sul_americana"
+      },
+      {
+        "stageNumber": 2,
+        "name": "Quartas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Semifinal",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 4,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_sul_americana",
+    "name": "Copa Sul Continental",
+    "shortName": "Sul Cont",
+    "countryId": null,
+    "continent": "americaSul",
+    "type": "continental",
+    "minClubsRequired": 16,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 1.8,
+    "clubIds": [
+      "club_base_sao",
+      "club_base_int",
+      "club_base_cor",
+      "club_base_cru",
+      "club_base_vel",
+      "club_base_est",
+      "club_base_def",
+      "club_base_livu",
+      "club_base_lib",
+      "club_base_guap",
+      "club_base_sfe",
+      "club_base_amc",
+      "club_base_uch",
+      "club_base_ucat",
+      "club_base_bsc",
+      "club_base_eme"
+    ],
+    "qualificationZones": [],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Oitavas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Quartas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Semifinal",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 4,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_champions_league",
+    "name": "Liga dos Campeoes Europeus",
+    "shortName": "Euro Chp",
+    "countryId": null,
+    "continent": "europa",
+    "type": "continental",
+    "minClubsRequired": 16,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 2.8,
+    "clubIds": [
+      "club_base_mci",
+      "club_base_ars",
+      "club_base_liv",
+      "club_base_rma",
+      "club_base_bar",
+      "club_base_atm",
+      "club_base_intm",
+      "club_base_mil",
+      "club_base_juvt",
+      "club_base_bay",
+      "club_base_lev",
+      "club_base_bvb",
+      "club_base_psg",
+      "club_base_mon",
+      "club_base_lil",
+      "club_base_ata"
+    ],
+    "qualificationZones": [],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Oitavas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false,
+        "dropDownToCompetitionId": "comp_europa_league"
+      },
+      {
+        "stageNumber": 2,
+        "name": "Quartas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Semifinal",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 4,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ],
+    "stages": [],
+    "usePromedioRelegation": false
+  },
+  {
+    "id": "comp_europa_league",
+    "name": "Copa da Europa",
+    "shortName": "Euro Cup",
+    "countryId": null,
+    "continent": "europa",
+    "type": "continental",
+    "minClubsRequired": 16,
+    "tiebreakers": [
+      "points",
+      "wins",
+      "goalDiff",
+      "goalsFor"
+    ],
+    "matchWeight": 2,
+    "clubIds": [
+      "club_base_che",
+      "club_base_tot",
+      "club_base_avl",
+      "club_base_new",
+      "club_base_ath",
+      "club_base_rso",
+      "club_base_vil",
+      "club_base_nap",
+      "club_base_rom",
+      "club_base_laz",
+      "club_base_rbl",
+      "club_base_bmg",
+      "club_base_scf",
+      "club_base_om",
+      "club_base_ol",
+      "club_base_nic"
+    ],
+    "qualificationZones": [],
+    "cupStages": [
+      {
+        "stageNumber": 1,
+        "name": "Oitavas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 2,
+        "name": "Quartas de Final",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 3,
+        "name": "Semifinal",
+        "legs": 2,
+        "tieResolution": "aggregateThenPenalties",
+        "splitGateRevenue": false,
+        "neutralVenue": false
+      },
+      {
+        "stageNumber": 4,
+        "name": "Final",
+        "legs": 1,
+        "tieResolution": "penalties",
+        "splitGateRevenue": true,
+        "neutralVenue": true
+      }
+    ],
+    "stages": [],
+    "usePromedioRelegation": false
+  }
+]
