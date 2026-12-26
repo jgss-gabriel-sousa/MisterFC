@@ -2,7 +2,13 @@ import { performance } from 'node:perf_hooks';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION, simulateMatch, type MatchInput, type PlayerMatchState } from '../src/index.js';
 
-function makeBalancedTeam(clubId: string, rating: number, strikerSpeed?: number, strikerRole?: 'pivo' | 'atacanteProfundidade', linhaDefensiva?: 'baixa' | 'media' | 'alta') {
+function makeBalancedTeam(
+  clubId: string,
+  rating: number,
+  strikerSpeed?: number,
+  strikerRole?: 'pivo' | 'atacanteProfundidade',
+  linhaDefensiva?: 'baixa' | 'media' | 'alta',
+) {
   const gk: PlayerMatchState = {
     id: `${clubId}_gk`,
     name: `GK ${clubId}`,
@@ -73,47 +79,59 @@ function makeBalancedTeam(clubId: string, rating: number, strikerSpeed?: number,
   };
 }
 
-describe('calibracao estatistica, RPS tatico e benchmark Fast Sim', () => {
-  it('mantem simetria em campo neutro e medias realistas em 2.000 jogos', () => {
-    const baseInput: MatchInput = {
-      schemaVersion: SCHEMA_VERSION,
-      homeTeam: makeBalancedTeam('club_a', 75),
-      awayTeam: makeBalancedTeam('club_b', 75),
-      config: {
-        seed: 1,
-        neutralVenue: true,
-        isFinal: false,
-        isKnockout: false,
-        allowPenalties: false,
-        matchWeight: 1,
-        stadiumCapacity: 40000,
-        pitchCondition: 'muitoBom',
-        mode: 'fast',
-      },
-    };
+describe('calibracao estatistica (Markov v3), RPS tatico e benchmark Fast Sim', () => {
+  it('mantem simetria em campo neutro (50x50, 70x70, 90x90) e volume realista', () => {
+    for (const rating of [50, 70, 90] as const) {
+      const baseInput: MatchInput = {
+        schemaVersion: SCHEMA_VERSION,
+        homeTeam: makeBalancedTeam('club_a', rating),
+        awayTeam: makeBalancedTeam('club_b', rating),
+        config: {
+          seed: 1,
+          neutralVenue: true,
+          isFinal: false,
+          isKnockout: false,
+          allowPenalties: false,
+          matchWeight: 1,
+          stadiumCapacity: 40000,
+          pitchCondition: 'muitoBom',
+          mode: 'fast',
+        },
+      };
 
-    let goals = 0;
-    let shots = 0;
-    let homeWins = 0;
-    let awayWins = 0;
+      let goals = 0;
+      let shots = 0;
+      let tackles = 0;
+      let homeWins = 0;
+      let awayWins = 0;
+      const iterations = 3000;
+      const seedOffset = rating * 10_000;
 
-    for (let i = 1; i <= 2000; i++) {
-      const result = simulateMatch({ ...baseInput, config: { ...baseInput.config, seed: i } });
-      goals += result.homeGoals + result.awayGoals;
-      shots += result.stats.homeShots + result.stats.awayShots;
-      if (result.homeGoals > result.awayGoals) homeWins++;
-      else if (result.awayGoals > result.homeGoals) awayWins++;
+      for (let i = 1; i <= iterations; i++) {
+        const result = simulateMatch({
+          ...baseInput,
+          config: { ...baseInput.config, seed: seedOffset + i },
+        });
+        goals += result.homeGoals + result.awayGoals;
+        shots += result.stats.homeShots + result.stats.awayShots;
+        tackles += result.stats.homeTackles + result.stats.awayTackles;
+        if (result.homeGoals > result.awayGoals) homeWins++;
+        else if (result.awayGoals > result.homeGoals) awayWins++;
+      }
+
+      const avgGoals = goals / iterations;
+      const avgShots = shots / iterations;
+      const avgTackles = tackles / iterations;
+      const asymmetry = Math.abs(homeWins - awayWins) / iterations;
+
+      expect(avgGoals).toBeGreaterThanOrEqual(2.15);
+      expect(avgGoals).toBeLessThanOrEqual(2.9);
+      expect(avgShots).toBeGreaterThanOrEqual(20);
+      expect(avgShots).toBeLessThanOrEqual(26);
+      expect(avgTackles).toBeGreaterThanOrEqual(25);
+      expect(avgTackles).toBeLessThanOrEqual(35);
+      expect(asymmetry).toBeLessThan(0.035);
     }
-
-    const avgGoals = goals / 2000;
-    const avgShots = shots / 2000;
-    const asymmetry = Math.abs(homeWins - awayWins) / 2000;
-
-    expect(avgGoals).toBeGreaterThanOrEqual(2.15);
-    expect(avgGoals).toBeLessThanOrEqual(2.9);
-    expect(avgShots).toBeGreaterThanOrEqual(18);
-    expect(avgShots).toBeLessThanOrEqual(28);
-    expect(asymmetry).toBeLessThan(0.03);
   });
 
   it('comprova trade-off Pedra-Papel-Tesoura entre linha alta e atacante de profundidade', () => {

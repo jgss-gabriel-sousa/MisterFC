@@ -176,4 +176,49 @@ describe('MatchSession interativa', () => {
     expect(inPlayerStat?.minutesPlayed).toBe(result.durationMinutes - 60);
     expect(inPlayerStat!.endEnergy).toBeGreaterThan(outPlayerStat!.endEnergy);
   });
+
+  it('persiste memoria de zona, reseta oficialmente no minuto 46 e emite sub-eventos estruturados', () => {
+    let kickoffSide: 'home' | 'away' | undefined;
+    const seenSubEvents = new Set<string>();
+    const validZones = new Set([
+      'posseDefensiva',
+      'posseIntermediaria',
+      'posseOfensiva',
+      'bolaParada',
+    ]);
+
+    for (let seed = 1; seed <= 40; seed++) {
+      const session = createMatchSession(makeInput(seed));
+      kickoffSide = session.getState().possessionSide;
+      expect(kickoffSide === 'home' || kickoffSide === 'away').toBe(true);
+      expect(session.getState().currentZone).toBe('posseIntermediaria');
+
+      for (let m = 1; m <= 45; m++) {
+        const st = session.stepMinute();
+        expect(validZones.has(st.currentZone ?? '')).toBe(true);
+      }
+
+      const minute46 = session.stepMinute();
+      const htEvents = minute46.events.filter(
+        (e) => e.minute === 46 && e.type === 'inicioSegundoTempo',
+      );
+      expect(htEvents).toHaveLength(1);
+      const expectedRestartSide = kickoffSide === 'home' ? 'away' : 'home';
+      const expectedRestartTeamId = expectedRestartSide === 'home' ? 'club_home' : 'club_away';
+      expect(htEvents[0]!.teamId).toBe(expectedRestartTeamId);
+      expect(htEvents[0]!.stateSequence).toEqual(['posseIntermediaria']);
+
+      const result = session.finish();
+      expect(() => MatchResultSchema.parse(result)).not.toThrow();
+      for (const ev of result.events) {
+        seenSubEvents.add(ev.type);
+      }
+    }
+
+    expect(seenSubEvents.has('inicioSegundoTempo')).toBe(true);
+    expect(seenSubEvents.has('encaixe')).toBe(true);
+    expect(seenSubEvents.has('rebote')).toBe(true);
+    expect(seenSubEvents.has('sobra')).toBe(true);
+    expect(seenSubEvents.has('penalti')).toBe(true);
+  });
 });

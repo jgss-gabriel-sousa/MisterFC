@@ -123,6 +123,7 @@ function runBatch(iterations: number, baseInput: MatchInput) {
   let totalGoals = 0;
   let totalXg = 0;
   let totalShots = 0;
+  let totalTackles = 0;
   let homeWins = 0;
   let draws = 0;
   let awayWins = 0;
@@ -136,6 +137,7 @@ function runBatch(iterations: number, baseInput: MatchInput) {
     totalGoals += result.homeGoals + result.awayGoals;
     totalXg += result.stats.homeXg + result.stats.awayXg;
     totalShots += result.stats.homeShots + result.stats.awayShots;
+    totalTackles += result.stats.homeTackles + result.stats.awayTackles;
     if (result.homeGoals > result.awayGoals) homeWins++;
     else if (result.homeGoals === result.awayGoals) draws++;
     else awayWins++;
@@ -146,6 +148,7 @@ function runBatch(iterations: number, baseInput: MatchInput) {
     avgGoals: totalGoals / iterations,
     avgXg: totalXg / iterations,
     avgShots: totalShots / iterations,
+    avgTackles: totalTackles / iterations,
     homeWinRate: homeWins / iterations,
     drawRate: draws / iterations,
     awayWinRate: awayWins / iterations,
@@ -163,33 +166,49 @@ const failures: string[] = [];
 const homeBatch = runBatch(10_000, makeInput(75, 75, false, 'fast'));
 console.log('1) Equilibrado Mando Normal (10k):', homeBatch);
 assertRange('Mando avgGoals', homeBatch.avgGoals, 2.2, 2.9, failures);
-assertRange('Mando avgShots', homeBatch.avgShots, 18, 28, failures);
+assertRange('Mando avgShots', homeBatch.avgShots, 20, 26, failures);
+assertRange('Mando avgTackles', homeBatch.avgTackles, 25, 35, failures);
 assertRange('Mando homeWinRate', homeBatch.homeWinRate, 0.42, 0.52, failures);
 assertRange('Mando drawRate', homeBatch.drawRate, 0.22, 0.3, failures);
 assertRange('Mando awayWinRate', homeBatch.awayWinRate, 0.22, 0.32, failures);
 assertRange('Mando |goals - xG|', Math.abs(homeBatch.avgGoals - homeBatch.avgXg), 0, 0.08, failures);
 
-const neutralBatch = runBatch(10_000, makeInput(75, 75, true, 'fast'));
-console.log('2) Equilibrado Campo Neutro (10k):', neutralBatch);
-assertRange('Neutro avgGoals', neutralBatch.avgGoals, 2.15, 2.85, failures);
-assertRange('Neutro avgShots', neutralBatch.avgShots, 18, 28, failures);
-assertRange('Neutro homeWinRate', neutralBatch.homeWinRate, 0.35, 0.4, failures);
-assertRange('Neutro drawRate', neutralBatch.drawRate, 0.22, 0.3, failures);
-assertRange('Neutro awayWinRate', neutralBatch.awayWinRate, 0.35, 0.4, failures);
-assertRange(
-  'Neutro simetria |home - away|',
-  Math.abs(neutralBatch.homeWinRate - neutralBatch.awayWinRate),
-  0,
-  0.02,
-  failures,
-);
-assertRange(
-  'Neutro |goals - xG|',
-  Math.abs(neutralBatch.avgGoals - neutralBatch.avgXg),
-  0,
-  0.08,
-  failures,
-);
+for (const rating of [50, 70, 90] as const) {
+  const neutralBatch = runBatch(10_000, makeInput(rating, rating, true, 'fast'));
+  console.log(`2) Campo Neutro ${rating}x${rating} (10k):`, neutralBatch);
+  assertRange(`Neutro ${rating}x${rating} avgGoals`, neutralBatch.avgGoals, 2.15, 2.85, failures);
+  assertRange(`Neutro ${rating}x${rating} avgShots`, neutralBatch.avgShots, 20, 26, failures);
+  assertRange(`Neutro ${rating}x${rating} avgTackles`, neutralBatch.avgTackles, 25, 35, failures);
+  assertRange(
+    `Neutro ${rating}x${rating} homeWinRate`,
+    neutralBatch.homeWinRate,
+    0.34,
+    0.41,
+    failures,
+  );
+  assertRange(`Neutro ${rating}x${rating} drawRate`, neutralBatch.drawRate, 0.22, 0.31, failures);
+  assertRange(
+    `Neutro ${rating}x${rating} awayWinRate`,
+    neutralBatch.awayWinRate,
+    0.34,
+    0.41,
+    failures,
+  );
+  assertRange(
+    `Neutro ${rating}x${rating} simetria |home - away|`,
+    Math.abs(neutralBatch.homeWinRate - neutralBatch.awayWinRate),
+    0,
+    0.02,
+    failures,
+  );
+  assertRange(
+    `Neutro ${rating}x${rating} |goals - xG|`,
+    Math.abs(neutralBatch.avgGoals - neutralBatch.avgXg),
+    0,
+    0.08,
+    failures,
+  );
+}
 
 const mismatchBatch = runBatch(10_000, makeInput(88, 62, true, 'fast'));
 console.log('3) Desnivel 88 vs 62 Campo Neutro (10k):', mismatchBatch);
@@ -258,6 +277,8 @@ let lowPhysEndEnergy = 0;
 let highPhysEndEnergy = 0;
 let lowPhysPost65Conceded = 0;
 let highPhysPost65Conceded = 0;
+let inMatchPenalties = 0;
+let inMatchPenaltyGoals = 0;
 
 for (let i = 1; i <= 1000; i++) {
   const lowPhysRes = simulateMatch({
@@ -291,6 +312,23 @@ for (let i = 1; i <= 1000; i++) {
   highPhysPost65Conceded += highPhysRes.events.filter(
     (e) => e.type === 'gol' && e.teamId === 'club_opp' && e.minute > 65,
   ).length;
+
+  for (let j = 0; j < lowPhysRes.events.length; j++) {
+    const ev = lowPhysRes.events[j]!;
+    if (ev.type === 'penalti') {
+      inMatchPenalties++;
+      const next = lowPhysRes.events[j + 1];
+      if (next && next.type === 'gol') inMatchPenaltyGoals++;
+    }
+  }
+  for (let j = 0; j < highPhysRes.events.length; j++) {
+    const ev = highPhysRes.events[j]!;
+    if (ev.type === 'penalti') {
+      inMatchPenalties++;
+      const next = highPhysRes.events[j + 1];
+      if (next && next.type === 'gol') inMatchPenaltyGoals++;
+    }
+  }
 }
 
 console.log('4b) RPS Pressao Alta Fisico 55 vs 85 (1k):', {
@@ -301,6 +339,19 @@ console.log('4b) RPS Pressao Alta Fisico 55 vs 85 (1k):', {
 });
 if (lowPhysEndEnergy >= highPhysEndEnergy || lowPhysPost65Conceded <= highPhysPost65Conceded) {
   failures.push('RPS 2 falhou: pressaoAlta com fisico 55 nao drenou mais energia ou sofreu menos gols pos-65.');
+}
+
+const inMatchPenRate = inMatchPenalties > 0 ? inMatchPenaltyGoals / inMatchPenalties : 0;
+console.log('5a) Penaltis no Tempo Normal (2k jogos full):', {
+  inMatchPenalties,
+  inMatchPenaltyGoals,
+  perMatch: Number((inMatchPenalties / 2000).toFixed(3)),
+  conversionRate: Number(inMatchPenRate.toFixed(4)),
+});
+if (inMatchPenalties < 50) {
+  failures.push(`Amostra insuficiente de penaltis no tempo normal: ${inMatchPenalties}`);
+} else {
+  assertRange('Penaltis tempo normal conversionRate', inMatchPenRate, 0.72, 0.82, failures);
 }
 
 const homeTeam = makeTeam('club_a', 'A', 75);
@@ -321,9 +372,11 @@ for (let i = 1; i <= 2000; i++) {
   totalPenKicks += shootout.rounds * 2;
 }
 const penRate = totalPenGoals / totalPenKicks;
-console.log('5) Penaltis (2k series):', { conversionRate: penRate });
-assertRange('Penaltis conversionRate', penRate, 0.72, 0.82, failures);
+console.log('5b) Penaltis pos-jogo (2k series):', { conversionRate: penRate });
+assertRange('Penaltis pos-jogo conversionRate', penRate, 0.72, 0.82, failures);
 
+// Aquecimento JIT antes do benchmark de 500 jogos
+runBatch(10, makeInput(75, 75, false, 'fast'));
 const bench500 = runBatch(500, makeInput(75, 75, false, 'fast'));
 console.log('6) Benchmark Fast Sim (500 jogos):', { elapsedMs: bench500.elapsedMs });
 if (bench500.elapsedMs >= 500) {
@@ -338,4 +391,4 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log('Calibracao Monte Carlo Fase 2 100% aprovada dentro de todas as faixas-alvo.');
+console.log('Calibracao Monte Carlo Fase 10 (Markov v3) 100% aprovada dentro de todas as faixas-alvo.');

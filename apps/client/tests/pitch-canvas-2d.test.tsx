@@ -130,4 +130,44 @@ describe('PitchCanvas2D desacoplado e replay deterministico', () => {
       expect(src).not.toContain('createSeededRng');
     }
   });
+
+  it('mapeia de forma deterministica os novos sub-eventos da Markov v3', () => {
+    const baseEvent = {
+      minute: 46,
+      teamId: 'club_home',
+      opponentTeamId: 'club_away',
+      homeScore: 1,
+      awayScore: 0,
+    };
+    const events = [
+      { ...baseEvent, type: 'inicioSegundoTempo' as const, stateSequence: [] },
+      { ...baseEvent, minute: 52, type: 'sobra' as const, stateSequence: [] },
+      { ...baseEvent, minute: 60, type: 'penalti' as const, stateSequence: [] },
+      { ...baseEvent, minute: 61, type: 'rebote' as const, stateSequence: [] },
+      {
+        ...baseEvent,
+        minute: 62,
+        type: 'encaixe' as const,
+        teamId: 'club_away',
+        opponentTeamId: 'club_home',
+        stateSequence: [],
+      },
+    ];
+
+    const fullTl = buildPitchTimeline(events, 'club_home', 'full');
+    expect(fullTl.map((k) => k.state)).toEqual([
+      'posseIntermediaria',
+      'posseOfensiva',
+      'penalti',
+      'finalizacao',
+      'posseDefensiva',
+    ]);
+
+    const highlightsTl = buildPitchTimeline(events, 'club_home', 'highlights');
+    expect(highlightsTl.map((k) => k.event.type)).toEqual([
+      'inicioSegundoTempo',
+      'penalti',
+      'rebote',
+    ]);
+  });
 });
