@@ -140,6 +140,7 @@ export const MatchConfigSchema = z
     matchWeight: z.number().min(0.5).max(5),
     stadiumCapacity: z.number().int().min(0),
     pitchCondition: PitchConditionSchema,
+    maxSubstitutions: z.number().int().min(1).max(7).optional(),
     mode: z.enum(['full', 'fast']),
   })
   .strict();

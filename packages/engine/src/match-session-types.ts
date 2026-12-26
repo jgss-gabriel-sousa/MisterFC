@@ -83,6 +83,7 @@ export interface MatchSessionState {
   awayGoals: number;
   homeSubsUsed: number;
   awaySubsUsed: number;
+  maxSubstitutions?: number;
   currentZone?: FieldZoneState;
   possessionSide?: 'home' | 'away';
   homeStarters: ReadonlyArray<PlayerMatchState>;

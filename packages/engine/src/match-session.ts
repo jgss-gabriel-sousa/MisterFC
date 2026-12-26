@@ -78,6 +78,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
   const rng = injectedRng ?? createSeededRng(input.config.seed);
   const { homeTeam, awayTeam, config } = input;
   const isFullMode = config.mode === 'full';
+  const maxSubsPerTeam = config.maxSubstitutions ?? MAX_SUBSTITUTIONS_PER_TEAM;
 
   const fastClonePlayer = (player: PlayerMatchState): PlayerMatchState => ({ ...player });
   const homeStarters = isFullMode
@@ -265,6 +266,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       awayGoals,
       homeSubsUsed,
       awaySubsUsed,
+      maxSubstitutions: maxSubsPerTeam,
       currentZone,
       possessionSide,
       homeStarters: homeStarters.map(clonePlayer),
@@ -882,7 +884,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
     const participants = side === 'home' ? homeParticipants : awayParticipants;
     const subsUsed = side === 'home' ? homeSubsUsed : awaySubsUsed;
 
-    if (subsUsed >= MAX_SUBSTITUTIONS_PER_TEAM) {
+    if (subsUsed >= maxSubsPerTeam) {
       return false;
     }
 

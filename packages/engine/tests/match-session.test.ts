@@ -177,6 +177,26 @@ describe('MatchSession interativa', () => {
     expect(inPlayerStat!.endEnergy).toBeGreaterThan(outPlayerStat!.endEnergy);
   });
 
+  it('respeita maxSubstitutions configuravel (ex: 3 substituicoes em eras classicas)', () => {
+    const input = makeInput(88);
+    input.config.maxSubstitutions = 3;
+    const session = createMatchSession(input);
+
+    expect(session.getState().maxSubstitutions).toBe(3);
+
+    for (let m = 0; m < 55; m++) {
+      session.stepMinute();
+    }
+
+    expect(session.applySubstitution('home', 'club_home_a1', 'club_home_sub_1')).toBe(true);
+    expect(session.applySubstitution('home', 'club_home_a2', 'club_home_sub_2')).toBe(true);
+    expect(session.applySubstitution('home', 'club_home_m1', 'club_home_sub_3')).toBe(true);
+    expect(session.applySubstitution('home', 'club_home_m2', 'club_home_sub_4')).toBe(false);
+
+    const result = session.finish();
+    expect(result.events.filter((e) => e.type === 'substituicao')).toHaveLength(3);
+  });
+
   it('persiste memoria de zona, reseta oficialmente no minuto 46 e emite sub-eventos estruturados', () => {
     let kickoffSide: 'home' | 'away' | undefined;
     const seenSubEvents = new Set<string>();
