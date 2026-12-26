@@ -1,6 +1,13 @@
 import type { FieldZoneState } from './markov.js';
 import type { SeededRng } from './rng.js';
-import type { MatchEvent, PlayerMatchState, PlayerRole, TacticalSetup } from './schemas.js';
+import type {
+  MatchEvent,
+  MatchTelemetry,
+  PlayerMatchState,
+  PlayerRole,
+  PlayerTrendBadge,
+  TacticalSetup,
+} from './schemas.js';
 
 export interface PlayerCounters {
   minutesPlayed: number;
@@ -11,6 +18,50 @@ export interface PlayerCounters {
   saves: number;
   tackles: number;
   xg: number;
+  bigChancesCreated: number;
+  passesAttempted: number;
+  passesCompleted: number;
+  keyPasses: number;
+  interceptions: number;
+  clearances: number;
+  duelsWon: number;
+  duelsTotal: number;
+  errorsLeadingToShot: number;
+  xgotFaced: number;
+  goalsConcededOnPitch: number;
+  difficultSaves: number;
+  keeperSweeps: number;
+}
+
+export function createEmptyPlayerCounters(): PlayerCounters {
+  return {
+    minutesPlayed: 0,
+    goals: 0,
+    assists: 0,
+    shots: 0,
+    shotsOnTarget: 0,
+    saves: 0,
+    tackles: 0,
+    xg: 0,
+    bigChancesCreated: 0,
+    passesAttempted: 0,
+    passesCompleted: 0,
+    keyPasses: 0,
+    interceptions: 0,
+    clearances: 0,
+    duelsWon: 0,
+    duelsTotal: 0,
+    errorsLeadingToShot: 0,
+    xgotFaced: 0,
+    goalsConcededOnPitch: 0,
+    difficultSaves: 0,
+    keeperSweeps: 0,
+  };
+}
+
+export interface LivePlayerRatingEntry {
+  rating: number;
+  trends: PlayerTrendBadge[];
 }
 
 export interface MatchSessionLiveStats {
@@ -42,6 +93,8 @@ export interface MatchSessionState {
   awayTactics: TacticalSetup;
   liveStats: MatchSessionLiveStats;
   events: ReadonlyArray<MatchEvent>;
+  telemetry?: MatchTelemetry;
+  livePlayerRatings?: Readonly<Record<string, LivePlayerRatingEntry>>;
 }
 
 export interface MatchSession {

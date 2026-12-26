@@ -9,5 +9,7 @@ export * from './attendance.js';
 export * from './player-selection.js';
 export * from './markov.js';
 export * from './penalties.js';
+export * from './match-ratings.js';
+export * from './match-telemetry.js';
 export * from './match-session.js';
 export * from './simulate-match.js';

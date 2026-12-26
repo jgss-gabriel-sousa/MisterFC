@@ -205,6 +205,193 @@ export const MatchEventSchema = z
   })
   .strict();
 
+export const TelemetryPeriodKeySchema = z.enum([
+  'total',
+  'firstHalf',
+  'secondHalf',
+  '0_15',
+  '16_30',
+  '31_45',
+  '46_60',
+  '61_75',
+  '76_90',
+]);
+
+export const TeamTelemetryMetricsSchema = z
+  .object({
+    xg: z.number().min(0),
+    shots: z.number().int().min(0),
+    shotsOnTarget: z.number().int().min(0),
+    bigChances: z.number().int().min(0),
+    shotsInsideBox: z.number().int().min(0),
+    possessionMinutes: z.number().int().min(0),
+    possessionPct: PercentageValueSchema,
+    passesAttempted: z.number().int().min(0),
+    passesCompleted: z.number().int().min(0),
+    passAccuracyPct: PercentageValueSchema,
+    finalThirdPasses: z.number().int().min(0),
+    crosses: z.number().int().min(0),
+    ppda: z.number().min(0),
+    tackles: z.number().int().min(0),
+    interceptions: z.number().int().min(0),
+    clearances: z.number().int().min(0),
+    groundDuelsWon: z.number().int().min(0),
+    groundDuelsTotal: z.number().int().min(0),
+    aerialDuelsWon: z.number().int().min(0),
+    aerialDuelsTotal: z.number().int().min(0),
+    quickRecoveries: z.number().int().min(0),
+    xgotFaced: z.number().min(0),
+    goalsPrevented: z.number(),
+    difficultSaves: z.number().int().min(0),
+    keeperSweeps: z.number().int().min(0),
+  })
+  .strict();
+
+export const PeriodTelemetrySliceSchema = z
+  .object({
+    home: TeamTelemetryMetricsSchema,
+    away: TeamTelemetryMetricsSchema,
+  })
+  .strict();
+
+export const TelemetryByPeriodSchema = z
+  .object({
+    total: PeriodTelemetrySliceSchema,
+    firstHalf: PeriodTelemetrySliceSchema,
+    secondHalf: PeriodTelemetrySliceSchema,
+    '0_15': PeriodTelemetrySliceSchema,
+    '16_30': PeriodTelemetrySliceSchema,
+    '31_45': PeriodTelemetrySliceSchema,
+    '46_60': PeriodTelemetrySliceSchema,
+    '61_75': PeriodTelemetrySliceSchema,
+    '76_90': PeriodTelemetrySliceSchema,
+  })
+  .strict();
+
+export const MomentumPointSchema = z
+  .object({
+    minute: z.number().int().min(1),
+    homePressure: PercentageValueSchema,
+    awayPressure: PercentageValueSchema,
+    netMomentum: z.number().min(-100).max(100),
+  })
+  .strict();
+
+export const ShotMapOutcomeSchema = z.enum(['gol', 'defesaGoleiro', 'finalizacaoFora']);
+
+export const ShotMapPointSchema = z
+  .object({
+    id: z.string().min(1),
+    minute: z.number().int().min(1),
+    teamId: IdSchema,
+    playerId: IdSchema.optional(),
+    assistPlayerId: IdSchema.optional(),
+    x: PercentageValueSchema,
+    y: PercentageValueSchema,
+    xg: z.number().min(0).max(1),
+    xgot: z.number().min(0).max(1),
+    outcome: ShotMapOutcomeSchema,
+    insideBox: z.boolean(),
+    isBigChance: z.boolean(),
+    isPenalty: z.boolean(),
+    isRebound: z.boolean(),
+    eventIndex: z.number().int().min(0),
+  })
+  .strict();
+
+export const ActionZoneGridSchema = z
+  .object({
+    defensiveThird: PercentageValueSchema,
+    middleThird: PercentageValueSchema,
+    attackingThird: PercentageValueSchema,
+    leftFlank: PercentageValueSchema,
+    centerLane: PercentageValueSchema,
+    rightFlank: PercentageValueSchema,
+  })
+  .strict();
+
+export const HeatmapCellSchema = z
+  .object({
+    gx: z.number().int().min(0).max(5),
+    gy: z.number().int().min(0).max(3),
+    weight: z.number().min(0),
+  })
+  .strict();
+
+export const PassNetworkNodeSchema = z
+  .object({
+    playerId: IdSchema,
+    teamId: IdSchema,
+    avgX: PercentageValueSchema,
+    avgY: PercentageValueSchema,
+    touches: z.number().int().min(0),
+    passesCompleted: z.number().int().min(0),
+  })
+  .strict();
+
+export const PassNetworkEdgeSchema = z
+  .object({
+    fromPlayerId: IdSchema,
+    toPlayerId: IdSchema,
+    teamId: IdSchema,
+    count: z.number().int().min(1),
+  })
+  .strict();
+
+export const PlayerTrendBadgeSchema = z.enum([
+  'emAlta',
+  'quedaFisica',
+  'riscoCartao',
+  'decisivo',
+  'abaixoEsperado',
+]);
+
+export const MatchDecisionTriggerSeveritySchema = z.enum(['warning', 'danger', 'info']);
+
+export const MatchDecisionTriggerKindSchema = z.enum([
+  'fadigaCritica',
+  'riscoExpulsao',
+  'quedaXg',
+  'pressaoAdversaria',
+  'substituicaoImpacto',
+]);
+
+export const MatchDecisionTriggerSchema = z
+  .object({
+    id: z.string().min(1),
+    minute: z.number().int().min(1),
+    teamId: IdSchema,
+    severity: MatchDecisionTriggerSeveritySchema,
+    kind: MatchDecisionTriggerKindSchema,
+    playerId: IdSchema.optional(),
+    metricValue: z.number().optional(),
+  })
+  .strict();
+
+export const MatchTelemetrySchema = z
+  .object({
+    byPeriod: TelemetryByPeriodSchema,
+    momentum: z.array(MomentumPointSchema),
+    shots: z.array(ShotMapPointSchema),
+    zones: z
+      .object({
+        home: ActionZoneGridSchema,
+        away: ActionZoneGridSchema,
+      })
+      .strict(),
+    teamHeatmaps: z
+      .object({
+        home: z.array(HeatmapCellSchema),
+        away: z.array(HeatmapCellSchema),
+      })
+      .strict(),
+    playerHeatmaps: z.record(IdSchema, z.array(HeatmapCellSchema)),
+    passNodes: z.array(PassNetworkNodeSchema),
+    passEdges: z.array(PassNetworkEdgeSchema),
+    triggers: z.array(MatchDecisionTriggerSchema),
+  })
+  .strict();
+
 export const PlayerMatchStatsSchema = z
   .object({
     playerId: IdSchema,
@@ -222,6 +409,20 @@ export const PlayerMatchStatsSchema = z
     yellowCards: z.number().int().min(0).max(2),
     redCard: z.boolean(),
     injured: z.boolean(),
+    bigChancesCreated: z.number().int().min(0).default(0),
+    passesAttempted: z.number().int().min(0).default(0),
+    passesCompleted: z.number().int().min(0).default(0),
+    keyPasses: z.number().int().min(0).default(0),
+    interceptions: z.number().int().min(0).default(0),
+    clearances: z.number().int().min(0).default(0),
+    duelsWon: z.number().int().min(0).default(0),
+    duelsTotal: z.number().int().min(0).default(0),
+    errorsLeadingToShot: z.number().int().min(0).default(0),
+    xgotFaced: z.number().min(0).default(0),
+    goalsPrevented: z.number().default(0),
+    difficultSaves: z.number().int().min(0).default(0),
+    keeperSweeps: z.number().int().min(0).default(0),
+    trends: z.array(PlayerTrendBadgeSchema).default([]),
   })
   .strict();
 
@@ -267,6 +468,7 @@ export const MatchResultSchema = z
     stats: MatchStatsSchema,
     events: z.array(MatchEventSchema),
     playerStats: z.array(PlayerMatchStatsSchema),
+    telemetry: MatchTelemetrySchema.optional(),
   })
   .strict();
 
@@ -291,6 +493,22 @@ export type MatchInput = z.infer<typeof MatchInputSchema>;
 export type MarkovState = z.infer<typeof MarkovStateSchema>;
 export type MatchEventType = z.infer<typeof MatchEventTypeSchema>;
 export type MatchEvent = z.infer<typeof MatchEventSchema>;
+export type TelemetryPeriodKey = z.infer<typeof TelemetryPeriodKeySchema>;
+export type TeamTelemetryMetrics = z.infer<typeof TeamTelemetryMetricsSchema>;
+export type PeriodTelemetrySlice = z.infer<typeof PeriodTelemetrySliceSchema>;
+export type TelemetryByPeriod = z.infer<typeof TelemetryByPeriodSchema>;
+export type MomentumPoint = z.infer<typeof MomentumPointSchema>;
+export type ShotMapOutcome = z.infer<typeof ShotMapOutcomeSchema>;
+export type ShotMapPoint = z.infer<typeof ShotMapPointSchema>;
+export type ActionZoneGrid = z.infer<typeof ActionZoneGridSchema>;
+export type HeatmapCell = z.infer<typeof HeatmapCellSchema>;
+export type PassNetworkNode = z.infer<typeof PassNetworkNodeSchema>;
+export type PassNetworkEdge = z.infer<typeof PassNetworkEdgeSchema>;
+export type PlayerTrendBadge = z.infer<typeof PlayerTrendBadgeSchema>;
+export type MatchDecisionTriggerSeverity = z.infer<typeof MatchDecisionTriggerSeveritySchema>;
+export type MatchDecisionTriggerKind = z.infer<typeof MatchDecisionTriggerKindSchema>;
+export type MatchDecisionTrigger = z.infer<typeof MatchDecisionTriggerSchema>;
+export type MatchTelemetry = z.infer<typeof MatchTelemetrySchema>;
 export type PlayerMatchStats = z.infer<typeof PlayerMatchStatsSchema>;
 export type MatchStats = z.infer<typeof MatchStatsSchema>;
 export type PenaltyShootout = z.infer<typeof PenaltyShootoutSchema>;

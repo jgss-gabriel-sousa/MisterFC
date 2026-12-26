@@ -19,19 +19,21 @@ import {
   pushMatchEvent,
   resolveFoulDisciplineAndInjury,
 } from './match-play-resolver.js';
-import { buildParticipantStats } from './match-ratings.js';
+import { buildParticipantStats, computeLivePlayerRatings } from './match-ratings.js';
 import {
   buildInconsistentMap,
   calculateAddedTime,
   clamp,
   clonePlayer,
   cloneTactics,
+  createEmptyPlayerCounters,
   roundTo,
   type MatchSession,
   type MatchSessionLiveStats,
   type MatchSessionState,
   type PlayerCounters,
 } from './match-session-types.js';
+import { createMatchTelemetryCollector } from './match-telemetry.js';
 import { simulatePenaltyShootout } from './penalties.js';
 import {
   createTeamSelectionCache,
@@ -184,6 +186,9 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
 
   const events: MatchEvent[] = [];
   const counters = new Map<string, PlayerCounters>();
+  const telemetryCollector = isFullMode
+    ? createMatchTelemetryCollector(config.seed, homeTeam.clubId, awayTeam.clubId)
+    : undefined;
   const reusablePlayContext: PlayContext = {
     deltaAtk: 0,
     deltaCtrl: 0,
@@ -198,16 +203,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
     }
     let entry = counters.get(playerId);
     if (!entry) {
-      entry = {
-        minutesPlayed: 0,
-        goals: 0,
-        assists: 0,
-        shots: 0,
-        shotsOnTarget: 0,
-        saves: 0,
-        tackles: 0,
-        xg: 0,
-      };
+      entry = createEmptyPlayerCounters();
       counters.set(playerId, entry);
     }
     return entry;
@@ -288,6 +284,18 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
         awayXg: roundTo(awayXg, 3),
       },
       events: [...events],
+      ...(telemetryCollector
+        ? {
+            telemetry: telemetryCollector.snapshot(),
+            livePlayerRatings: computeLivePlayerRatings(
+              homeStarters,
+              awayStarters,
+              homeGoals,
+              awayGoals,
+              counters,
+            ),
+          }
+        : {}),
     };
   };
 
@@ -357,6 +365,19 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       homePossessionMinutes++;
     } else {
       awayPossessionMinutes++;
+    }
+
+    if (telemetryCollector) {
+      telemetryCollector.recordMinuteTick({
+        minute: currentMinute,
+        possessionSide,
+        zone: currentZone,
+        homeStarters,
+        awayStarters,
+        homeTactics,
+        awayTactics,
+        ensureCounter,
+      });
     }
 
     const homeAtkBonus = homeHasBall && !config.neutralVenue ? homeBonusPoints : 0;
@@ -486,6 +507,10 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       );
 
       let currentShooter = shooter;
+      const playStartedInDefZone = currentZone === 'posseDefensiva';
+      let fromRebound = false;
+      let fromCounterAttack = false;
+      let lastDefenderErrorPlayer: PlayerMatchState | undefined;
       for (let i = 0; i < outcome.subEvents.length; i++) {
         const sub = outcome.subEvents[i]!;
         const teamId = sub.authorSide === 'attacker' ? atkTeam.clubId : defTeam.clubId;
@@ -507,9 +532,10 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
 
           const scorerPlayer = sub.isPenalty ? (penaltyTaker ?? currentShooter) : currentShooter;
           const authorPlayerId = scorerPlayer?.id;
-          const assistPlayerId = sub.isPenalty
+          const assistPlayer = sub.isPenalty
             ? undefined
-            : selectCreator(atkPlayers, authorPlayerId, rng)?.id;
+            : selectCreator(atkPlayers, authorPlayerId, rng);
+          const assistPlayerId = assistPlayer?.id;
 
           const scorerCounter = ensureCounter(authorPlayerId);
           if (scorerCounter) {
@@ -523,6 +549,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
             assisterCounter.assists++;
           }
 
+          const eventIndex = events.length;
           pushMatchEvent(events, {
             minute: currentMinute,
             type: 'gol',
@@ -535,6 +562,24 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
             homeScore: homeGoals,
             awayScore: awayGoals,
           });
+          if (telemetryCollector) {
+            telemetryCollector.recordShot({
+              minute: currentMinute,
+              atkSide: homeHasBall ? 'home' : 'away',
+              shooter: scorerPlayer,
+              assistPlayer,
+              defenderGk,
+              defenderErrorPlayer: lastDefenderErrorPlayer,
+              xg: shotXg,
+              outcome: 'gol',
+              isPenalty: Boolean(sub.isPenalty),
+              isRebound: fromRebound,
+              isFromCounterAttack: fromCounterAttack,
+              eventIndex,
+              ensureCounter,
+            });
+          }
+          fromRebound = false;
         } else if (sub.type === 'defesaGoleiro') {
           const shotXg = sub.xg ?? 0;
           if (homeHasBall) {
@@ -563,6 +608,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
             gkCounter.saves++;
           }
 
+          const eventIndex = events.length;
           pushMatchEvent(events, {
             minute: currentMinute,
             type: 'defesaGoleiro',
@@ -574,6 +620,24 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
             homeScore: homeGoals,
             awayScore: awayGoals,
           });
+          if (telemetryCollector) {
+            telemetryCollector.recordShot({
+              minute: currentMinute,
+              atkSide: homeHasBall ? 'home' : 'away',
+              shooter: shooterPlayer,
+              assistPlayer: undefined,
+              defenderGk,
+              defenderErrorPlayer: lastDefenderErrorPlayer,
+              xg: shotXg,
+              outcome: 'defesaGoleiro',
+              isPenalty: Boolean(sub.isPenalty),
+              isRebound: fromRebound,
+              isFromCounterAttack: fromCounterAttack,
+              eventIndex,
+              ensureCounter,
+            });
+          }
+          fromRebound = false;
         } else if (sub.type === 'finalizacaoFora') {
           const shotXg = sub.xg ?? 0;
           if (homeHasBall) {
@@ -591,6 +655,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
             shooterCounter.xg += shotXg;
           }
 
+          const eventIndex = events.length;
           pushMatchEvent(events, {
             minute: currentMinute,
             type: 'finalizacaoFora',
@@ -602,6 +667,24 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
             homeScore: homeGoals,
             awayScore: awayGoals,
           });
+          if (telemetryCollector) {
+            telemetryCollector.recordShot({
+              minute: currentMinute,
+              atkSide: homeHasBall ? 'home' : 'away',
+              shooter: shooterPlayer,
+              assistPlayer: undefined,
+              defenderGk,
+              defenderErrorPlayer: lastDefenderErrorPlayer,
+              xg: shotXg,
+              outcome: 'finalizacaoFora',
+              isPenalty: Boolean(sub.isPenalty),
+              isRebound: fromRebound,
+              isFromCounterAttack: fromCounterAttack,
+              eventIndex,
+              ensureCounter,
+            });
+          }
+          fromRebound = false;
         } else if (sub.type === 'desarme') {
           if (homeHasBall) {
             awayTackles++;
@@ -613,6 +696,9 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
           if (tacklerCounter) {
             tacklerCounter.tackles++;
           }
+          if (playStartedInDefZone) {
+            lastDefenderErrorPlayer = tackler;
+          }
           events.push({
             minute: currentMinute,
             type: 'desarme',
@@ -623,6 +709,16 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
             homeScore: homeGoals,
             awayScore: awayGoals,
           });
+          if (telemetryCollector) {
+            telemetryCollector.recordDefensiveAction({
+              minute: currentMinute,
+              defSide: homeHasBall ? 'away' : 'home',
+              zone: currentZone,
+              kind: 'desarme',
+              player: tackler,
+              ensureCounter,
+            });
+          }
         } else if (sub.type === 'falta') {
           const foulMaker = selectDefender(defPlayers, rng);
           events.push({
@@ -649,12 +745,24 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
             events,
             rng,
           });
+          if (telemetryCollector) {
+            telemetryCollector.recordDefensiveAction({
+              minute: currentMinute,
+              defSide: homeHasBall ? 'away' : 'home',
+              zone: currentZone,
+              kind: 'falta',
+              player: foulMaker,
+              isSecondYellowOrRed: Boolean(foulMaker?.redCard),
+              ensureCounter,
+            });
+          }
           if (ratingsOrTacticsDirty) {
             ratingsDirty = true;
             tacticsDirty = true;
             selectionDirty = true;
           }
         } else if (sub.type === 'rebote') {
+          fromRebound = true;
           currentShooter = selectShooter(atkPlayers, rng) ?? currentShooter;
           events.push({
             minute: currentMinute,
@@ -689,6 +797,9 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
             awayScore: awayGoals,
           });
         } else {
+          if (sub.type === 'contraAtaque') {
+            fromCounterAttack = true;
+          }
           // contraAtaque, escanteio, sobra
           events.push({
             minute: currentMinute,
@@ -700,6 +811,16 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
             awayScore: awayGoals,
           });
         }
+      }
+
+      if (telemetryCollector) {
+        telemetryCollector.evaluateTriggers({
+          minute: currentMinute,
+          homeStarters,
+          awayStarters,
+          homeTactics,
+          awayTactics,
+        });
       }
 
       currentZone = outcome.nextZone;
@@ -727,6 +848,16 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
         possessionSide = homeHasBall ? 'away' : 'home';
         currentZone = mirrorZone(currentZone);
         afterDefensiveTackle = false;
+      }
+
+      if (telemetryCollector) {
+        telemetryCollector.evaluateTriggers({
+          minute: currentMinute,
+          homeStarters,
+          awayStarters,
+          homeTactics,
+          awayTactics,
+        });
       }
     }
   };
@@ -782,6 +913,10 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       homeSubsUsed++;
     } else {
       awaySubsUsed++;
+    }
+
+    if (telemetryCollector) {
+      telemetryCollector.recordSubstitution(side, outPlayer.id, inPlayer.id);
     }
 
     if (isFullMode) {
@@ -896,6 +1031,7 @@ export function createMatchSession(input: MatchInput, injectedRng?: SeededRng): 
       },
       events,
       playerStats,
+      ...(telemetryCollector ? { telemetry: telemetryCollector.snapshot() } : {}),
     };
   };
 
