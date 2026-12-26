@@ -75,6 +75,7 @@ export function resolveKnockoutTie(
   isFinal: boolean,
   matchRunner: KnockoutMatchRunner,
   penaltyDecider?: KnockoutPenaltyDecider,
+  options?: { awayGoalsRule?: boolean },
 ): KnockoutTieResult {
   const fixtures: CalendarFixture[] = [];
 
@@ -176,6 +177,8 @@ export function resolveKnockoutTie(
     winnerClubId = homeClubId;
   } else if (awayAggregate > homeAggregate) {
     winnerClubId = awayClubId;
+  } else if (options?.awayGoalsRule && leg1.awayGoals !== leg2.awayGoals) {
+    winnerClubId = leg1.awayGoals > leg2.awayGoals ? awayClubId : homeClubId;
   } else {
     winnerClubId = penaltyDecider
       ? penaltyDecider(awayClubId, homeClubId)

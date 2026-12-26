@@ -171,6 +171,8 @@ export function simulateGroupStage(
       clubIds: groupClubs,
       qualificationZones: [],
       cupStages: [],
+      stages: [],
+      usePromedioRelegation: false,
     };
 
     const groupFixtures = generateRoundRobinFixtures(groupRule, year, startWeek);

@@ -14,14 +14,14 @@ import type {
   NationalTeamStandingRow,
   NationalTeamTournamentKind,
   NationalTeamTournamentSummary,
+  PointsSystem,
   SaveGame,
 } from '../../schemas/index.js';
 import {
   CONTINENTAL_CUP_META,
-  CONTINENT_WORLD_CUP_QUOTAS,
   NATIONAL_SQUAD_MAX_SIZE,
   NATIONS_LEAGUE_LABELS,
-  WORLD_CUP_TARGET_TEAMS,
+  WORLD_CUP_QUOTA_PRESETS,
   sanitizeIdPart,
 } from './constants.js';
 import {
@@ -110,6 +110,7 @@ function applyMatchToStandings(
   awayId: string,
   homeGoals: number,
   awayGoals: number,
+  pointsSystem: PointsSystem,
   division?: 'A' | 'B' | 'C',
 ): void {
   const h = ensureStandingRow(map, homeId, division);
@@ -122,17 +123,19 @@ function applyMatchToStandings(
   a.goalsAgainst += homeGoals;
   if (homeGoals > awayGoals) {
     h.wins++;
-    h.points += 3;
+    h.points += pointsSystem.win;
     a.losses++;
+    a.points += pointsSystem.loss;
   } else if (awayGoals > homeGoals) {
     a.wins++;
-    a.points += 3;
+    a.points += pointsSystem.win;
     h.losses++;
+    h.points += pointsSystem.loss;
   } else {
     h.draws++;
     a.draws++;
-    h.points += 1;
-    a.points += 1;
+    h.points += pointsSystem.draw;
+    a.points += pointsSystem.draw;
   }
 }
 
@@ -198,7 +201,15 @@ function simulateNationalRoundRobin(
         rng,
       );
 
-      applyMatchToStandings(table, homeId, awayId, res.homeGoals, res.awayGoals, division);
+      applyMatchToStandings(
+        table,
+        homeId,
+        awayId,
+        res.homeGoals,
+        res.awayGoals,
+        save.database.manifest.eraRules.pointsSystem,
+        division,
+      );
       updateRankingAfterMatch(
         save.nationalTeamRanking,
         home,
@@ -307,7 +318,14 @@ function simulateGroupAndKnockoutTournament(
       (save.nationalTeamRanking[b]?.points ?? 1000) -
       (save.nationalTeamRanking[a]?.points ?? 1000),
   );
-  const groupCount = ranked.length >= 48 ? 12 : Math.max(1, Math.floor(ranked.length / 4));
+  const groupCount =
+    ranked.length >= 48
+      ? 12
+      : ranked.length >= 32
+        ? 8
+        : ranked.length >= 24
+          ? 6
+          : Math.max(1, Math.floor(ranked.length / 4));
   const groups: string[][] = Array.from({ length: groupCount }, () => []);
   ranked.forEach((cid, idx) => {
     const pot = Math.floor(idx / groupCount);
@@ -349,7 +367,11 @@ function simulateGroupAndKnockoutTournament(
 
   let bracket: string[] = [...qualifiers];
   const targetBracketSize =
-    bracket.length >= 24 && thirdPlaced.length >= 8 ? 32 : largestPow2(bracket.length);
+    bracket.length >= 24 && thirdPlaced.length >= 8
+      ? 32
+      : bracket.length >= 12 && groupCount === 6 && thirdPlaced.length >= 4
+        ? 16
+        : largestPow2(bracket.length);
 
   if (bracket.length < targetBracketSize && thirdPlaced.length > 0) {
     const bestThird = finalizeStandingRows(thirdPlaced)
@@ -471,11 +493,12 @@ function awardNationalManagerBonuses(
 }
 
 /**
- * Processa o ciclo anual de selecoes no encerramento de temporada:
- * - Liga das Nacoes (anual, com acesso/descenso entre divisoes A/B/C)
- * - Copas Continentais (a cada 2 anos, anos impares: 2027, 2029...)
- * - Eliminatorias para a Copa do Mundo (1 ano antes da Copa: 2029, 2033...)
- * - Copa do Mundo de 48 selecoes (a cada 4 anos: 2026, 2030, 2034...)
+ * Processa o ciclo anual de selecoes no encerramento de temporada usando regras declarativas
+ * de `database.manifest.eraRules.nationalTeams`:
+ * - Liga das Nacoes (opcional via `nationsLeagueEnabled`)
+ * - Copas Continentais (periodicidade e ano-base configuraveis)
+ * - Eliminatorias para a Copa do Mundo (`qualifiersOffsetYears` antes da Copa)
+ * - Copa do Mundo (16, 24, 32 ou 48 selecoes, periodicidade e ano-base configuraveis)
  */
 export function processSeasonNationalTeams(
   save: SaveGame,
@@ -485,6 +508,21 @@ export function processSeasonNationalTeams(
   if (countries.length < 4) {
     return [];
   }
+
+  const ntConfig = save.database.manifest.eraRules.nationalTeams;
+  const worldCupTargetTeams = ntConfig.worldCupTeams;
+  const worldCupInterval = ntConfig.worldCupIntervalYears;
+  const worldCupMod = ((ntConfig.worldCupBaseYear % worldCupInterval) + worldCupInterval) % worldCupInterval;
+  const qualifiersMod =
+    (((ntConfig.worldCupBaseYear - ntConfig.qualifiersOffsetYears) % worldCupInterval) +
+      worldCupInterval) %
+    worldCupInterval;
+  const continentalInterval = ntConfig.continentalCupIntervalYears;
+  const continentalMod =
+    ((ntConfig.continentalCupBaseYear % continentalInterval) + continentalInterval) %
+    continentalInterval;
+  const activeQuotas =
+    ntConfig.continentQuotas ?? WORLD_CUP_QUOTA_PRESETS[worldCupTargetTeams];
 
   const year = save.season.year;
   if (Object.keys(save.nationalTeamRanking).length < countries.length) {
@@ -496,7 +534,7 @@ export function processSeasonNationalTeams(
     }
   }
 
-  if (Object.keys(save.nationsLeagueDivisions).length === 0) {
+  if (ntConfig.nationsLeagueEnabled && Object.keys(save.nationsLeagueDivisions).length === 0) {
     save.nationsLeagueDivisions = initializeNationsLeagueDivisions(
       countries,
       save.nationalTeamRanking,
@@ -518,89 +556,91 @@ export function processSeasonNationalTeams(
 
   const createdSummaries: NationalTeamTournamentSummary[] = [];
 
-  for (const [continentKey, divs] of Object.entries(save.nationsLeagueDivisions)) {
-    const continent = continentKey as Continent;
-    const goalTracker: InternalGoalTracker = { goalsByPlayerId: new Map() };
-    const divAStandings =
-      divs.divisionA.length >= 2
-        ? simulateNationalRoundRobin(
-            divs.divisionA,
-            countriesById,
-            sheetByCountryId,
-            playerNameById,
-            save,
-            'nationsLeague',
-            goalTracker,
-            rng,
-            'A',
-            100 + continentKey.length * 17,
-          )
-        : [];
-    const divBStandings =
-      divs.divisionB.length >= 2
-        ? simulateNationalRoundRobin(
-            divs.divisionB,
-            countriesById,
-            sheetByCountryId,
-            playerNameById,
-            save,
-            'nationsLeague',
-            goalTracker,
-            rng,
-            'B',
-            200 + continentKey.length * 17,
-          )
-        : [];
-    const divCStandings =
-      divs.divisionC.length >= 2
-        ? simulateNationalRoundRobin(
-            divs.divisionC,
-            countriesById,
-            sheetByCountryId,
-            playerNameById,
-            save,
-            'nationsLeague',
-            goalTracker,
-            rng,
-            'C',
-            300 + continentKey.length * 17,
-          )
-        : [];
+  if (ntConfig.nationsLeagueEnabled) {
+    for (const [continentKey, divs] of Object.entries(save.nationsLeagueDivisions)) {
+      const continent = continentKey as Continent;
+      const goalTracker: InternalGoalTracker = { goalsByPlayerId: new Map() };
+      const divAStandings =
+        divs.divisionA.length >= 2
+          ? simulateNationalRoundRobin(
+              divs.divisionA,
+              countriesById,
+              sheetByCountryId,
+              playerNameById,
+              save,
+              'nationsLeague',
+              goalTracker,
+              rng,
+              'A',
+              100 + continentKey.length * 17,
+            )
+          : [];
+      const divBStandings =
+        divs.divisionB.length >= 2
+          ? simulateNationalRoundRobin(
+              divs.divisionB,
+              countriesById,
+              sheetByCountryId,
+              playerNameById,
+              save,
+              'nationsLeague',
+              goalTracker,
+              rng,
+              'B',
+              200 + continentKey.length * 17,
+            )
+          : [];
+      const divCStandings =
+        divs.divisionC.length >= 2
+          ? simulateNationalRoundRobin(
+              divs.divisionC,
+              countriesById,
+              sheetByCountryId,
+              playerNameById,
+              save,
+              'nationsLeague',
+              goalTracker,
+              rng,
+              'C',
+              300 + continentKey.length * 17,
+            )
+          : [];
 
-    if (divAStandings.length >= 2 && divBStandings.length >= 2) {
-      const relegatedA = divAStandings[divAStandings.length - 1]!.countryId;
-      const promotedB = divBStandings[0]!.countryId;
-      divs.divisionA = [...divs.divisionA.filter((id) => id !== relegatedA), promotedB];
-      divs.divisionB = [...divs.divisionB.filter((id) => id !== promotedB), relegatedA];
-    }
-    if (divBStandings.length >= 2 && divCStandings.length >= 2) {
-      const relegatedB = divBStandings[divBStandings.length - 1]!.countryId;
-      const promotedC = divCStandings[0]!.countryId;
-      divs.divisionB = [...divs.divisionB.filter((id) => id !== relegatedB), promotedC];
-      divs.divisionC = [...divs.divisionC.filter((id) => id !== promotedC), relegatedB];
-    }
+      if (divAStandings.length >= 2 && divBStandings.length >= 2) {
+        const relegatedA = divAStandings[divAStandings.length - 1]!.countryId;
+        const promotedB = divBStandings[0]!.countryId;
+        divs.divisionA = [...divs.divisionA.filter((id) => id !== relegatedA), promotedB];
+        divs.divisionB = [...divs.divisionB.filter((id) => id !== promotedB), relegatedA];
+      }
+      if (divBStandings.length >= 2 && divCStandings.length >= 2) {
+        const relegatedB = divBStandings[divBStandings.length - 1]!.countryId;
+        const promotedC = divCStandings[0]!.countryId;
+        divs.divisionB = [...divs.divisionB.filter((id) => id !== relegatedB), promotedC];
+        divs.divisionC = [...divs.divisionC.filter((id) => id !== promotedC), relegatedB];
+      }
 
-    const championId = divAStandings[0]?.countryId;
-    const runnerUpId = divAStandings[1]?.countryId;
-    if (championId && runnerUpId) {
-      awardNationalManagerBonuses(save, championId, runnerUpId);
-    }
+      const championId = divAStandings[0]?.countryId;
+      const runnerUpId = divAStandings[1]?.countryId;
+      if (championId && runnerUpId) {
+        awardNationalManagerBonuses(save, championId, runnerUpId);
+      }
 
-    createdSummaries.push({
-      id: `nt_nations_${sanitizeIdPart(continent)}_${year}`,
-      year,
-      kind: 'nationsLeague',
-      name: NATIONS_LEAGUE_LABELS[continent] ?? `Liga das Nações (${continent})`,
-      continent,
-      championCountryId: championId,
-      runnerUpCountryId: runnerUpId,
-      qualifiedCountryIds: [],
-      standings: [...divAStandings, ...divBStandings, ...divCStandings],
-      ...getTopScorer(goalTracker),
-    });
+      createdSummaries.push({
+        id: `nt_nations_${sanitizeIdPart(continent)}_${year}`,
+        year,
+        kind: 'nationsLeague',
+        name: NATIONS_LEAGUE_LABELS[continent] ?? `Liga das Nações (${continent})`,
+        continent,
+        championCountryId: championId,
+        runnerUpCountryId: runnerUpId,
+        qualifiedCountryIds: [],
+        standings: [...divAStandings, ...divBStandings, ...divCStandings],
+        ...getTopScorer(goalTracker),
+      });
+    }
   }
 
-  if (year % 2 === 1) {
+  if (year % continentalInterval === continentalMod) {
     const byContinent = new Map<Continent, Country[]>();
     for (const c of countries) {
       const arr = byContinent.get(c.continent) ?? [];
@@ -651,7 +691,7 @@ export function processSeasonNationalTeams(
     }
   }
 
-  if (year % 4 === 1) {
+  if (year % worldCupInterval === qualifiersMod) {
     const byContinent = new Map<Continent, Country[]>();
     for (const c of countries) {
       const arr = byContinent.get(c.continent) ?? [];
@@ -661,7 +701,7 @@ export function processSeasonNationalTeams(
 
     const qualifiedPool: string[] = [];
     for (const [continent, list] of byContinent.entries()) {
-      const quota = Math.min(list.length, CONTINENT_WORLD_CUP_QUOTAS[continent] ?? list.length);
+      const quota = Math.min(list.length, activeQuotas[continent] ?? list.length);
       if (list.length <= quota) {
         qualifiedPool.push(...list.map((c) => c.id));
         continue;
@@ -697,26 +737,26 @@ export function processSeasonNationalTeams(
 
     save.worldCupQualifiersPool = Array.from(new Set(qualifiedPool)).slice(
       0,
-      WORLD_CUP_TARGET_TEAMS,
+      worldCupTargetTeams,
     );
   }
 
-  if (year % 4 === 2) {
+  if (year % worldCupInterval === worldCupMod) {
     const rankedAll = sortNationalTeamRanking(Object.values(save.nationalTeamRanking));
     const basePool =
-      save.worldCupQualifiersPool.length >= Math.min(WORLD_CUP_TARGET_TEAMS, countries.length)
+      save.worldCupQualifiersPool.length >= Math.min(worldCupTargetTeams, countries.length)
         ? [...save.worldCupQualifiersPool]
         : rankedAll.map((e) => e.countryId);
 
     const uniquePool = Array.from(new Set(basePool)).filter((id) => countriesById.has(id));
     for (const entry of rankedAll) {
-      if (uniquePool.length >= WORLD_CUP_TARGET_TEAMS) break;
+      if (uniquePool.length >= worldCupTargetTeams) break;
       if (!uniquePool.includes(entry.countryId)) {
         uniquePool.push(entry.countryId);
       }
     }
 
-    const wcCount = Math.min(WORLD_CUP_TARGET_TEAMS, uniquePool.length);
+    const wcCount = Math.min(worldCupTargetTeams, uniquePool.length);
     const participants = uniquePool.slice(
       0,
       wcCount >= 4 ? Math.floor(wcCount / 4) * 4 : wcCount,

@@ -1,3 +1,4 @@
+import { DEFAULT_ERA_RULES } from '../src/index.js';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION, createSeededRng } from '@misterfc/engine';
 import {
@@ -154,6 +155,10 @@ function makeSimpleWorld(): DatabasePack {
       packId: 'econ_10y',
       packName: 'Economia 10y',
       author: 'MisterFC',
+      startYear: 2026,
+      isOfficialBase: false,
+      badgeFormat: 'auto',
+      eraRules: DEFAULT_ERA_RULES,
       countries: [{ id: 'country_bra', name: 'Brasil', code: 'BRA', continent: 'americaSul' }],
     },
     competitions: [
@@ -178,6 +183,8 @@ function makeSimpleWorld(): DatabasePack {
           promotionPlayoffSpots: 0,
         },
         cupStages: [],
+        stages: [],
+        usePromedioRelegation: false,
       },
     ],
     clubs,

@@ -25,6 +25,8 @@ function makeLeague(
     clubIds,
     qualificationZones: [],
     cupStages: [],
+    stages: [],
+    usePromedioRelegation: false,
     ...overrides,
   };
 }

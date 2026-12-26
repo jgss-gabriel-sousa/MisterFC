@@ -303,6 +303,7 @@ export function buildFixtureMatchInput(
       matchWeight: Math.min(5, comp.matchWeight * rivalryMult),
       stadiumCapacity: getEffectiveStadiumCapacity(homeStadium),
       pitchCondition: homeStadium.pitchCondition,
+      maxSubstitutions: save.database.manifest.eraRules.maxSubstitutions,
       mode: 'full',
     },
   };

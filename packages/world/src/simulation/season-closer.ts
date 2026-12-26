@@ -11,6 +11,7 @@ import {
   evaluateNationalTeamOffers,
   filterEligibleStateAndRegionalCompetitions,
   processSeasonNationalTeams,
+  progressDeclarativeCompetitions,
   progressLiveTournaments,
   resolveContinentalQualifiers,
   resolveDynamicNationalCupParticipants,
@@ -82,36 +83,39 @@ function closeStateAndRegionalCompetitions(
   ).filter((c) => (c.type === 'state' || c.type === 'regional') && c.clubIds.length >= 2);
 
   for (const comp of stateRegionalComps) {
-    const table = computeLeagueStandings(comp, save.season.fixtures);
-    if (table.length < 2) continue;
-    const champ = table[0]!;
-    const runnerUp = table[1]!;
+    const pipeline = save.season.stagePipelines?.[comp.id];
+    const table = computeLeagueStandings(comp, save.season.fixtures, {
+      pointsSystem: comp.pointsSystem ?? save.database.manifest.eraRules.pointsSystem,
+    });
+    if (table.length < 2 && !pipeline?.championClubId) continue;
+    const champId = pipeline?.championClubId ?? table[0]!.clubId;
+    const runnerUpId = pipeline?.runnerUpClubId ?? table[1]?.clubId ?? champId;
 
-    const cmgr = managersByClubId.get(champ.clubId);
+    const cmgr = managersByClubId.get(champId);
     if (cmgr) {
       cmgr.titlesCount++;
       cmgr.rankingPoints += getManagerPlacementBonus('state', 1, 1);
     }
-    const rmgr = managersByClubId.get(runnerUp.clubId);
+    const rmgr = managersByClubId.get(runnerUpId);
     if (rmgr) {
       rmgr.rankingPoints += getManagerPlacementBonus('state', 1, 2);
     }
-    addTitlePoints(save.clubTitlesRanking, champ.clubId, getClubTitlePoints('state', 1, 1));
-    addTitlePoints(save.clubTitlesRanking, runnerUp.clubId, getClubTitlePoints('state', 1, 2));
+    addTitlePoints(save.clubTitlesRanking, champId, getClubTitlePoints('state', 1, 1));
+    addTitlePoints(save.clubTitlesRanking, runnerUpId, getClubTitlePoints('state', 1, 2));
 
-    save.defendingChampions[comp.id] = champ.clubId;
+    save.defendingChampions[comp.id] = champId;
     save.trophyRoom.push({
       year,
       competitionId: comp.id,
       competitionName: comp.name,
-      clubId: champ.clubId,
+      clubId: champId,
       managerId: cmgr?.id,
     });
     save.archives.push({
       year,
       competitionId: comp.id,
-      championClubId: champ.clubId,
-      runnerUpClubId: runnerUp.clubId,
+      championClubId: champId,
+      runnerUpClubId: runnerUpId,
       silverBallPlayerIds: {},
       standings: table.map((r) => ({
         clubId: r.clubId,
@@ -138,18 +142,24 @@ function finalizePendingLiveTournaments(
   rng: SeededRng,
   runMatch: RunMatchFn,
 ): void {
-  if (!save.season.tournaments) return;
+  const hasTournaments = Boolean(save.season.tournaments);
+  const hasPipelines = Boolean(save.season.stagePipelines);
+  if (!hasTournaments && !hasPipelines) return;
   let safetyRounds = 0;
   while (
-    safetyRounds < 12 &&
-    Object.values(save.season.tournaments).some((t) => t.phase !== 'finished')
+    safetyRounds < 24 &&
+    (Object.values(save.season.tournaments ?? {}).some((t) => t.phase !== 'finished') ||
+      Object.values(save.season.stagePipelines ?? {}).some((p) => p.phase !== 'finished'))
   ) {
     safetyRounds++;
-    const activeCompIds = new Set(
-      Object.values(save.season.tournaments)
+    const activeCompIds = new Set<string>([
+      ...Object.values(save.season.tournaments ?? {})
         .filter((t) => t.phase !== 'finished')
         .map((t) => t.competitionId),
-    );
+      ...Object.values(save.season.stagePipelines ?? {})
+        .filter((p) => p.phase !== 'finished')
+        .map((p) => p.competitionId),
+    ]);
     let simulatedAny = false;
     for (const fixture of save.season.fixtures) {
       if (fixture.played || !activeCompIds.has(fixture.competitionId)) continue;
@@ -170,7 +180,11 @@ function finalizePendingLiveTournaments(
       simulatedAny = true;
     }
     progressLiveTournaments(save, rng);
-    if (!simulatedAny) {
+    progressDeclarativeCompetitions(save, rng);
+    if (
+      !simulatedAny &&
+      !Object.values(save.season.stagePipelines ?? {}).some((p) => p.phase !== 'finished')
+    ) {
       break;
     }
   }
@@ -195,12 +209,23 @@ function closeNationalCupsAndSupercup(
       continue;
     }
     const liveCup = save.season.tournaments?.[comp.id];
+    const pipelineCup = save.season.stagePipelines?.[comp.id];
     let cupChampionClubId: string;
     let cupRunnerUpClubId: string;
     let cupSemifinalistLoserIds: string[];
     let cupFixtures: CalendarFixture[];
 
-    if (liveCup?.phase === 'finished' && liveCup.championClubId) {
+    if (pipelineCup?.phase === 'finished' && pipelineCup.championClubId) {
+      cupChampionClubId = pipelineCup.championClubId;
+      cupRunnerUpClubId = pipelineCup.runnerUpClubId ?? cupChampionClubId;
+      const lastKo = [...pipelineCup.stages]
+        .reverse()
+        .find((s) => s.roundLosersHistory.length >= 2);
+      cupSemifinalistLoserIds = lastKo
+        ? lastKo.roundLosersHistory[lastKo.roundLosersHistory.length - 2]!
+        : [];
+      cupFixtures = save.season.fixtures.filter((f) => f.competitionId === comp.id);
+    } else if (liveCup?.phase === 'finished' && liveCup.championClubId) {
       cupChampionClubId = liveCup.championClubId;
       cupRunnerUpClubId = liveCup.runnerUpClubId ?? cupChampionClubId;
       const totalRounds = liveCup.roundLosersHistory.length;
@@ -455,12 +480,29 @@ function closeContinentalCompetitions(
     for (const comp of orderedComps) {
       const isSecondary = isSecondaryContinental(comp);
       const liveCont = save.season.tournaments?.[comp.id];
+      const pipelineCont = save.season.stagePipelines?.[comp.id];
 
       let contChampId: string;
       let contRunnerId: string;
       let contFixtures: CalendarFixture[];
 
-      if (liveCont?.phase === 'finished' && liveCont.championClubId) {
+      if (pipelineCont?.phase === 'finished' && pipelineCont.championClubId) {
+        contChampId = pipelineCont.championClubId;
+        contRunnerId = pipelineCont.runnerUpClubId ?? contChampId;
+        contFixtures = save.season.fixtures.filter((f) => f.competitionId === comp.id);
+        if (!isSecondary) {
+          for (const cid of comp.clubIds) {
+            primaryParticipants.add(cid);
+          }
+        }
+        for (const [targetId, dropped] of Object.entries(pipelineCont.droppedDownByTarget)) {
+          const list = droppedByTarget.get(targetId) ?? [];
+          for (const did of dropped) {
+            if (!list.includes(did)) list.push(did);
+          }
+          droppedByTarget.set(targetId, list);
+        }
+      } else if (liveCont?.phase === 'finished' && liveCont.championClubId) {
         contChampId = liveCont.championClubId;
         contRunnerId = liveCont.runnerUpClubId ?? contChampId;
         contFixtures = save.season.fixtures.filter((f) => f.competitionId === comp.id);
@@ -630,12 +672,13 @@ function archiveLeaguesAndUpdateHistory(
       continue;
     }
 
-    const champion = table[0]!;
-    const runnerUp = table[1]!;
+    const pipeline = save.season.stagePipelines?.[league.id];
+    const championClubId = pipeline?.championClubId ?? table[0]!.clubId;
+    const runnerUpClubId = pipeline?.runnerUpClubId ?? table[1]!.clubId;
     const divLevel = league.divisionLevel ?? 1;
-    save.defendingChampions[league.id] = champion.clubId;
+    save.defendingChampions[league.id] = championClubId;
     if (divLevel === 1) {
-      majorChampions.add(champion.clubId);
+      majorChampions.add(championClubId);
     }
 
     for (const row of table) {
@@ -653,7 +696,7 @@ function archiveLeaguesAndUpdateHistory(
       }
       const mgr = managersByClubId.get(row.clubId);
       if (mgr) {
-        if (row.position === 1) {
+        if (row.clubId === championClubId) {
           mgr.titlesCount++;
         }
         mgr.rankingPoints += getManagerPlacementBonus('league', divLevel, row.position);
@@ -665,12 +708,12 @@ function archiveLeaguesAndUpdateHistory(
       );
     }
 
-    const champMgr = managersByClubId.get(champion.clubId);
+    const champMgr = managersByClubId.get(championClubId);
     save.trophyRoom.push({
       year,
       competitionId: league.id,
       competitionName: league.name,
-      clubId: champion.clubId,
+      clubId: championClubId,
       managerId: champMgr?.id,
     });
 
@@ -678,8 +721,8 @@ function archiveLeaguesAndUpdateHistory(
     save.archives.push({
       year,
       competitionId: league.id,
-      championClubId: champion.clubId,
-      runnerUpClubId: runnerUp.clubId,
+      championClubId,
+      runnerUpClubId,
       goldenBallPlayerId: divLevel === 1 ? awards.goldenBallPlayerId : undefined,
       silverBallPlayerIds:
         divLevel === 1 ? (awards.silverBallPlayerIds as Record<string, string>) : {},
@@ -873,6 +916,7 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
           matchWeight: options.isFinal ? 2.5 : 1.5,
           stadiumCapacity: getEffectiveStadiumCapacity(homeStadium),
           pitchCondition: homeStadium.pitchCondition,
+          maxSubstitutions: save.database.manifest.eraRules.maxSubstitutions,
           mode: 'fast',
         },
       },
@@ -900,13 +944,68 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     .sort((a, b) => (a.divisionLevel ?? 99) - (b.divisionLevel ?? 99));
 
   const standingsByLeagueId = new Map<string, LeagueStandingRow[]>();
-  for (const league of leagues) {
-    standingsByLeagueId.set(league.id, computeLeagueStandings(league, save.season.fixtures));
-  }
+  const manifestPoints = save.database.manifest.eraRules.pointsSystem;
+  const computeLeaguesStandings = () => {
+    for (const league of leagues) {
+      const pointsSystem = league.pointsSystem ?? manifestPoints;
+      const standingFixtures =
+        league.stages.length > 0
+          ? save.season.fixtures.filter((f) => {
+              if (f.competitionId !== league.id || f.isKnockout) return false;
+              const stage = league.stages.find((s) => s.id === f.stageId);
+              return stage ? stage.countsForStandings !== false : true;
+            })
+          : save.season.fixtures;
+
+      let promedioByClubId: Map<string, number> | undefined;
+      if (league.usePromedioRelegation) {
+        const provisional = computeLeagueStandings(league, standingFixtures, {
+          pointsSystem,
+        });
+        promedioByClubId = new Map<string, number>();
+        for (const row of provisional) {
+          const hist = save.clubPromedioHistory[row.clubId] ?? [];
+          const recent = hist.filter((h) => h.year !== year).slice(-2);
+          const totPts = recent.reduce((acc, h) => acc + h.points, 0) + row.points;
+          const totPlayed = recent.reduce((acc, h) => acc + h.played, 0) + row.played;
+          promedioByClubId.set(
+            row.clubId,
+            totPlayed > 0 ? Math.round((totPts / totPlayed) * 1000) / 1000 : 0,
+          );
+        }
+      }
+
+      standingsByLeagueId.set(
+        league.id,
+        computeLeagueStandings(league, standingFixtures, {
+          pointsSystem,
+          ...(promedioByClubId ? { promedioByClubId } : {}),
+        }),
+      );
+    }
+  };
+  computeLeaguesStandings();
 
   const primaryLeague =
     leagues.find((l) => l.countryId === 'country_bra' && (l.divisionLevel ?? 1) === 1) ??
     leagues[0];
+
+  finalizePendingLiveTournaments(save, rng, runMatch);
+  // Recalcula classificacoes apos finalizar etapas pendentes de ligas declarativas (ex: Apertura/Clausura)
+  computeLeaguesStandings();
+
+  // Persiste historico de promedio para ligas com usePromedioRelegation
+  for (const league of leagues) {
+    if (!league.usePromedioRelegation) continue;
+    const table = standingsByLeagueId.get(league.id) ?? [];
+    for (const row of table) {
+      const hist = (save.clubPromedioHistory[row.clubId] ?? []).filter(
+        (h) => h.year !== year && year - h.year <= 4,
+      );
+      hist.push({ year, points: row.points, played: row.played });
+      save.clubPromedioHistory[row.clubId] = hist;
+    }
+  }
 
   closeStateAndRegionalCompetitions(save, year, managersByClubId);
 
@@ -921,8 +1020,6 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     awards.goldenBallPlayerId,
     awards.topScorers[0]?.playerId,
   );
-
-  finalizePendingLiveTournaments(save, rng, runMatch);
 
   const { cupChampionsById, cupChampionByCountryId } = closeNationalCupsAndSupercup(
     save,
@@ -992,6 +1089,7 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
     currentWeek: 1,
     fixtures: nextCalendar.fixtures,
     tournaments: nextCalendar.tournaments,
+    stagePipelines: nextCalendar.stagePipelines,
   };
 
   return save;

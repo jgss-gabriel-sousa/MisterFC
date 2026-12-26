@@ -3,6 +3,7 @@ import {
   evaluateNationalTeamOffers,
   initializeNationalTeamRanking,
   initializeNationsLeagueDivisions,
+  progressDeclarativeCompetitions,
   progressLiveTournaments,
   resolveFixtureAllowPenalties,
 } from '../competitions/index.js';
@@ -24,6 +25,7 @@ import {
   upsertAllClubsMonthlyFinanceSummaries,
 } from '../management/index.js';
 import {
+  DatabasePackSchema,
   SAVE_SCHEMA_VERSION,
   SaveGameSchema,
   type Club,
@@ -70,9 +72,10 @@ export interface CreateSaveOptions {
  * Cria um novo SaveGame inicializando calendario da temporada e validando o contrato.
  */
 export function createSaveGame(database: DatabasePack, options: CreateSaveOptions): SaveGame {
-  const year = options.startYear ?? 2026;
+  const normalizedDatabase = DatabasePackSchema.parse(structuredClone(database));
+  const year = options.startYear ?? normalizedDatabase.manifest.startYear;
   const hydratedDatabase = hydrateDatabasePlayers(
-    structuredClone(database),
+    normalizedDatabase,
     createSeededRng(options.seed + 7919),
   );
   const calendar = buildSeasonCalendar(hydratedDatabase, year);
@@ -80,11 +83,14 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     hydratedDatabase.manifest.countries,
     hydratedDatabase.players,
   );
-  const nationsLeagueDivisions = initializeNationsLeagueDivisions(
-    hydratedDatabase.manifest.countries,
-    nationalTeamRanking,
-  );
-  const createdAtIso = options.createdAtIso ?? '2026-01-01T00:00:00.000Z';
+  const nationsLeagueDivisions = hydratedDatabase.manifest.eraRules.nationalTeams
+    .nationsLeagueEnabled
+    ? initializeNationsLeagueDivisions(
+        hydratedDatabase.manifest.countries,
+        nationalTeamRanking,
+      )
+    : {};
+  const createdAtIso = options.createdAtIso ?? `${year}-01-01T00:00:00.000Z`;
   const save: SaveGame = {
     schemaVersion: SAVE_SCHEMA_VERSION,
     saveId: options.saveId,
@@ -97,6 +103,7 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
       currentWeek: 1,
       fixtures: calendar.fixtures,
       tournaments: calendar.tournaments,
+      stagePipelines: calendar.stagePipelines,
     },
     database: hydratedDatabase,
     activeOffers: [],
@@ -127,6 +134,7 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     messages: [],
     customLineups: {},
     recentMatchReports: [],
+    clubPromedioHistory: {},
   };
 
   evaluateNationalTeamOffers(save);
@@ -209,6 +217,7 @@ export function advanceWeek(
           matchWeight: Math.min(5, comp.matchWeight * rivalryMult),
           stadiumCapacity: getEffectiveStadiumCapacity(homeStadium),
           pitchCondition: homeStadium.pitchCondition,
+          maxSubstitutions: save.database.manifest.eraRules.maxSubstitutions,
           mode: 'fast',
         },
       },
@@ -325,6 +334,7 @@ export function advanceWeek(
   }
 
   progressLiveTournaments(save, rng);
+  progressDeclarativeCompetitions(save, rng);
   evaluateManagerDismissals(save, rng);
 
   for (const mgr of save.database.managers) {

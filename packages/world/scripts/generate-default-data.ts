@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SCHEMA_VERSION } from '@misterfc/engine';
-import { calculatePlayerAbility } from '../src/index.js';
+import { DEFAULT_ERA_RULES, calculatePlayerAbility } from '../src/index.js';
 import { BRAZIL_REAL_ROSTERS } from './brazil-real-rosters.js';
 import type {
   Club,
@@ -251,6 +251,10 @@ const manifest: DatabaseManifest = {
   packId: 'default_br',
   packName: 'MisterFC Mundo (Europa & America do Sul)',
   author: 'MisterFC',
+  startYear: 2026,
+  isOfficialBase: false,
+  badgeFormat: 'png',
+  eraRules: DEFAULT_ERA_RULES,
   countries: [
     // America do Sul (10 - CONMEBOL)
     { id: 'country_bra', name: 'Brasil', code: 'BRA', continent: 'americaSul' },
@@ -702,7 +706,9 @@ const competitions: CompetitionRule[] = [
     matchWeight: 1.2,
     clubIds: paulistaClubIds,
     qualificationZones: [],
-    cupStages: [],
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [],
   },
   {
     id: 'comp_carioca',
@@ -717,7 +723,9 @@ const competitions: CompetitionRule[] = [
     matchWeight: 1.2,
     clubIds: cariocaClubIds,
     qualificationZones: [],
-    cupStages: [],
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [],
   },
   // Regionais (Semanas 1-8)
   {
@@ -732,7 +740,9 @@ const competitions: CompetitionRule[] = [
     matchWeight: 1.3,
     clubIds: nordesteClubIds,
     qualificationZones: [],
-    cupStages: [],
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [],
   },
   {
     id: 'comp_copa_sul_minas',
@@ -746,7 +756,9 @@ const competitions: CompetitionRule[] = [
     matchWeight: 1.3,
     clubIds: sulMinasClubIds,
     qualificationZones: [],
-    cupStages: [],
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [],
   },
   // Ligas Nacionais (Semanas 10-51)
   {
@@ -792,7 +804,9 @@ const competitions: CompetitionRule[] = [
       promotionPlayoffSpots: 0,
       relegationTargetCompetitionId: 'comp_brasileirao_b',
     },
-    cupStages: [],
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [],
   },
   {
     id: 'comp_brasileirao_b',
@@ -815,7 +829,9 @@ const competitions: CompetitionRule[] = [
         colorCode: 'blue',
       },
     ],
-    cupStages: [],
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [],
   },
   ...SA_LEAGUE_CONFIGS.map((lg): CompetitionRule => ({
     id: lg.id,
@@ -852,7 +868,9 @@ const competitions: CompetitionRule[] = [
         colorCode: 'yellow',
       },
     ],
-    cupStages: [],
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [],
   })),
   ...EU_LEAGUE_CONFIGS.map((lg): CompetitionRule => ({
     id: lg.id,
@@ -889,7 +907,9 @@ const competitions: CompetitionRule[] = [
         colorCode: 'yellow',
       },
     ],
-    cupStages: [],
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [],
   })),
   // Copas Nacionais Europeias (Dinamicas 8 clubes -> Quartas / Semifinal / Final)
   ...EU_LEAGUE_CONFIGS.map((lg): CompetitionRule => ({
@@ -911,7 +931,9 @@ const competitions: CompetitionRule[] = [
         colorCode: 'yellow',
       },
     ],
-    cupStages: [
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [
       {
         stageNumber: 1,
         name: 'Quartas de Final',
@@ -958,7 +980,9 @@ const competitions: CompetitionRule[] = [
         colorCode: 'blue',
       },
     ],
-    cupStages: [
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [
       {
         stageNumber: 1,
         name: 'Primeira Fase',
@@ -1031,7 +1055,9 @@ const competitions: CompetitionRule[] = [
       'club_ind_del_valle',
     ],
     qualificationZones: [],
-    cupStages: [
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [
       {
         stageNumber: 1,
         name: 'Oitavas de Final',
@@ -1096,7 +1122,9 @@ const competitions: CompetitionRule[] = [
       'club_emelec',
     ],
     qualificationZones: [],
-    cupStages: [
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [
       {
         stageNumber: 1,
         name: 'Oitavas de Final',
@@ -1160,7 +1188,9 @@ const competitions: CompetitionRule[] = [
       'club_atalanta',
     ],
     qualificationZones: [],
-    cupStages: [
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [
       {
         stageNumber: 1,
         name: 'Oitavas de Final',
@@ -1225,7 +1255,9 @@ const competitions: CompetitionRule[] = [
       'club_nice',
     ],
     qualificationZones: [],
-    cupStages: [
+    stages: [],
+  usePromedioRelegation: false,
+  cupStages: [
       {
         stageNumber: 1,
         name: 'Oitavas de Final',

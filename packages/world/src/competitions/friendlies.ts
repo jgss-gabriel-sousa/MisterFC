@@ -44,6 +44,8 @@ export function generateFriendlyTournamentFixtures(
     clubIds: [...clubIds],
     qualificationZones: [],
     cupStages: [],
+    stages: [],
+    usePromedioRelegation: false,
   };
 
   return generateRoundRobinFixtures(rule, year, startWeek);

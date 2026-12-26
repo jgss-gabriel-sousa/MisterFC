@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_ERA_RULES } from '../src/index.js';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION, createMatchSession } from '@misterfc/engine';
 import {
@@ -209,6 +210,10 @@ function createMiniLeaguePack(): DatabasePack {
       packId: 'mini_pack',
       packName: 'Mini Pack',
       author: 'Test',
+      startYear: 2026,
+      isOfficialBase: false,
+      badgeFormat: 'auto',
+      eraRules: DEFAULT_ERA_RULES,
       countries: [{ id: 'country_bra', name: 'Brasil', code: 'BRA', continent: 'americaSul' }],
     },
     competitions: [
@@ -225,6 +230,8 @@ function createMiniLeaguePack(): DatabasePack {
         tiebreakers: ['points', 'wins', 'goalDiff', 'goalsFor'],
         qualificationZones: [],
         cupStages: [],
+        stages: [],
+        usePromedioRelegation: false,
         matchWeight: 1,
       },
     ],

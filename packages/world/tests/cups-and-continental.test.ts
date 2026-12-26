@@ -134,6 +134,8 @@ describe('copas, continentais, estaduais e amistosos', () => {
         { fromRank: 5, toRank: 6, targetCompetitionId: 'comp_sul_americana', stage: 'group', colorCode: 'yellow' },
       ],
       cupStages: [],
+      stages: [],
+      usePromedioRelegation: false,
     };
     const standings = computeLeagueStandings(league, []);
     // c1 (campeao da copa) ja esta no G-3 -> deve abrir vaga extra para c7 na Sul-Americana
@@ -154,6 +156,8 @@ describe('copas, continentais, estaduais e amistosos', () => {
       matchWeight: 2.5,
       clubIds: ['c1', 'c2', 'c3', 'c4'],
       qualificationZones: [],
+      stages: [],
+      usePromedioRelegation: false,
       cupStages: [
         {
           stageNumber: 1,
@@ -218,6 +222,8 @@ describe('copas, continentais, estaduais e amistosos', () => {
         clubIds: clubs.filter((c) => c.stateCode === 'SP').map((c) => c.id),
         qualificationZones: [],
         cupStages: [],
+        stages: [],
+        usePromedioRelegation: false,
       },
       {
         id: 'comp_carioca',
@@ -232,6 +238,8 @@ describe('copas, continentais, estaduais e amistosos', () => {
         clubIds: clubs.filter((c) => c.stateCode === 'RJ').map((c) => c.id),
         qualificationZones: [],
         cupStages: [],
+        stages: [],
+        usePromedioRelegation: false,
       },
     ];
 
@@ -271,6 +279,8 @@ describe('copas, continentais, estaduais e amistosos', () => {
       matchWeight: 2,
       clubIds: clubs20.slice(0, 12).map((c) => c.id),
       qualificationZones: [],
+      stages: [],
+      usePromedioRelegation: false,
       cupStages: [
         { stageNumber: 1, name: 'Primeira Fase', legs: 1, tieResolution: 'awayAdvances', splitGateRevenue: true, neutralVenue: false },
         { stageNumber: 2, name: 'Oitavas de Final', legs: 1, tieResolution: 'penalties', splitGateRevenue: true, neutralVenue: false },
@@ -335,6 +345,8 @@ describe('copas, continentais, estaduais e amistosos', () => {
         { fromRank: 5, toRank: 6, targetCompetitionId: 'comp_europa_league', stage: 'group', colorCode: 'yellow' },
       ],
       cupStages: [],
+      stages: [],
+      usePromedioRelegation: false,
     }));
 
     const entries = leagues.map((league) => ({
@@ -383,6 +395,8 @@ describe('copas, continentais, estaduais e amistosos', () => {
       matchWeight: 2.8,
       clubIds: championsPool,
       qualificationZones: [],
+      stages: [],
+      usePromedioRelegation: false,
       cupStages: [
         { stageNumber: 1, name: 'Oitavas', legs: 2, tieResolution: 'aggregateThenPenalties', splitGateRevenue: false, neutralVenue: false, dropDownToCompetitionId: 'comp_europa_league' },
         { stageNumber: 2, name: 'Quartas', legs: 2, tieResolution: 'aggregateThenPenalties', splitGateRevenue: false, neutralVenue: false },

@@ -1,3 +1,4 @@
+import { DEFAULT_ERA_RULES } from '../src/index.js';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION, createSeededRng } from '@misterfc/engine';
 import {
@@ -143,6 +144,10 @@ function makeMarketSave(): SaveGame {
       packId: 'market_test',
       packName: 'Market Test',
       author: 'MisterFC',
+      startYear: 2026,
+      isOfficialBase: false,
+      badgeFormat: 'auto',
+      eraRules: DEFAULT_ERA_RULES,
       countries: [{ id: 'country_bra', name: 'Brasil', code: 'BRA', continent: 'americaSul' }],
     },
     competitions: [
@@ -160,6 +165,8 @@ function makeMarketSave(): SaveGame {
         clubIds: ['club_a', 'club_b', 'club_c'],
         qualificationZones: [],
         cupStages: [],
+        stages: [],
+        usePromedioRelegation: false,
       },
     ],
     clubs,

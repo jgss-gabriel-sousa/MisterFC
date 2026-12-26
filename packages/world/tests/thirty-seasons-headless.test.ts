@@ -1,4 +1,5 @@
 import { performance } from 'node:perf_hooks';
+import { DEFAULT_ERA_RULES } from '../src/index.js';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION } from '@misterfc/engine';
 import {
@@ -159,6 +160,10 @@ function createTwoDivisionWorld(): DatabasePack {
       packId: 'pack_30_seasons',
       packName: 'Pack 30 Temporadas',
       author: 'MisterFC',
+      startYear: 2026,
+      isOfficialBase: false,
+      badgeFormat: 'auto',
+      eraRules: DEFAULT_ERA_RULES,
       countries: [{ id: 'country_bra', name: 'Brasil', code: 'BRA', continent: 'americaSul' }],
     },
     competitions: [
@@ -185,6 +190,8 @@ function createTwoDivisionWorld(): DatabasePack {
           promotionPlayoffSpots: 0,
         },
         cupStages: [],
+        stages: [],
+        usePromedioRelegation: false,
       },
       {
         id: 'comp_div_2',
@@ -200,6 +207,8 @@ function createTwoDivisionWorld(): DatabasePack {
         clubIds: clubs.slice(8, 16).map((c) => c.id),
         qualificationZones: [],
         cupStages: [],
+        stages: [],
+        usePromedioRelegation: false,
       },
       {
         id: 'comp_copa',
@@ -212,6 +221,8 @@ function createTwoDivisionWorld(): DatabasePack {
         matchWeight: 2,
         clubIds: clubs.slice(0, 8).map((c) => c.id),
         qualificationZones: [],
+        stages: [],
+        usePromedioRelegation: false,
         cupStages: [
           { stageNumber: 1, name: 'Quartas', legs: 1, tieResolution: 'awayAdvances', splitGateRevenue: true, neutralVenue: false },
           { stageNumber: 2, name: 'Semi', legs: 1, tieResolution: 'penalties', splitGateRevenue: true, neutralVenue: false },
@@ -229,6 +240,8 @@ function createTwoDivisionWorld(): DatabasePack {
         matchWeight: 2.5,
         clubIds: clubs.slice(0, 4).map((c) => c.id),
         qualificationZones: [],
+        stages: [],
+        usePromedioRelegation: false,
         cupStages: [
           { stageNumber: 1, name: 'Semi', legs: 2, tieResolution: 'aggregateThenPenalties', splitGateRevenue: false, neutralVenue: false },
           { stageNumber: 2, name: 'Final', legs: 1, tieResolution: 'penalties', splitGateRevenue: true, neutralVenue: true },

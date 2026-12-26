@@ -1,3 +1,4 @@
+import { DEFAULT_ERA_RULES } from '../src/index.js';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION, createSeededRng } from '@misterfc/engine';
 import {
@@ -151,6 +152,10 @@ function makePack(clubs: Club[], extraPlayers: Player[]): DatabasePack {
       packId: 'evo_test',
       packName: 'Evo Test',
       author: 'MisterFC',
+      startYear: 2026,
+      isOfficialBase: false,
+      badgeFormat: 'auto',
+      eraRules: DEFAULT_ERA_RULES,
       countries: [{ id: 'country_bra', name: 'Brasil', code: 'BRA', continent: 'americaSul' }],
     },
     competitions: [
@@ -168,6 +173,8 @@ function makePack(clubs: Club[], extraPlayers: Player[]): DatabasePack {
         clubIds: clubs.map((c) => c.id),
         qualificationZones: [],
         cupStages: [],
+        stages: [],
+        usePromedioRelegation: false,
       },
     ],
     clubs,

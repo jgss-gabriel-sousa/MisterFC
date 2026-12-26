@@ -10,7 +10,20 @@ interface NamePool {
   last: ReadonlyArray<string>;
 }
 
-const DEFAULT_LATAM_NAME_POOL: NamePool = {
+const BRASIL_NAME_POOL: NamePool = {
+  first: [
+    'Lucas', 'Gabriel', 'Matheus', 'Rafael', 'Pedro', 'Bruno', 'Gustavo', 'Thiago',
+    'Leonardo', 'Felipe', 'Igor', 'Caio', 'Vitor', 'Danilo', 'Rodrigo', 'Eduardo',
+    'Henrique', 'Breno', 'Renato', 'Fabio',
+  ],
+  last: [
+    'Silva', 'Santos', 'Oliveira', 'Souza', 'Pereira', 'Costa', 'Almeida', 'Ferreira',
+    'Ribeiro', 'Carvalho', 'Gomes', 'Martins', 'Rocha', 'Barbosa', 'Mendes', 'Teixeira',
+    'Nunes', 'Moura', 'Castro', 'Duarte',
+  ],
+};
+
+const RIOPLATENSE_NAME_POOL: NamePool = {
   first: [
     'Santiago', 'Mateo', 'Facundo', 'Lautaro', 'Julian', 'Agustin', 'Franco', 'Joaquin',
     'Nicolas', 'Emiliano', 'Maximiliano', 'Ignacio', 'Sebastian', 'Tomas', 'Rodrigo', 'Diego',
@@ -21,67 +34,267 @@ const DEFAULT_LATAM_NAME_POOL: NamePool = {
   ],
 };
 
+const ANDINO_NAME_POOL: NamePool = {
+  first: [
+    'Andres', 'Camilo', 'Brayan', 'Jhon', 'Cristian', 'Esteban', 'Oscar', 'Fabian',
+    'Nelson', 'Willy', 'Edwin', 'Mauricio', 'Renzo', 'Alvaro', 'Darwin', 'Hector',
+  ],
+  last: [
+    'Rojas', 'Vargas', 'Castillo', 'Herrera', 'Quintero', 'Salazar', 'Paredes', 'Reyes',
+    'Ramirez', 'Cardenas', 'Mendoza', 'Guerrero', 'Aguilar', 'Ortega', 'Valdez', 'Chavez',
+  ],
+};
+
+const MEXICO_CARIBE_NAME_POOL: NamePool = {
+  first: [
+    'Erick', 'Luis', 'Jorge', 'Javier', 'Jesus', 'Cesar', 'Hector', 'Angel',
+    'Omar', 'Raul', 'Alan', 'Diego', 'Ivan', 'Marco', 'Kevin', 'Bryan',
+  ],
+  last: [
+    'Hernandez', 'Garcia', 'Jimenez', 'Vega', 'Delgado', 'Campos', 'Cruz', 'Ramos',
+    'Fuentes', 'Escobar', 'Montoya', 'Pacheco', 'Nunez', 'Salgado', 'Rivas', 'Bustos',
+  ],
+};
+
+const BRITISH_NAME_POOL: NamePool = {
+  first: [
+    'Callum', 'Oliver', 'Mason', 'Lewis', 'Connor', 'Nathan', 'Owen', 'Ben',
+    'Liam', 'Sam', 'Charlie', 'Ryan', 'George', 'Dylan', 'Alex', 'Toby',
+  ],
+  last: [
+    'Clarke', 'Taylor', 'Bennett', 'Hughes', 'Morgan', 'Foster', 'Ward', 'Carter',
+    'Turner', 'Cooper', 'Baker', 'Brooks', 'Hayes', 'Mitchell', 'Parker', 'Grant',
+  ],
+};
+
+const ANGLO_NORTH_OCEANIA_POOL: NamePool = {
+  first: [
+    'Tyler', 'Caleb', 'Jordan', 'Ethan', 'Noah', 'Gavin', 'Logan', 'Hunter',
+    'Cole', 'Blake', 'Austin', 'Devon', 'Mitch', 'Cameron', 'Lachlan', 'Hamish',
+  ],
+  last: [
+    'Reynolds', 'Brooks', 'Sanders', 'Price', 'Russell', 'Griffin', 'Reed', 'Bailey',
+    'Coleman', 'Powell', 'Henderson', 'Watson', 'Campbell', 'Stewart', 'Fraser', 'Kelly',
+  ],
+};
+
+const HISPANIC_NAME_POOL: NamePool = {
+  first: [
+    'Alejandro', 'Pablo', 'Carlos', 'Sergio', 'Iker', 'Adrian', 'Ruben', 'Mario',
+    'Javier', 'Victor', 'Hugo', 'Daniel', 'Raul', 'Marcos', 'Aitor', 'Unai',
+  ],
+  last: [
+    'Navarro', 'Romero', 'Serrano', 'Molina', 'Suarez', 'Blanco', 'Ortega', 'Dominguez',
+    'Rubio', 'Nunez', 'Garrido', 'Calvo', 'Iglesias', 'Gil', 'Prieto', 'Pascual',
+  ],
+};
+
+const PORTUGAL_NAME_POOL: NamePool = {
+  first: [
+    'Diogo', 'Tiago', 'Rui', 'Nuno', 'Andre', 'Goncalo', 'Miguel', 'Ricardo',
+    'Joao', 'Duarte', 'Afonso', 'Vasco', 'Martim', 'Tomas', 'Bernardo', 'Francisco',
+  ],
+  last: [
+    'Monteiro', 'Moreira', 'Pinto', 'Correia', 'Sousa', 'Marques', 'Lopes', 'Neves',
+    'Nogueira', 'Machado', 'Azevedo', 'Fonseca', 'Coelho', 'Tavares', 'Cunha', 'Borges',
+  ],
+};
+
+const ITALY_NAME_POOL: NamePool = {
+  first: [
+    'Nicolo', 'Federico', 'Alessandro', 'Lorenzo', 'Matteo', 'Davide', 'Andrea', 'Giacomo',
+    'Marco', 'Riccardo', 'Samuele', 'Francesco', 'Luca', 'Stefano', 'Pietro', 'Simone',
+  ],
+  last: [
+    'Rossi', 'Russo', 'Ferrari', 'Esposito', 'Bianchi', 'Romano', 'Colombo', 'Ricci',
+    'Marino', 'Greco', 'Bruno', 'Gallo', 'Conti', 'De Luca', 'Rizzo', 'Lombardi',
+  ],
+};
+
+const GERMAN_NAME_POOL: NamePool = {
+  first: [
+    'Lukas', 'Maximilian', 'Tobias', 'Stefan', 'Jonas', 'Philipp', 'Fabian', 'Niklas',
+    'Jan', 'Timo', 'Felix', 'Simon', 'Marvin', 'Patrick', 'Sebastian', 'Moritz',
+  ],
+  last: [
+    'Mueller', 'Schmidt', 'Schneider', 'Fischer', 'Weber', 'Meyer', 'Wagner', 'Becker',
+    'Schulz', 'Hoffmann', 'Koch', 'Bauer', 'Richter', 'Klein', 'Wolf', 'Neumann',
+  ],
+};
+
+const FRENCH_NAME_POOL: NamePool = {
+  first: [
+    'Julien', 'Romain', 'Clement', 'Maxime', 'Baptiste', 'Thomas', 'Florian', 'Damien',
+    'Quentin', 'Kevin', 'Vincent', 'Mathieu', 'Loic', 'Benoit', 'Cedric', 'Sebastien',
+  ],
+  last: [
+    'Martin', 'Bernard', 'Dubois', 'Thomas', 'Robert', 'Richard', 'Petit', 'Durand',
+    'Leroy', 'Moreau', 'Simon', 'Laurent', 'Lefebvre', 'Michel', 'Roux', 'Girard',
+  ],
+};
+
+const DUTCH_NAME_POOL: NamePool = {
+  first: [
+    'Daan', 'Bram', 'Sem', 'Thijs', 'Stijn', 'Sander', 'Jeroen', 'Wouter',
+    'Bas', 'Ruben', 'Martijn', 'Niels', 'Rick', 'Jordi', 'Sven', 'Kevin',
+  ],
+  last: [
+    'De Jong', 'Jansen', 'De Vries', 'Van Dijk', 'Bakker', 'Visser', 'Smit', 'Meijer',
+    'De Boer', 'Mulder', 'De Groot', 'Bos', 'Vos', 'Peters', 'Hendriks', 'Koster',
+  ],
+};
+
+const NORDIC_NAME_POOL: NamePool = {
+  first: [
+    'Mikkel', 'Anders', 'Kasper', 'Erik', 'Oskar', 'Viktor', 'Filip', 'Henrik',
+    'Jonas', 'Martin', 'Sander', 'Tobias', 'Emil', 'Lukas', 'Niklas', 'Rasmus',
+  ],
+  last: [
+    'Hansen', 'Nielsen', 'Jensen', 'Larsson', 'Andersson', 'Johansson', 'Olsson', 'Berg',
+    'Solberg', 'Bakke', 'Lindqvist', 'Svensson', 'Holm', 'Dahl', 'Nyman', 'Strand',
+  ],
+};
+
+const SLAVIC_EAST_NAME_POOL: NamePool = {
+  first: [
+    'Luka', 'Marko', 'Ivan', 'Nikola', 'Stefan', 'Filip', 'Tomas', 'Jakub',
+    'Piotr', 'Marek', 'Andrij', 'Oleh', 'Davor', 'Goran', 'Milan', 'Matej',
+  ],
+  last: [
+    'Kovacic', 'Novak', 'Horvat', 'Babic', 'Petrovic', 'Kowalski', 'Nowak', 'Wisniewski',
+    'Dvorak', 'Svoboda', 'Kolar', 'Shevchenko', 'Kovalenko', 'Bondarenko', 'Popovic', 'Jovanovic',
+  ],
+};
+
+const TURKISH_NAME_POOL: NamePool = {
+  first: [
+    'Emre', 'Kerem', 'Burak', 'Ozan', 'Mert', 'Kaan', 'Yusuf', 'Can',
+    'Deniz', 'Arda', 'Eren', 'Furkan', 'Tolga', 'Serkan', 'Umut', 'Berke',
+  ],
+  last: [
+    'Yilmaz', 'Kaya', 'Demir', 'Celik', 'Sahin', 'Yildiz', 'Ozturk', 'Aydin',
+    'Ozdemir', 'Arslan', 'Dogan', 'Kilic', 'Aslan', 'Cetin', 'Kara', 'Koc',
+  ],
+};
+
+const ARABIC_NAME_POOL: NamePool = {
+  first: [
+    'Youssef', 'Karim', 'Mehdi', 'Hakim', 'Tarik', 'Nabil', 'Samir', 'Omar',
+    'Amine', 'Rami', 'Walid', 'Faisal', 'Salman', 'Khalid', 'Nasser', 'Majed',
+  ],
+  last: [
+    'Benali', 'Mansour', 'Haddad', 'Farah', 'Nassar', 'Al-Harbi', 'Al-Qahtani', 'Al-Dawsari',
+    'Sabry', 'El-Sayed', 'Hassan', 'Ibrahim', 'Tazi', 'Berrada', 'Khalfan', 'Zaki',
+  ],
+};
+
+const IRAN_NAME_POOL: NamePool = {
+  first: [
+    'Ali', 'Reza', 'Amir', 'Hossein', 'Saeed', 'Milad', 'Omid', 'Vahid',
+    'Ehsan', 'Majid', 'Pouya', 'Armin', 'Navid', 'Farhad', 'Kaveh', 'Saman',
+  ],
+  last: [
+    'Mohammadi', 'Hosseini', 'Ahmadi', 'Karimi', 'Rezaei', 'Moradi', 'Rahimi', 'Jafari',
+    'Sadeghi', 'Kiani', 'Gholami', 'Teymourian', 'Azizi', 'Bagheri', 'Hosseinpour', 'Nouri',
+  ],
+};
+
+const AFRICA_SUB_NAME_POOL: NamePool = {
+  first: [
+    'Kofi', 'Kwame', 'Samuel', 'Emmanuel', 'Moussa', 'Ibrahima', 'Cheikh', 'Pape',
+    'Sadio', 'Didier', 'Yaya', 'Franck', 'Eric', 'Andre', 'Wilfried', 'Chidi',
+  ],
+  last: [
+    'Diallo', 'Traore', 'Diop', 'Ndiaye', 'Mensah', 'Boateng', 'Appiah', 'Okafor',
+    'Nwosu', 'Eze', 'Koulibaly', 'Cisse', 'Bamba', 'Kone', 'Kamara', 'Balde',
+  ],
+};
+
+const ANGOLA_NAME_POOL: NamePool = {
+  first: [
+    'Wilson', 'Gelson', 'Zito', 'Ary', 'Fredy', 'Bastos', 'Kialonda', 'Domingos',
+    'Manuel', 'Antonio', 'Carlos', 'Helder', 'Paulo', 'Nuno', 'Toto', 'Benvindo',
+  ],
+  last: [
+    'Gaspar', 'Quissanga', 'Cabamba', 'Kanga', 'Mabululu', 'Nteka', 'Show', 'Dala',
+    'Pedro', 'Costa', 'Fernandes', 'Baptista', 'Mateus', 'Carneiro', 'Gomes', 'Santos',
+  ],
+};
+
+const JAPAN_NAME_POOL: NamePool = {
+  first: [
+    'Haruto', 'Sota', 'Ren', 'Yuto', 'Riku', 'Takumi', 'Kaito', 'Shota',
+    'Daiki', 'Kenta', 'Ryo', 'Yuji', 'Kazuki', 'Naoki', 'Taro', 'Hayato',
+  ],
+  last: [
+    'Sato', 'Suzuki', 'Takahashi', 'Tanaka', 'Watanabe', 'Ito', 'Yamamoto', 'Nakamura',
+    'Kobayashi', 'Kato', 'Yoshida', 'Yamada', 'Sasaki', 'Yamaguchi', 'Matsumoto', 'Inoue',
+  ],
+};
+
+const KOREA_NAME_POOL: NamePool = {
+  first: [
+    'Min-jun', 'Seo-jun', 'Do-yun', 'Ji-hoon', 'Hyun-woo', 'Jun-seo', 'Seung-min', 'Tae-hyun',
+    'Dong-hyun', 'Sung-min', 'Jae-sung', 'Woo-young', 'Sang-ho', 'Kang-in', 'Hyeon-u', 'Ki-sung',
+  ],
+  last: [
+    'Kim', 'Lee', 'Park', 'Choi', 'Jung', 'Kang', 'Cho', 'Yoon',
+    'Jang', 'Lim', 'Han', 'Oh', 'Seo', 'Shin', 'Kwon', 'Hwang',
+  ],
+};
+
+const DEFAULT_LATAM_NAME_POOL: NamePool = RIOPLATENSE_NAME_POOL;
+
 const NAME_POOLS_BY_COUNTRY: Readonly<Record<string, NamePool>> = {
-  country_bra: {
-    first: [
-      'Lucas', 'Gabriel', 'Matheus', 'Rafael', 'Pedro', 'Bruno', 'Gustavo', 'Thiago',
-      'Leonardo', 'Felipe', 'Igor', 'Caio', 'Vitor', 'Danilo', 'Rodrigo', 'Eduardo',
-    ],
-    last: [
-      'Silva', 'Santos', 'Oliveira', 'Souza', 'Pereira', 'Costa', 'Almeida', 'Ferreira',
-      'Ribeiro', 'Carvalho', 'Gomes', 'Martins', 'Rocha', 'Barbosa', 'Mendes', 'Teixeira',
-    ],
-  },
-  country_eng: {
-    first: [
-      'Harry', 'Jude', 'Bukayo', 'Phil', 'Declan', 'Cole', 'Jack', 'Trent',
-      'Mason', 'Marcus', 'Callum', 'Ollie', 'Luke', 'Reece', 'Jordan', 'Lewis',
-    ],
-    last: [
-      'Kane', 'Bellingham', 'Walker', 'Stones', 'Rice', 'Foden', 'Palmer', 'Bowen',
-      'Watkins', 'Grealish', 'Trippier', 'Ward', 'Clarke', 'Taylor', 'Bennett', 'Hughes',
-    ],
-  },
-  country_esp: {
-    first: [
-      'Rodri', 'Pedri', 'Gavi', 'Lamine', 'Alvaro', 'Dani', 'Mikel', 'Ferran',
-      'Nico', 'Marc', 'Iago', 'Pablo', 'Carlos', 'Unai', 'Sergio', 'Aleix',
-    ],
-    last: [
-      'Hernandez', 'Morata', 'Olmo', 'Merino', 'Oyarzabal', 'Torres', 'Williams', 'Ruiz',
-      'Simon', 'Laporte', 'Navas', 'Grimaldo', 'Cubarsi', 'Baena', 'Soler', 'Gaya',
-    ],
-  },
-  country_ita: {
-    first: [
-      'Nicolo', 'Federico', 'Alessandro', 'Gianluigi', 'Lorenzo', 'Matteo', 'Davide', 'Andrea',
-      'Giacomo', 'Marco', 'Riccardo', 'Samuele', 'Francesco', 'Luca', 'Stefano', 'Pietro',
-    ],
-    last: [
-      'Barella', 'Bastoni', 'Chiesa', 'Donnarumma', 'Pellegrini', 'Dimarco', 'Frattesi', 'Raspadori',
-      'Scamacca', 'Calafiori', 'Tonali', 'Ricci', 'Bellanova', 'Locatelli', 'Acerbi', 'Mancini',
-    ],
-  },
-  country_ger: {
-    first: [
-      'Jamal', 'Florian', 'Joshua', 'Kai', 'Ilkay', 'Antonio', 'Leroy', 'Serge',
-      'Leon', 'Nico', 'Julian', 'Robert', 'Jonathan', 'David', 'Pascal', 'Maximilian',
-    ],
-    last: [
-      'Musiala', 'Wirtz', 'Kimmich', 'Havertz', 'Gundogan', 'Rudiger', 'Sane', 'Gnabry',
-      'Goretzka', 'Schlotterbeck', 'Brandt', 'Andrich', 'Tah', 'Raum', 'Gross', 'Beier',
-    ],
-  },
-  country_fra: {
-    first: [
-      'Kylian', 'Antoine', 'Ousmane', 'Aurelien', 'Eduardo', 'William', 'Jules', 'Theo',
-      'Olivier', 'Marcus', 'Randal', 'Bradley', 'Adrien', 'Ibrahima', 'Benjamin', 'Lucas',
-    ],
-    last: [
-      'Mbappe', 'Griezmann', 'Dembele', 'Tchouameni', 'Camavinga', 'Saliba', 'Kounde', 'Hernandez',
-      'Giroud', 'Thuram', 'Barcola', 'Rabiot', 'Konate', 'Pavard', 'Maignan', 'Fofana',
-    ],
-  },
+  country_bra: BRASIL_NAME_POOL,
+  country_arg: RIOPLATENSE_NAME_POOL,
+  country_uru: RIOPLATENSE_NAME_POOL,
+  country_par: RIOPLATENSE_NAME_POOL,
+  country_col: ANDINO_NAME_POOL,
+  country_chi: ANDINO_NAME_POOL,
+  country_ecu: ANDINO_NAME_POOL,
+  country_per: ANDINO_NAME_POOL,
+  country_ven: ANDINO_NAME_POOL,
+  country_bol: ANDINO_NAME_POOL,
+  country_eng: BRITISH_NAME_POOL,
+  country_sco: BRITISH_NAME_POOL,
+  country_esp: HISPANIC_NAME_POOL,
+  country_por: PORTUGAL_NAME_POOL,
+  country_ita: ITALY_NAME_POOL,
+  country_ger: GERMAN_NAME_POOL,
+  country_aut: GERMAN_NAME_POOL,
+  country_sui: GERMAN_NAME_POOL,
+  country_fra: FRENCH_NAME_POOL,
+  country_bel: FRENCH_NAME_POOL,
+  country_ned: DUTCH_NAME_POOL,
+  country_den: NORDIC_NAME_POOL,
+  country_swe: NORDIC_NAME_POOL,
+  country_nor: NORDIC_NAME_POOL,
+  country_cro: SLAVIC_EAST_NAME_POOL,
+  country_srb: SLAVIC_EAST_NAME_POOL,
+  country_pol: SLAVIC_EAST_NAME_POOL,
+  country_ukr: SLAVIC_EAST_NAME_POOL,
+  country_cze: SLAVIC_EAST_NAME_POOL,
+  country_tur: TURKISH_NAME_POOL,
+  country_mex: MEXICO_CARIBE_NAME_POOL,
+  country_crc: MEXICO_CARIBE_NAME_POOL,
+  country_jam: MEXICO_CARIBE_NAME_POOL,
+  country_usa: ANGLO_NORTH_OCEANIA_POOL,
+  country_can: ANGLO_NORTH_OCEANIA_POOL,
+  country_aus: ANGLO_NORTH_OCEANIA_POOL,
+  country_nzl: ANGLO_NORTH_OCEANIA_POOL,
+  country_mar: ARABIC_NAME_POOL,
+  country_egy: ARABIC_NAME_POOL,
+  country_ksa: ARABIC_NAME_POOL,
+  country_irn: IRAN_NAME_POOL,
+  country_sen: AFRICA_SUB_NAME_POOL,
+  country_nga: AFRICA_SUB_NAME_POOL,
+  country_civ: AFRICA_SUB_NAME_POOL,
+  country_cmr: AFRICA_SUB_NAME_POOL,
+  country_gha: AFRICA_SUB_NAME_POOL,
+  country_ang: ANGOLA_NAME_POOL,
+  country_jpn: JAPAN_NAME_POOL,
+  country_kor: KOREA_NAME_POOL,
 };
 
 const AUTO_SQUAD_TEMPLATE: ReadonlyArray<{ position: PrimaryPosition; isStarter: boolean }> = [

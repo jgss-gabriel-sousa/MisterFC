@@ -1,6 +1,7 @@
 import type {
   CalendarFixture,
   CompetitionRule,
+  PointsSystem,
   TiebreakerRule,
 } from '../schemas/index.js';
 
@@ -15,6 +16,7 @@ export interface LeagueStandingRow {
   goalsAgainst: number;
   goalDiff: number;
   points: number;
+  promedio?: number;
   zoneColor?: 'blue' | 'lightBlue' | 'yellow' | 'pink' | 'red' | 'orange';
   qualificationTargetId?: string;
   qualificationStage?: 'group' | 'preliminary' | 'knockout';
@@ -39,20 +41,29 @@ export interface PromotionRelegationResult {
 }
 
 /**
- * Gera jogos de pontos corridos usando algoritmo de Berger (1 ou 2 turnos) com determinismo.
+ * Gera jogos de pontos corridos usando algoritmo de Berger (1, 2 ou 4 turnos) com determinismo.
  */
 export function generateRoundRobinFixtures(
   competition: CompetitionRule,
   year: number,
   startWeek = 1,
   endWeek = 52,
+  options?: {
+    turns?: 1 | 2 | 4;
+    clubIdsOverride?: ReadonlyArray<string>;
+    stageId?: string;
+    stageName?: string;
+  },
 ): CalendarFixture[] {
-  const clubIds = [...competition.clubIds];
+  const clubIds = [...(options?.clubIdsOverride ?? competition.clubIds)];
   if (clubIds.length < 2) {
     return [];
   }
 
-  const turns = competition.roundRobinTurns ?? 2;
+  const turns = options?.turns ?? competition.roundRobinTurns ?? 2;
+  const idPrefix = options?.stageId
+    ? `fix_${competition.id}_${options.stageId}_${year}`
+    : `fix_${competition.id}_${year}`;
   const teams: Array<string | null> = [...clubIds];
   if (teams.length % 2 !== 0) {
     teams.push(null);
@@ -105,7 +116,7 @@ export function generateRoundRobinFixtures(
         const homeClubId = turn % 2 === 0 ? pair.home : pair.away;
         const awayClubId = turn % 2 === 0 ? pair.away : pair.home;
         fixtures.push({
-          id: `fix_${competition.id}_${year}_r${roundNumber}_${seq++}`,
+          id: `${idPrefix}_r${roundNumber}_${seq++}`,
           competitionId: competition.id,
           round: roundNumber,
           week,
@@ -114,6 +125,8 @@ export function generateRoundRobinFixtures(
           neutralVenue: false,
           isKnockout: false,
           played: false,
+          ...(options?.stageId ? { stageId: options.stageId } : {}),
+          ...(options?.stageName ? { stageName: options.stageName } : {}),
         });
       }
     }
@@ -126,6 +139,7 @@ function compareHeadToHead(
   clubA: string,
   clubB: string,
   playedFixtures: ReadonlyArray<CalendarFixture>,
+  pointsSystem: PointsSystem,
 ): number {
   let ptsA = 0;
   let ptsB = 0;
@@ -148,12 +162,12 @@ function compareHeadToHead(
     gdB += goalsB - goalsA;
 
     if (goalsA > goalsB) {
-      ptsA += 3;
+      ptsA += pointsSystem.win;
     } else if (goalsB > goalsA) {
-      ptsB += 3;
+      ptsB += pointsSystem.win;
     } else {
-      ptsA += 1;
-      ptsB += 1;
+      ptsA += pointsSystem.draw;
+      ptsB += pointsSystem.draw;
     }
   }
 
@@ -168,6 +182,7 @@ function compareRowsByRule(
   b: LeagueStandingRow,
   rule: TiebreakerRule,
   playedFixtures: ReadonlyArray<CalendarFixture>,
+  pointsSystem: PointsSystem,
 ): number {
   switch (rule) {
     case 'points':
@@ -179,20 +194,32 @@ function compareRowsByRule(
     case 'goalsFor':
       return b.goalsFor - a.goalsFor;
     case 'headToHead':
-      return compareHeadToHead(a.clubId, b.clubId, playedFixtures);
+      return compareHeadToHead(a.clubId, b.clubId, playedFixtures, pointsSystem);
   }
 }
 
 /**
- * Calcula a classificacao da liga aplicando criterios de desempate e marcadores de zona.
+ * Calcula a classificacao da liga aplicando pontuacao configuravel (2V/3V), desempates,
+ * promedio opcional e marcadores de zona.
  */
 export function computeLeagueStandings(
   competition: CompetitionRule,
   fixtures: ReadonlyArray<CalendarFixture>,
-  options?: { promotionDirectSlots?: number; promotionPlayoffTeams?: number },
+  options?: {
+    promotionDirectSlots?: number;
+    promotionPlayoffTeams?: number;
+    pointsSystem?: PointsSystem;
+    stageId?: string;
+    clubIdsOverride?: ReadonlyArray<string>;
+    promedioByClubId?: ReadonlyMap<string, number>;
+  },
 ): LeagueStandingRow[] {
+  const pointsSystem: PointsSystem = options?.pointsSystem ??
+    competition.pointsSystem ?? { win: 3, draw: 1, loss: 0 };
+  const targetClubIds = options?.clubIdsOverride ?? competition.clubIds;
+
   const rowMap = new Map<string, LeagueStandingRow>();
-  for (const clubId of competition.clubIds) {
+  for (const clubId of targetClubIds) {
     rowMap.set(clubId, {
       clubId,
       position: 1,
@@ -212,7 +239,12 @@ export function computeLeagueStandings(
   }
 
   const playedFixtures = fixtures.filter(
-    (f) => f.competitionId === competition.id && f.played && f.homeGoals !== undefined && f.awayGoals !== undefined,
+    (f) =>
+      f.competitionId === competition.id &&
+      (options?.stageId === undefined || f.stageId === options.stageId) &&
+      f.played &&
+      f.homeGoals !== undefined &&
+      f.awayGoals !== undefined,
   );
 
   for (const f of playedFixtures) {
@@ -233,23 +265,30 @@ export function computeLeagueStandings(
 
     if (hg > ag) {
       home.wins++;
-      home.points += 3;
+      home.points += pointsSystem.win;
       away.losses++;
+      away.points += pointsSystem.loss;
     } else if (ag > hg) {
       away.wins++;
-      away.points += 3;
+      away.points += pointsSystem.win;
       home.losses++;
+      home.points += pointsSystem.loss;
     } else {
       home.draws++;
       away.draws++;
-      home.points += 1;
-      away.points += 1;
+      home.points += pointsSystem.draw;
+      away.points += pointsSystem.draw;
     }
   }
 
   const rows = Array.from(rowMap.values());
   for (const row of rows) {
     row.goalDiff = row.goalsFor - row.goalsAgainst;
+    if (options?.promedioByClubId?.has(row.clubId)) {
+      row.promedio = options.promedioByClubId.get(row.clubId);
+    } else if (row.played > 0) {
+      row.promedio = Math.round((row.points / row.played) * 1000) / 1000;
+    }
   }
 
   const rules: TiebreakerRule[] =
@@ -259,7 +298,7 @@ export function computeLeagueStandings(
 
   rows.sort((a, b) => {
     for (const rule of rules) {
-      const diff = compareRowsByRule(a, b, rule, playedFixtures);
+      const diff = compareRowsByRule(a, b, rule, playedFixtures, pointsSystem);
       if (diff !== 0) {
         return diff;
       }
@@ -281,6 +320,20 @@ export function computeLeagueStandings(
   const promoDirect = options?.promotionDirectSlots ?? 0;
   const promoPlayoff = options?.promotionPlayoffTeams ?? 0;
 
+  // Se usar promedio para rebaixamento, os piores indices de promedio recebem a zona vermelha
+  const promedioRelegationIds = new Set<string>();
+  if (competition.usePromedioRelegation && directRel > 0 && options?.promedioByClubId) {
+    const byPromedioAsc = [...rows].sort(
+      (a, b) =>
+        (a.promedio ?? 0) - (b.promedio ?? 0) ||
+        a.points - b.points ||
+        a.clubId.localeCompare(b.clubId),
+    );
+    for (const r of byPromedioAsc.slice(0, directRel)) {
+      promedioRelegationIds.add(r.clubId);
+    }
+  }
+
   for (let i = 0; i < totalClubs; i++) {
     const row = rows[i]!;
     const pos = i + 1;
@@ -295,7 +348,12 @@ export function computeLeagueStandings(
       }
     }
 
-    if (directRel > 0 && pos > totalClubs - directRel) {
+    if (promedioRelegationIds.size > 0) {
+      if (promedioRelegationIds.has(row.clubId)) {
+        row.isRelegationDirect = true;
+        row.zoneColor = 'red';
+      }
+    } else if (directRel > 0 && pos > totalClubs - directRel) {
       row.isRelegationDirect = true;
       row.zoneColor = 'red';
     } else if (playoffRel > 0 && pos > totalClubs - directRel - playoffRel) {

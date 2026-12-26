@@ -1,6 +1,7 @@
 import {
   filterEligibleStateAndRegionalCompetitions,
   generateRoundRobinFixtures,
+  initializeDeclarativeCompetitions,
   initializeSeasonTournaments,
   type InitializeTournamentsOptions,
 } from '../competitions/index.js';
@@ -31,28 +32,41 @@ export function buildSeasonCalendar(
   const stateRegionalComps = filterEligibleStateAndRegionalCompetitions(
     database.competitions,
     database.clubs,
-  ).filter((c) => (c.type === 'state' || c.type === 'regional') && c.clubIds.length >= 2);
+  ).filter(
+    (c) =>
+      (c.type === 'state' || c.type === 'regional') &&
+      c.clubIds.length >= 2 &&
+      c.stages.length === 0,
+  );
 
   for (const comp of stateRegionalComps) {
-    fixtures.push(...generateRoundRobinFixtures(comp, year, 1, 8));
+    const startW = comp.calendarWindow?.startWeek ?? 1;
+    const endW = comp.calendarWindow?.endWeek ?? 8;
+    fixtures.push(...generateRoundRobinFixtures(comp, year, startW, endW));
   }
 
   const hasStateRegional = stateRegionalComps.length > 0;
-  const leagueStart = hasStateRegional ? 10 : 1;
-  const leagueEnd = hasStateRegional ? 50 : 51;
+  const defaultLeagueStart = hasStateRegional ? 10 : 1;
+  const defaultLeagueEnd = hasStateRegional ? 50 : 51;
 
   for (const comp of database.competitions) {
-    if (comp.type === 'league' && comp.clubIds.length >= 2) {
-      fixtures.push(...generateRoundRobinFixtures(comp, year, leagueStart, leagueEnd));
+    if (comp.type === 'league' && comp.clubIds.length >= 2 && comp.stages.length === 0) {
+      const startW = comp.calendarWindow?.startWeek ?? defaultLeagueStart;
+      const endW = comp.calendarWindow?.endWeek ?? defaultLeagueEnd;
+      fixtures.push(...generateRoundRobinFixtures(comp, year, startW, endW));
     }
   }
 
   const tournamentsInit = initializeSeasonTournaments(database, year, options);
   fixtures.push(...tournamentsInit.fixtures);
 
+  const declarativeInit = initializeDeclarativeCompetitions(database, year, undefined, options);
+  fixtures.push(...declarativeInit.fixtures);
+
   return {
     fixtures,
     tournaments: tournamentsInit.tournaments,
+    stagePipelines: declarativeInit.stagePipelines,
   };
 }
 

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { DEFAULT_ERA_RULES } from '../src/index.js';
 import { describe, expect, it } from 'vitest';
 import { SCHEMA_VERSION } from '@misterfc/engine';
 import {
@@ -214,6 +215,10 @@ describe('habilidade ponderada por posicao e hidratacao hibrida de elenco', () =
         packId: 'empty_clubs_test',
         packName: 'Empty Clubs Test',
         author: 'MisterFC',
+        startYear: 2026,
+        isOfficialBase: false,
+        badgeFormat: 'auto',
+        eraRules: DEFAULT_ERA_RULES,
         countries: [
           { id: 'country_eng', name: 'Inglaterra', code: 'ENG', continent: 'europa' },
           { id: 'country_bra', name: 'Brasil', code: 'BRA', continent: 'americaSul' },
@@ -234,6 +239,8 @@ describe('habilidade ponderada por posicao e hidratacao hibrida de elenco', () =
           clubIds: ['club_empty_eng', 'club_empty_bra'],
           qualificationZones: [],
           cupStages: [],
+          stages: [],
+          usePromedioRelegation: false,
         },
       ],
       clubs: [

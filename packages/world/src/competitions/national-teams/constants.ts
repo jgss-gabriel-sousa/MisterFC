@@ -91,6 +91,36 @@ export const CONTINENT_WORLD_CUP_QUOTAS: Readonly<Partial<Record<Continent, numb
   oceania: 2,
 };
 
+export const WORLD_CUP_QUOTA_PRESETS: Readonly<
+  Record<16 | 24 | 32 | 48, Readonly<Partial<Record<Continent, number>>>>
+> = {
+  16: {
+    europa: 6,
+    americaSul: 4,
+    africa: 2,
+    asia: 2,
+    americaNorte: 1,
+    oceania: 1,
+  },
+  24: {
+    europa: 10,
+    americaSul: 4,
+    africa: 4,
+    asia: 3,
+    americaNorte: 2,
+    oceania: 1,
+  },
+  32: {
+    europa: 13,
+    americaSul: 5,
+    africa: 5,
+    asia: 4,
+    americaNorte: 4,
+    oceania: 1,
+  },
+  48: CONTINENT_WORLD_CUP_QUOTAS,
+};
+
 export const DEFAULT_NATIONAL_TACTICS = {
   formation: '4-3-3',
   postura: 'equilibrado' as const,

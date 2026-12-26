@@ -25,6 +25,7 @@ import {
   generateRoundRobinFixtures,
   type LeagueStandingRow,
 } from './league.js';
+import { resolveDeclarativeFixtureAllowPenalties } from './stage-pipeline.js';
 
 export interface InitializeTournamentsOptions {
   standingsByLeagueId?: ReadonlyMap<string, ReadonlyArray<LeagueStandingRow>>;
@@ -211,6 +212,8 @@ export function generateContinentalGroupFixtures(
       clubIds: [...groupClubs],
       qualificationZones: [],
       cupStages: [],
+      stages: [],
+      usePromedioRelegation: false,
     };
     const rawFixtures = generateRoundRobinFixtures(
       groupRule,
@@ -291,9 +294,9 @@ export function initializeSeasonTournaments(
       ? options!.standingsByLeagueId!
       : buildSeededStandingsFallback(leagues, database.clubs);
 
-  // 1) Copas Nacionais
+  // 1) Copas Nacionais (ignora competicoes com pipeline declarativo stages[])
   for (const comp of database.competitions) {
-    if (comp.type !== 'cup') continue;
+    if (comp.type !== 'cup' || comp.stages.length > 0) continue;
     const participants = resolveDynamicNationalCupParticipants(
       comp,
       database.clubs,
@@ -334,10 +337,10 @@ export function initializeSeasonTournaments(
     };
   }
 
-  // 2) Continentais por continente
+  // 2) Continentais por continente (ignora competicoes com pipeline declarativo stages[])
   const continentalsByRegion = new Map<Continent, CompetitionRule[]>();
   for (const comp of database.competitions) {
-    if (comp.type !== 'continental') continue;
+    if (comp.type !== 'continental' || comp.stages.length > 0) continue;
     const region = inferContinentalRegion(comp, database);
     const list = continentalsByRegion.get(region) ?? [];
     list.push(comp);
@@ -538,6 +541,10 @@ export function resolveFixtureAllowPenalties(
   if (!fixture.isKnockout) {
     return false;
   }
+  const declarativeDecision = resolveDeclarativeFixtureAllowPenalties(save, fixture);
+  if (declarativeDecision !== undefined) {
+    return declarativeDecision;
+  }
   if (fixture.tieId) {
     const tieFixtures = save.season.fixtures.filter((f) => f.tieId === fixture.tieId);
     if (tieFixtures.length > 1) {
@@ -615,8 +622,12 @@ export function progressLiveTournaments(save: SaveGame, rng: SeededRng): void {
           clubIds: groupClubs,
           qualificationZones: [],
           cupStages: [],
+          stages: [],
+          usePromedioRelegation: false,
         };
-        const table = computeLeagueStandings(syntheticRule, gFixtures);
+        const table = computeLeagueStandings(syntheticRule, gFixtures, {
+          pointsSystem: save.database.manifest.eraRules.pointsSystem,
+        });
         groupTables.push(table);
         if (table[2]) {
           thirdPlacedIds.push(table[2].clubId);
@@ -726,6 +737,12 @@ export function progressLiveTournaments(save: SaveGame, rng: SeededRng): void {
           winnerClubId = teamA;
         } else if (teamBGoals > teamAGoals) {
           winnerClubId = teamB;
+        } else if (
+          save.database.manifest.eraRules.awayGoalsRule &&
+          (leg1.awayGoals ?? 0) !== (leg2.awayGoals ?? 0)
+        ) {
+          winnerClubId =
+            (leg1.awayGoals ?? 0) > (leg2.awayGoals ?? 0) ? teamB : teamA;
         } else {
           winnerClubId =
             leg2.penaltyWinnerClubId ??
