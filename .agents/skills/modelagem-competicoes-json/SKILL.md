@@ -14,10 +14,18 @@ Use esta skill nas Fases 0, 3 e 6 do `docs/ROADMAP.md` para garantir um banco de
 
 ## Passo a Passo
 
-### 1. Modelar Schemas Zod com Chaves sem Acento e IDs Estáveis
+### 1. Arquitetura Multi-DB e Schemas de Era (Fase 12)
 1. Centralize os schemas em `packages/world/src/schemas/` com `schemaVersion` obrigatório em todo arquivo JSON raiz.
-2. Use IDs estáveis (`clubId`, `playerId`, `competitionId`, `countryId`) em todas as relações — nunca nome de exibição.
-3. Exemplo de contrato configurável de competição em `packages/world/src/schemas/competition.ts`:
+2. Separe os pacotes em `data/<packDir>/`:
+   - `data/base/` (`packId: "base"`): jogo base fictício, `players.json: []`, `autoGenerateRoster: true`, escudos `.svg`.
+   - `data/real-2026/` (`packId: "real_2026"`): DB real 2026, elencos reais, escudos `.png`.
+   - Templates multi-era (ex.: `data/retro-1994/`): provam regulamentos históricos/alternativos via JSON.
+3. No `manifest.json` (`DatabaseManifestSchema`), configure regras globais da era via `eraRules` (`DatabaseEraRulesSchema`):
+   - `startYear`, `isOfficialBase`, `badgeFormat` (`'svg' | 'png' | 'auto'`).
+   - `pointsSystem` (`{ win: 2 | 3, draw, loss }`), `maxSubstitutions` (`3 | 5`), `awayGoalsRule`, `extraTimeInKnockout`, `foreignPlayerLimit?`.
+   - `nationalTeams` (`NationalTeamCycleConfigSchema`): `worldCupTeams` (`16 | 24 | 32 | 48`), periodicidade/ano-base da Copa e das continentais, `qualifiersOffsetYears`, `nationsLeagueEnabled` e `continentQuotas?`.
+4. Use IDs estáveis (`clubId`, `playerId`, `competitionId`, `countryId`, `stageId`) em todas as relações — nunca nome de exibição.
+5. Exemplo de contrato configurável de competição em `packages/world/src/schemas/competition.ts`:
    ```ts
    import { z } from 'zod';
 
@@ -38,20 +46,23 @@ Use esta skill nas Fases 0, 3 e 6 do `docs/ROADMAP.md` para garantir um banco de
    });
    ```
 
-### 2. Suportar Toda a Matriz de Competições
+### 2. Suportar Toda a Matriz de Competições e Pipeline `stages[]`
 Garanta suporte declarativo via JSON (sem hardcode de nomes de clubes) para:
-- **Ligas Nacionais:** pontos corridos (1 ou 2 turnos), critérios de desempate configuráveis (`points`, `wins`, `goalDiff`, `goalsFor`, `headToHead`), zonas coloridas (`blue` = principal continental, `lightBlue` = pré-continental, `yellow` = Sul-Americana/Europa, `pink` = Conference), rebaixamento direto (mínimo 1 por liga), playoff interligas e mata-mata de acesso (4 times → 1 vaga em semi+final ou 2 vagas em fase única).
-- **Copas Nacionais & Supercopa:** fases mistas (jogo único com vantagem do visitante na 1ª fase, pênaltis na 2ª fase, ida/volta nas seguintes) e Supercopa automática a partir da 2ª temporada.
+- **Pipeline declarativo (`stages[]`):** cada `CompetitionStageSchema` define `id`, `name`, `kind` (`'roundRobin' | 'groups' | 'knockout' | 'swissLeague'`), `calendarWindow` (`{ startWeek, endWeek }`), `qualifiersFrom` (fontes `topN`, `range`, `groupTopN`, `bestThird`, `stageWinners`, `knockoutWinners`) e `dropDownTo` (transferência de eliminados para outra competição).
+- **Formatos suportados:** pontos corridos (1, 2 ou 4 turnos), `ligaComMataMata`, `aperturaClausura` (com final opcional entre campeões), `gruposEMataMata` (grupos + mata-mata ou quadrangular/hexagonal) e `sistemaSuico` (pareamento suíço dinâmico sem repetir confrontos + playoff intermediário + mata-mata).
+- **Ligas Nacionais:** critérios de desempate configuráveis (`points`, `wins`, `goalDiff`, `goalsFor`, `headToHead`), `pointsSystem?` por competição, `usePromedioRelegation` (média de pontos em temporadas recentes), zonas coloridas (`blue`, `lightBlue`, `yellow`, `pink`, `red`, `orange`), rebaixamento direto, playoff interligas e mata-mata de acesso.
+- **Copas Nacionais & Supercopa:** fases mistas (jogo único com vantagem do visitante na 1ª fase, pênaltis na 2ª fase, ida/volta nas seguintes, `awayGoalsRule` opcional) e Supercopa automática a partir da 2ª temporada.
 - **Estaduais & Regionais:** regra declarativa `minClubsRequired: 6` para ativação estadual, fórmulas adaptáveis ao número de times inscritos.
-- **Continentais, Recopa & Mundial:** preliminares + grupos (ex.: 8×4, avançam 2) + mata-mata ida/volta + final em jogo único + vaga automática do campeão + regra `dropDownToCompetitionId` transferindo eliminados para a competição secundária.
-- **Seleções (Fase 6):** Eliminatórias (ano anterior à Copa), Copa do Mundo de 48 seleções (ciclo 4 anos), Copas Continentais (ciclo 2 anos) e Liga das Nações (divisões com acesso/descenso a cada 2 anos).
+- **Continentais, Recopa & Mundial:** preliminares + grupos/suíço + mata-mata ida/volta + final em jogo único + vaga automática do campeão + `dropDownToCompetitionId` / `dropDownTo`.
+- **Seleções:** ciclo, periodicidade, `worldCupTeams` (`16 | 24 | 32 | 48`), `nationsLeagueEnabled` e `continentQuotas` lidos de `manifest.eraRules.nationalTeams`.
 
 ### 3. Implementar Validador de Banco Aberto (`validateDatabase`)
 Valide antes de iniciar qualquer novo jogo ou salvar alterações do Editor Nativo:
 1. Todos os arquivos JSON passam no `.safeParse()` do respectivo schema Zod.
-2. Todas as referências (`clubId`, `playerId`, `competitionId`, `dropDownToCompetitionId`) existem.
-3. **Regra mínima de elenco:** todo clube elegível possui **≥ 1 goleiro e ≥ 11 jogadores de linha** (retornar lista estruturada de erros por `clubId` para destaque em vermelho no Editor).
-4. Escudos opcionais seguem `escudos/<clubId>.png` com fallback seguro.
+2. Todas as referências (`clubId`, `playerId`, `competitionId`, `stadiumId`, `dropDownToCompetitionId`, `qualifiersFrom[].fromStageId`) existem.
+3. **Integridade de pipeline declarativo:** `stage.id` único por competição, ausência de ciclos em `qualifiersFrom` e `dropDownTo`, janelas `calendarWindow` válidas (`startWeek <= endWeek` e etapas dependentes não iniciando antes do fim da origem) e coerência de `groupSize`/`advancePerGroup`/`swissRounds`.
+4. **Regra mínima de elenco:** todo clube elegível possui **≥ 1 goleiro e ≥ 11 jogadores de linha** (exceto `autoGenerateRoster: true` ou elenco vazio para hidratação automática determinística).
+5. Escudos opcionais seguem `escudos/<clubId>.svg` ou `escudos/<clubId>.png` (respeitando `badgeFile`) com fallback seguro.
 
 ### 4. Implementar Compressão Automática de Saves Longos (30+ Temporadas)
 No fechamento de cada temporada `currentSeason`:
