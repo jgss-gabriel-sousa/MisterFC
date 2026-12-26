@@ -47,7 +47,11 @@ function isInternationalCompetition(comp: {
 }
 
 export function StandingsScreen() {
-  const { save, humanClub, humanManager, isUnemployed } = useGame();
+  const { save, humanClub, humanManager, isUnemployed, inspectCompletedMatch } = useGame();
+  const reportFixtureIds = useMemo(
+    () => new Set(save.recentMatchReports.map((r) => r.fixtureId)),
+    [save.recentMatchReports],
+  );
 
   const nextMatchCompId = useMemo(() => {
     if (isUnemployed) {
@@ -676,6 +680,16 @@ export function StandingsScreen() {
                           {a?.shortName ?? f.awayClubId}
                         </span>
                         <ClubBadge club={a} size="xs" />
+                        {reportFixtureIds.has(f.id) && (
+                          <button
+                            type="button"
+                            data-testid={`open-match-center-${f.id}`}
+                            onClick={() => inspectCompletedMatch(f.id)}
+                            className="ml-1 shrink-0 rounded border border-emerald-500/40 bg-emerald-950/40 px-1.5 py-0.5 text-[10px] font-bold text-emerald-300 hover:bg-emerald-900/60"
+                          >
+                            Central
+                          </button>
+                        )}
                       </div>
                     </div>
                   );

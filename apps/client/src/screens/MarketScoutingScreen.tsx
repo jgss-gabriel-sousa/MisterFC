@@ -540,6 +540,29 @@ export function MarketScoutingScreen() {
                           <span className="tabular-nums text-sky-300">
                             Pot: {formatAbilityRange(r.potentialMinAbility, r.potentialMaxAbility)}
                           </span>
+                          {r.seasonAverageRating !== undefined && (
+                            <span className="tabular-nums text-amber-300">
+                              Nota {r.seasonAverageRating.toFixed(1)}
+                              {r.seasonXg !== undefined ? ` · xG ${r.seasonXg.toFixed(1)}` : ''}
+                            </span>
+                          )}
+                          {r.performanceTag && r.performanceTag !== 'semAmostra' && (
+                            <span
+                              className={`rounded border px-1.5 py-0.5 text-[10px] font-semibold ${
+                                r.performanceTag === 'acimaEsperado'
+                                  ? 'border-emerald-500/40 bg-emerald-500/20 text-emerald-300'
+                                  : r.performanceTag === 'abaixoEsperado'
+                                    ? 'border-rose-500/40 bg-rose-500/20 text-rose-300'
+                                    : 'border-slate-700 bg-slate-800 text-slate-300'
+                              }`}
+                            >
+                              {r.performanceTag === 'acimaEsperado'
+                                ? 'Acima do esperado'
+                                : r.performanceTag === 'abaixoEsperado'
+                                  ? 'Abaixo do esperado'
+                                  : 'Consistente'}
+                            </span>
+                          )}
                           <span className="tabular-nums text-slate-400">
                             Confiança {Math.round(r.confidence * 100)}%
                           </span>

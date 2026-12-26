@@ -795,6 +795,13 @@ export function GameProvider({
           awayXg: result.stats.awayXg,
         },
         events: result.events,
+        ...(result.telemetry ? { telemetry: result.telemetry } : {}),
+        livePlayerRatings: Object.fromEntries(
+          result.playerStats.map((ps) => [
+            ps.playerId,
+            { rating: ps.rating, trends: ps.trends ?? [] },
+          ]),
+        ),
       },
       completedResult: result,
       humanSide: 'home',
@@ -802,6 +809,77 @@ export function GameProvider({
     });
     setActiveScreenRaw('matchday');
   }, [clubPlayers, humanClub, lineup, save]);
+
+  const inspectCompletedMatch = useCallback(
+    (fixtureId: string): boolean => {
+      if (isMatchLocked) return false;
+      const report = save.recentMatchReports.find((r) => r.fixtureId === fixtureId);
+      if (!report) return false;
+      const fixture =
+        save.season.fixtures.find((f) => f.id === fixtureId) ?? {
+          id: report.fixtureId,
+          competitionId: report.competitionId,
+          round: report.week,
+          week: report.week,
+          homeClubId: report.result.homeTeamId,
+          awayClubId: report.result.awayTeamId,
+          neutralVenue: false,
+          isKnockout: false,
+          played: true,
+          homeGoals: report.result.homeGoals,
+          awayGoals: report.result.awayGoals,
+        };
+      const input = buildFixtureMatchInput(save, fixture);
+      if (!input) return false;
+      const result = report.result;
+      sessionRef.current = null;
+      setActiveMatch({
+        fixture,
+        input,
+        sessionState: {
+          currentMinute: result.durationMinutes,
+          durationMinutes: result.durationMinutes,
+          isFinished: true,
+          homeGoals: result.homeGoals,
+          awayGoals: result.awayGoals,
+          homeSubsUsed: 0,
+          awaySubsUsed: 0,
+          homeStarters: input.homeTeam.starters,
+          awayStarters: input.awayTeam.starters,
+          homeBench: input.homeTeam.bench,
+          awayBench: input.awayTeam.bench,
+          homeTactics: input.homeTeam.tactics,
+          awayTactics: input.awayTeam.tactics,
+          liveStats: {
+            homePossessionPct: result.stats.homePossessionPct,
+            awayPossessionPct: result.stats.awayPossessionPct,
+            homeShots: result.stats.homeShots,
+            awayShots: result.stats.awayShots,
+            homeShotsOnTarget: result.stats.homeShotsOnTarget,
+            awayShotsOnTarget: result.stats.awayShotsOnTarget,
+            homeXg: result.stats.homeXg,
+            awayXg: result.stats.awayXg,
+          },
+          events: result.events,
+          ...(result.telemetry ? { telemetry: result.telemetry } : {}),
+          livePlayerRatings: Object.fromEntries(
+            result.playerStats.map((ps) => [
+              ps.playerId,
+              { rating: ps.rating, trends: ps.trends ?? [] },
+            ]),
+          ),
+        },
+        completedResult: result,
+        humanSide: fixture.homeClubId === humanClub.id ? 'home' : 'away',
+        isReplayDemo: false,
+        isHistoricalInspection: true,
+        returnScreen: activeScreen === 'matchday' ? 'hub' : activeScreen,
+      });
+      setActiveScreenRaw('matchday');
+      return true;
+    },
+    [activeScreen, humanClub.id, isMatchLocked, save],
+  );
 
   const stepLiveMinute = useCallback(() => {
     const session = sessionRef.current;
@@ -1028,10 +1106,11 @@ export function GameProvider({
   const finishAndCommitMatch = useCallback(() => {
     if (!activeMatch) return;
 
-    if (activeMatch.isReplayDemo) {
+    if (activeMatch.isReplayDemo || activeMatch.isHistoricalInspection) {
+      const targetScreen = activeMatch.returnScreen ?? 'hub';
       sessionRef.current = null;
       setActiveMatch(null);
-      setActiveScreenRaw('hub');
+      setActiveScreenRaw(targetScreen);
       return;
     }
 
@@ -1693,6 +1772,7 @@ export function GameProvider({
     updateCollectiveTactics,
     startHumanMatchDay,
     startReplayDemo,
+    inspectCompletedMatch,
     stepLiveMinute,
     applyLiveSubstitution,
     updateLiveTactics,

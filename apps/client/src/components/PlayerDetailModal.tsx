@@ -214,6 +214,22 @@ export function PlayerDetailModal({
                     {Math.round(player.moral)}%
                   </div>
                 </div>
+                {seasonTracker?.xg !== undefined && (
+                  <div>
+                    <span className="text-slate-400">xG Acumulado</span>
+                    <div className="tabular-nums font-bold text-amber-300">
+                      {seasonTracker.xg.toFixed(2)}
+                    </div>
+                  </div>
+                )}
+                {seasonTracker?.lastMatchRating !== undefined && (
+                  <div>
+                    <span className="text-slate-400">Última Nota</span>
+                    <div className="tabular-nums font-bold text-emerald-300">
+                      {formatMatchRating(seasonTracker.lastMatchRating)}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

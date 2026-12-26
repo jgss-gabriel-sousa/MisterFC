@@ -13,6 +13,8 @@ import {
   type PitchPlaybackSpeed,
   type PitchViewMode,
 } from '../components/PitchCanvas2D.js';
+import { MatchCenterPanel } from '../components/match-center/MatchCenterPanel.js';
+import { MatchTriggersBar } from '../components/match-center/MatchTriggersBar.js';
 import { useGame } from '../state/game-store.js';
 import {
   DEFENSIVE_LINE_LABELS,
@@ -41,6 +43,7 @@ export function MatchDayScreen() {
     applyLiveSubstitution,
     updateLiveTactics,
     finishAndCommitMatch,
+    setTrainingFocus,
   } = useGame();
 
   const [mode, setMode] = useState<PitchViewMode>('highlights');
@@ -69,7 +72,13 @@ export function MatchDayScreen() {
   }, [activeMatch]);
 
   useEffect(() => {
-    if (!activeMatch || activeMatch.isReplayDemo || activeMatch.sessionState.isFinished || isPaused) {
+    if (
+      !activeMatch ||
+      activeMatch.isReplayDemo ||
+      activeMatch.isHistoricalInspection ||
+      activeMatch.sessionState.isFinished ||
+      isPaused
+    ) {
       return;
     }
     const timer = window.setInterval(() => {
@@ -138,7 +147,20 @@ export function MatchDayScreen() {
     );
   }
 
-  const { sessionState, input, completedResult, humanSide, isReplayDemo, fixture } = activeMatch;
+  const {
+    sessionState,
+    input,
+    completedResult,
+    humanSide,
+    isReplayDemo,
+    isHistoricalInspection,
+    fixture,
+  } = activeMatch;
+  const isReadOnlyMatch = Boolean(isReplayDemo || isHistoricalInspection);
+  const humanTeamId = humanSide === 'home' ? input.homeTeam.clubId : input.awayTeam.clubId;
+  const liveTelemetry = completedResult?.telemetry ?? sessionState.telemetry;
+  const defaultMcMode =
+    isHistoricalInspection || fixture.isFinal || fixture.isKnockout ? 'detailed' : 'compact';
   const homeClub = save.database.clubs.find((c) => c.id === input.homeTeam.clubId);
   const awayClub = save.database.clubs.find((c) => c.id === input.awayTeam.clubId);
   const comp = save.database.competitions.find((c) => c.id === fixture.competitionId);
@@ -159,10 +181,12 @@ export function MatchDayScreen() {
       ? Math.round(humanStarters.reduce((acc, p) => acc + p.energy, 0) / humanStarters.length)
       : 100;
 
-  const handleOpenQuickPanel = () => {
+  const handleOpenQuickPanel = (preselectOutId?: string) => {
     setIsPaused(true);
     setQuickPanelOpen(true);
-    if (!selectedOutId && humanStarters.length > 0) {
+    if (preselectOutId) {
+      setSelectedOutId(preselectOutId);
+    } else if (!selectedOutId && humanStarters.length > 0) {
       const tired = [...humanStarters].sort((a, b) => a.energy - b.energy)[0];
       setSelectedOutId(tired?.id ?? '');
     }
@@ -202,7 +226,7 @@ export function MatchDayScreen() {
   const recentFeed = [...sessionState.events].slice(-5).reverse();
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-2.5">
+    <div className="flex h-full min-h-0 flex-col gap-2.5 overflow-y-auto pr-0.5">
       {/* Placar em Destaque */}
       <section className="shrink-0 rounded-xl border border-emerald-500/35 bg-slate-900/95 p-3 shadow-lg">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -286,12 +310,12 @@ export function MatchDayScreen() {
               <span>{isPaused ? 'Retomar' : 'Pausar'}</span>
             </button>
 
-            {!isReplayDemo && !sessionState.isFinished && (
+            {!isReadOnlyMatch && !sessionState.isFinished && (
               <>
                 <button
                   type="button"
                   data-testid="quick-sub-open"
-                  onClick={handleOpenQuickPanel}
+                  onClick={() => handleOpenQuickPanel()}
                   className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-amber-600 px-2.5 text-xs font-bold text-white hover:bg-amber-500"
                 >
                   <ArrowLeftRight className="h-3.5 w-3.5" />
@@ -307,12 +331,33 @@ export function MatchDayScreen() {
                 </button>
               </>
             )}
+            {isHistoricalInspection && (
+              <button
+                type="button"
+                data-testid="close-historical-match-btn"
+                onClick={finishAndCommitMatch}
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-lg bg-emerald-600 px-3 text-xs font-bold text-white hover:bg-emerald-500"
+              >
+                Voltar
+              </button>
+            )}
           </div>
         </div>
       </section>
 
+      {/* Gatilhos de Decisao ao Vivo / Intervalo */}
+      {liveTelemetry && liveTelemetry.triggers.length > 0 && (
+        <MatchTriggersBar
+          triggers={liveTelemetry.triggers}
+          humanTeamId={humanTeamId}
+          playerNameById={playerNameById}
+          isReadOnly={isReadOnlyMatch || sessionState.isFinished}
+          onQuickAction={(playerId) => handleOpenQuickPanel(playerId)}
+        />
+      )}
+
       {/* Painel rapido de 3 cliques */}
-      {quickPanelOpen && !sessionState.isFinished && !isReplayDemo && (
+      {quickPanelOpen && !sessionState.isFinished && !isReadOnlyMatch && (
         <section
           data-testid="quick-sub-panel"
           className="shrink-0 rounded-xl border border-amber-500/50 bg-slate-900 p-3 shadow-lg"
@@ -432,7 +477,7 @@ export function MatchDayScreen() {
       )}
 
       {/* Palco Principal: Campo 2D + Estatisticas */}
-      <section className="grid min-h-0 flex-1 gap-3 lg:grid-cols-12">
+      <section className="grid shrink-0 gap-3 lg:grid-cols-12">
         <div className="flex min-h-0 flex-col justify-center lg:col-span-8">
           <PitchCanvas2D
             events={completedResult?.events ?? sessionState.events}
@@ -519,8 +564,8 @@ export function MatchDayScreen() {
         </div>
       </section>
 
-      {/* Pos-Jogo compacto */}
-      {sessionState.isFinished && completedResult && (
+      {/* Pos-Jogo compacto (visivel acima da Central ao encerrar) */}
+      {sessionState.isFinished && completedResult && !isHistoricalInspection && (
         <section className="shrink-0 rounded-xl border border-emerald-500/50 bg-slate-900/95 p-3.5 shadow-xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
@@ -547,6 +592,24 @@ export function MatchDayScreen() {
           </div>
         </section>
       )}
+
+      {/* Central de Partida (5 abas + modos compacto/detalhado) */}
+      <MatchCenterPanel
+        key={`${fixture.id}_${defaultMcMode}`}
+        save={save}
+        fixture={fixture}
+        input={input}
+        sessionState={sessionState}
+        completedResult={completedResult}
+        homeClub={homeClub}
+        awayClub={awayClub}
+        comp={comp}
+        humanClubId={humanTeamId}
+        playerNameById={playerNameById}
+        defaultViewMode={defaultMcMode}
+        isHistoricalInspection={isHistoricalInspection}
+        onApplyTrainingFocus={setTrainingFocus}
+      />
     </div>
   );
 }

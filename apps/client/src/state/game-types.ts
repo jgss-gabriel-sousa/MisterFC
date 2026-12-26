@@ -58,6 +58,8 @@ export interface ActiveMatchContext {
   completedResult: MatchResult | null;
   humanSide: 'home' | 'away';
   isReplayDemo: boolean;
+  isHistoricalInspection?: boolean;
+  returnScreen?: ScreenId;
 }
 
 export interface NewCareerOptions {
@@ -114,6 +116,7 @@ export interface GameContextValue {
   updateCollectiveTactics: (patch: Partial<Omit<TacticalSetup, 'roleBySlot' | 'formation'>>) => void;
   startHumanMatchDay: () => void;
   startReplayDemo: () => void;
+  inspectCompletedMatch: (fixtureId: string) => boolean;
   stepLiveMinute: () => void;
   applyLiveSubstitution: (outPlayerId: string, inPlayerId: string, newRole?: PlayerRole) => boolean;
   updateLiveTactics: (patch: Partial<TacticalSetup>) => void;

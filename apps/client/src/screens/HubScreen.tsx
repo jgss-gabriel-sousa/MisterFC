@@ -84,7 +84,13 @@ export function HubScreen() {
     closeCurrentSeason,
     setActiveScreen,
     startHumanMatchDay,
+    inspectCompletedMatch,
   } = useGame();
+
+  const reportFixtureIds = useMemo(
+    () => new Set(save.recentMatchReports.map((r) => r.fixtureId)),
+    [save.recentMatchReports],
+  );
 
   const currentWeekFixture = getClubFixtureForWeek(save, humanClub.id, save.season.currentWeek);
   const nextFixture = currentWeekFixture ?? getNextClubFixture(save, humanClub.id);
@@ -674,17 +680,29 @@ export function HubScreen() {
                       </div>
                     </div>
 
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
-                        badge === 'V'
-                          ? 'bg-emerald-600 text-white'
-                          : badge === 'E'
-                            ? 'bg-amber-500 text-slate-950'
-                            : 'bg-rose-600 text-white'
-                      }`}
-                    >
-                      {badge}
-                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {reportFixtureIds.has(m.id) && (
+                        <button
+                          type="button"
+                          data-testid={`open-match-center-${m.id}`}
+                          onClick={() => inspectCompletedMatch(m.id)}
+                          className="rounded-md border border-emerald-500/40 bg-emerald-950/40 px-2 py-1 text-[10px] font-bold text-emerald-300 hover:bg-emerald-900/60"
+                        >
+                          Central
+                        </button>
+                      )}
+                      <span
+                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-[11px] font-bold ${
+                          badge === 'V'
+                            ? 'bg-emerald-600 text-white'
+                            : badge === 'E'
+                              ? 'bg-amber-500 text-slate-950'
+                              : 'bg-rose-600 text-white'
+                        }`}
+                      >
+                        {badge}
+                      </span>
+                    </div>
                   </div>
                 );
               })}
