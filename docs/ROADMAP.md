@@ -74,7 +74,7 @@ Os 5 refinamentos de UI, filtros e feedback visual solicitados já estão implem
 | D9 | Seletor de clube ativo (`club-switcher` / `switchHumanClub` no `AppShell`) permite trocar de clube a qualquer momento. | ✅ Resolvido (Fase 8) | Restrito a modo debug (`debugMode` / `?debug=1` / `localStorage['misterfc:debug']`) e desabilitado no modo desempregado; fora de debug exibe indicador somente leitura. |
 | D10 | `club.finances.balance` é alterado diretamente em **15 pontos** de 4 arquivos (`season-engine.ts` 8, `transfers.ts` 5, `finances.ts` 1, `infrastructure.ts` 1); premiações não são registradas; `MonthlyFinanceSummary` tem só 5 categorias; a DRE da UI é projeção. | ✅ Resolvido (Fase 9) | Livro-razão único `postFinanceTransaction` (`ledger.ts`) protegido por ESLint + teste estático, DRE real em 3 colunas com *drill-down* e compactação anual em `annualFinances`. |
 | D11 | Cadeia de Markov v2 reinicia todo lance em `posseIntermediaria` (sem memória de zona entre minutos nem reset no minuto 46), tem desarme quase plano por zona, pesos sem normalização `1.0`/teto, e não possui pênalti no tempo normal nem rebote pós-defesa. | ✅ Resolvido (Fase 10) | Markov v3 em ciclo fechado (`currentZone` + `mirrorZone`, reset 46' + `inicioSegundoTempo`, transições soma = `1.0`, desarme progressivo `6%/14%/24%`, rebote/encaixe/escanteio, `sobra` e `penalti` no tempo normal); *Fast Sim* `500 jogos = 172.6ms`. |
-| D12 | `default-pack.ts` e `badges.ts` carregam estaticamente apenas `data/default/` (misturando dados reais 2026 com jogo base e aceitando só `.png`); regulamentos de campeonatos/seleções (pontuação `3V`, semanas fixas, Copa do Mundo `48` seleções, ausência de liga+mata-mata/Apertura-Clausura/Sistema Suíço) estão parcialmente hardcoded em `season-engine.ts`, `live-tournaments.ts` e `national-teams.ts`. | Impede distribuir jogo base livre de direitos separado da DB real e criar DBs históricas/alternativas com regulamentos distintos. | Separar Pacote Base Fake vs. DB Real 2026 e tornar regulamentos 100% declarativos (Fase 12). |
+| D12 | `default-pack.ts` e `badges.ts` carregam estaticamente apenas `data/default/` (misturando dados reais 2026 com jogo base e aceitando só `.png`); regulamentos de campeonatos/seleções (pontuação `3V`, semanas fixas, Copa do Mundo `48` seleções, ausência de liga+mata-mata/Apertura-Clausura/Sistema Suíço) estão parcialmente hardcoded em `season-engine.ts`, `live-tournaments.ts` e `national-teams.ts`. | ✅ Resolvido (Fase 12) | Separados `data/base/` (`packId: 'base'`, 118 clubes fictícios, `players.json: []`, escudos `.svg`), `data/real-2026/` (`real_2026`, 118 clubes/elencos reais 2026, `.png`) e `data/retro-1994/` (2V, 3 subs, Copa 32, `stages[]`); carregador multi-pacote (`pack-registry.ts`) + motor declarativo (`eraRules` + `stage-pipeline.ts`). |
 
 ---
 
@@ -219,7 +219,9 @@ Os 5 refinamentos de UI, filtros e feedback visual solicitados já estão implem
   - Testes de UI validam as 5 abas, filtros temporais (`1ºT`/`2ºT`/`15'`), cliques cruzados, modos compacto/detalhado e responsividade em `1280×720` e `390×844`.
 - **Skills:** `match-engine-markov`, `calibracao-monte-carlo`, `sistemas-gestao-economia`, `ui-matchday-2d`, `qa-revisao-misterfc`, `commitador`.
 
-### Fase 12 — Arquitetura de Databases Multi-Era, Pacote Base Fake e DB Real 2026
+### Fase 12 — Arquitetura de Databases Multi-Era, Pacote Base Fake e DB Real 2026 ✅
+
+- **Status:** Concluída (Dez/2026).
 
 - **Objetivo:** separar o jogo base (100% fictício, escudos SVG e elencos gerados pelo motor) da Database real atual (2026) e evoluir o schema de Databases para que cada pacote defina o ano inicial, as regras de era e a estrutura completa de seus campeonatos.
 - **Dependências:** Fase 7 (tela de Novo Jogo com escolha de pacote e migrações de schema) e Fase 9 (se já incluir `stadiums.json`/`sponsors.json`). Pré-requisito direto da Fase 13 (Editor Nativo).
@@ -247,6 +249,7 @@ Os 5 refinamentos de UI, filtros e feedback visual solicitados já estão implem
   - `data/real-2026/` preserva integralmente todos os clubes, elencos reais 2026 e escudos `.png` atuais e passa por `validateDatabase` + 30 temporadas headless sem regressão.
   - Testes unitários e de temporada completa em `packages/world` validam todos os formatos declarativos (`pontosCorridos`, `ligaComMataMata`, `aperturaClausura`, `gruposEMataMata`, `sistemaSuico`), pontuação `2V` vs `3V`, `startYear` customizado e Copa do Mundo de `32` vs `48` seleções definidos apenas em JSON.
   - Alternar entre `base` e `real-2026` no Novo Jogo carrega corretamente clubes, escudos e regulamentos de cada DB.
+  - **Evidências verificadas (Dez/2026):** `pnpm validate:data` OK para `base` (`118` clubes, `0` jogadores em `players.json`, `118` SVGs), `real_2026` (`118` clubes, `218` principais / `1888` roster, `119` PNGs) e `retro_1994` (`28` clubes, `1994`, `2V`, `3` subs, Copa `32`); `SAVE_SCHEMA_VERSION = '1.5.0'` com migração `1.4.0 → 1.5.0`; `pnpm typecheck`, `pnpm lint`, `pnpm build` e `pnpm -r --workspace-concurrency=1 test` (`engine` `35/35`, `world` `72/72`, `client` `38/38` = `145/145`); Fast Sim `500 jogos = 425ms`; Playwright E2E Desktop (`24.6s`) e Mobile (`17.1s`) verdes; auditoria de fronteiras com `0` violações.
 - **Skills:** `modelagem-competicoes-json`, `sistemas-gestao-economia`, `ui-matchday-2d`, `qa-revisao-misterfc`, `commitador`.
 
 ### Fase 13 — Editor Nativo e Pacotes Comunitários
