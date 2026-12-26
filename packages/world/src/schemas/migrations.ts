@@ -280,6 +280,41 @@ export const SAVE_MIGRATIONS: ReadonlyArray<SaveMigrationStep> = [
       return next;
     },
   },
+  {
+    fromVersion: '1.3.0',
+    toVersion: '1.4.0',
+    migrate: (raw) => {
+      const next = structuredClone(raw);
+      next.schemaVersion = '1.4.0';
+
+      if (!Array.isArray(next.recentMatchReports)) {
+        next.recentMatchReports = [];
+      }
+
+      if (isPlainRecord(next.playerSeasonStats)) {
+        const updatedStats: Record<string, unknown> = {};
+        for (const [playerId, value] of Object.entries(next.playerSeasonStats)) {
+          if (!isPlainRecord(value)) {
+            updatedStats[playerId] = value;
+            continue;
+          }
+          updatedStats[playerId] = {
+            ...value,
+            xg: typeof value.xg === 'number' ? value.xg : 0,
+            shots: typeof value.shots === 'number' ? value.shots : 0,
+            shotsOnTarget: typeof value.shotsOnTarget === 'number' ? value.shotsOnTarget : 0,
+            keyPasses: typeof value.keyPasses === 'number' ? value.keyPasses : 0,
+            tackles: typeof value.tackles === 'number' ? value.tackles : 0,
+            interceptions: typeof value.interceptions === 'number' ? value.interceptions : 0,
+            goalsPrevented: typeof value.goalsPrevented === 'number' ? value.goalsPrevented : 0,
+          };
+        }
+        next.playerSeasonStats = updatedStats;
+      }
+
+      return next;
+    },
+  },
 ];
 
 /**

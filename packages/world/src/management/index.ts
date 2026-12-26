@@ -9,3 +9,4 @@ export * from './finances.js';
 export * from './transfers.js';
 export * from './scouting.js';
 export * from './evolution.js';
+export * from './match-feedback.js';

@@ -1,12 +1,13 @@
 import { z } from 'zod';
 import {
   IdSchema,
+  MatchResultSchema,
   PlayerRoleSchema,
   PrimaryPositionSchema,
   SCHEMA_VERSION,
 } from '@misterfc/engine';
 
-export const SAVE_SCHEMA_VERSION = '1.3.0' as const;
+export const SAVE_SCHEMA_VERSION = '1.4.0' as const;
 import { ContinentSchema, RivalrySchema } from './common.js';
 import { ClubSchema } from './club.js';
 import {
@@ -121,6 +122,24 @@ export const PlayerSeasonTrackerSchema = z
     ratingSum: z.number().min(0),
     ratingCount: z.number().int().min(0),
     competitionGoals: z.record(z.string(), z.number().int().min(0)).optional(),
+    xg: z.number().min(0).optional(),
+    shots: z.number().int().min(0).optional(),
+    shotsOnTarget: z.number().int().min(0).optional(),
+    keyPasses: z.number().int().min(0).optional(),
+    tackles: z.number().int().min(0).optional(),
+    interceptions: z.number().int().min(0).optional(),
+    goalsPrevented: z.number().optional(),
+    lastMatchRating: z.number().min(0).max(10).optional(),
+  })
+  .strict();
+
+export const RecentMatchReportSchema = z
+  .object({
+    fixtureId: IdSchema,
+    year: z.number().int().min(1900),
+    week: z.number().int().min(1).max(52),
+    competitionId: IdSchema,
+    result: MatchResultSchema,
   })
   .strict();
 
@@ -237,6 +256,7 @@ export const SaveGameSchema = z
     worldCupQualifiersPool: z.array(IdSchema).default([]),
     messages: z.array(SavedGameMessageSchema).default([]),
     customLineups: z.record(IdSchema, SavedCustomLineupSchema).default({}),
+    recentMatchReports: z.array(RecentMatchReportSchema).default([]),
   })
   .strict();
 
@@ -247,6 +267,7 @@ export type HeadToHeadRecord = z.infer<typeof HeadToHeadRecordSchema>;
 export type ClubPointsRankingEntry = z.infer<typeof ClubPointsRankingEntrySchema>;
 export type TrophyEntry = z.infer<typeof TrophyEntrySchema>;
 export type PlayerSeasonTracker = z.infer<typeof PlayerSeasonTrackerSchema>;
+export type RecentMatchReport = z.infer<typeof RecentMatchReportSchema>;
 export type SeasonArchive = z.infer<typeof SeasonArchiveSchema>;
 export type DatabaseManifest = z.infer<typeof DatabaseManifestSchema>;
 export type DatabasePack = z.infer<typeof DatabasePackSchema>;

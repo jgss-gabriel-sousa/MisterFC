@@ -2,6 +2,7 @@ import type { SeededRng } from '@misterfc/engine';
 import type {
   Club,
   Player,
+  PlayerSeasonTracker,
   SaveGame,
   TransferModality,
   TransferOffer,
@@ -29,11 +30,12 @@ export interface TransferActionResult {
 }
 
 /**
- * Avalia o valor justo de um jogador considerando habilidade, potencial, idade, contrato e carencia do elenco.
+ * Avalia o valor justo de um jogador considerando habilidade, potencial, idade, contrato, carencia e fase recente.
  */
 export function evaluatePlayerFairValue(
   player: Player,
   sellerClubPlayers: ReadonlyArray<Player>,
+  seasonTracker?: PlayerSeasonTracker,
 ): number {
   const baseValue = player.marketValue > 0 ? player.marketValue : player.currentAbility * player.currentAbility * 900;
   const potentialGap = Math.max(0, player.hiddenPotential - player.currentAbility);
@@ -54,7 +56,17 @@ export function evaluatePlayerFairValue(
   ).length;
   const scarcityFactor = samePositionCount <= 2 ? 1.25 : 1;
 
-  return Math.max(50_000, Math.round(baseValue * potentialFactor * ageFactor * contractFactor * scarcityFactor));
+  let formFactor = 1;
+  if (seasonTracker && seasonTracker.ratingCount >= 5) {
+    const avgRating = seasonTracker.ratingSum / seasonTracker.ratingCount;
+    const rawDelta = (avgRating - 6.6) * 0.1;
+    formFactor = Math.max(0.92, Math.min(1.12, 1 + rawDelta));
+  }
+
+  return Math.max(
+    50_000,
+    Math.round(baseValue * potentialFactor * ageFactor * contractFactor * scarcityFactor * formFactor),
+  );
 }
 
 /**
@@ -343,7 +355,11 @@ export function submitTransferOffer(
     return { success: true, offer: rejected, reason: 'Elenco vendedor no limite minimo.' };
   }
 
-  const fairValue = evaluatePlayerFairValue(player, sellerPlayers);
+  const fairValue = evaluatePlayerFairValue(
+    player,
+    sellerPlayers,
+    save.playerSeasonStats[player.id],
+  );
   const sellOnPct = input.sellOnPercentage ?? 0;
 
   if (input.modality === 'loanWithOption') {

@@ -975,6 +975,7 @@ export function closeSeason(save: SaveGame, injectedRng?: SeededRng): SaveGame {
 
   save.archives = compressOldArchives(save.archives, year, 5);
   save.playerSeasonStats = {};
+  save.recentMatchReports = [];
 
   const nextYear = year + 1;
   save.boardGoals = [

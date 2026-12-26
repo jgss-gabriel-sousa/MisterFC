@@ -126,6 +126,7 @@ export function createSaveGame(database: DatabasePack, options: CreateSaveOption
     worldCupQualifiersPool: [],
     messages: [],
     customLineups: {},
+    recentMatchReports: [],
   };
 
   evaluateNationalTeamOffers(save);

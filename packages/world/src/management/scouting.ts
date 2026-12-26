@@ -4,8 +4,10 @@ import {
   ScoutReportSchema,
   type Club,
   type Player,
+  type PlayerSeasonTracker,
   type SaveGame,
   type ScoutAssignment,
+  type ScoutPerformanceTag,
   type ScoutRegion,
   type ScoutReport,
 } from '../schemas/index.js';
@@ -68,13 +70,15 @@ export function estimateAbilityRange(
 }
 
 /**
- * Gera um relatorio de olheiro com faixas numericas de Habilidade sem expor hiddenPotential bruto.
+ * Gera um relatorio de olheiro com faixas numericas de Habilidade sem expor hiddenPotential bruto,
+ * enriquecido com historico agregado de notas e xG quando disponivel.
  */
 export function generateScoutReport(
   player: Player,
   club: Club,
   currentWeek: number,
   rng: SeededRng,
+  seasonTracker?: PlayerSeasonTracker,
 ): ScoutReport {
   const scoutingLevel = club.infrastructure.olheiros;
   const currentTrue = calculatePlayerAbility(player);
@@ -85,6 +89,27 @@ export function generateScoutReport(
     hideExactValue: player.hiddenPotential,
   });
 
+  let seasonAverageRating: number | undefined;
+  let seasonXg: number | undefined;
+  let seasonGoals: number | undefined;
+  let performanceTag: ScoutPerformanceTag = 'semAmostra';
+
+  if (seasonTracker && seasonTracker.ratingCount >= 1) {
+    seasonAverageRating =
+      Math.round((seasonTracker.ratingSum / seasonTracker.ratingCount) * 10) / 10;
+    seasonXg = Math.round((seasonTracker.xg ?? 0) * 100) / 100;
+    seasonGoals = seasonTracker.goals;
+    if (seasonTracker.ratingCount >= 3) {
+      if (seasonAverageRating >= 7.2 || seasonGoals - seasonXg >= 1.5) {
+        performanceTag = 'acimaEsperado';
+      } else if (seasonAverageRating <= 6.1 || seasonXg - seasonGoals >= 2.0) {
+        performanceTag = 'abaixoEsperado';
+      } else {
+        performanceTag = 'consistente';
+      }
+    }
+  }
+
   const report = {
     playerId: player.id,
     clubId: club.id,
@@ -94,6 +119,10 @@ export function generateScoutReport(
     potentialMaxAbility: Math.max(currentEst.maxAbility, potentialEst.maxAbility),
     confidence: currentEst.confidence,
     generatedWeek: Math.max(1, currentWeek),
+    ...(seasonAverageRating !== undefined ? { seasonAverageRating } : {}),
+    ...(seasonXg !== undefined ? { seasonXg } : {}),
+    ...(seasonGoals !== undefined ? { seasonGoals } : {}),
+    performanceTag,
   };
 
   return ScoutReportSchema.parse(report);
@@ -171,7 +200,13 @@ export function processWeeklyScouting(save: SaveGame, rng: SeededRng): ScoutRepo
     }
 
     const picked = candidates[rng.nextInt(0, candidates.length - 1)]!;
-    const report = generateScoutReport(picked, club, save.season.currentWeek, rng);
+    const report = generateScoutReport(
+      picked,
+      club,
+      save.season.currentWeek,
+      rng,
+      save.playerSeasonStats[picked.id],
+    );
     newReports.push(report);
 
     const existingIdx = save.scoutReports.findIndex(

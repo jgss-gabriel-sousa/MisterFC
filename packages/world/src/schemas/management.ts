@@ -58,6 +58,13 @@ export const ScoutAssignmentSchema = z
   })
   .strict();
 
+export const ScoutPerformanceTagSchema = z.enum([
+  'acimaEsperado',
+  'consistente',
+  'abaixoEsperado',
+  'semAmostra',
+]);
+
 export const ScoutReportSchema = z
   .object({
     playerId: IdSchema,
@@ -68,6 +75,10 @@ export const ScoutReportSchema = z
     potentialMaxAbility: AttributeValueSchema,
     confidence: z.number().min(0).max(1),
     generatedWeek: z.number().int().min(1),
+    seasonAverageRating: z.number().min(0).max(10).optional(),
+    seasonXg: z.number().min(0).optional(),
+    seasonGoals: z.number().int().min(0).optional(),
+    performanceTag: ScoutPerformanceTagSchema.optional(),
   })
   .strict()
   .refine(
@@ -134,6 +145,7 @@ export type TransferOfferStatus = z.infer<typeof TransferOfferStatusSchema>;
 export type TransferOffer = z.infer<typeof TransferOfferSchema>;
 export type ScoutRegion = z.infer<typeof ScoutRegionSchema>;
 export type ScoutAssignment = z.infer<typeof ScoutAssignmentSchema>;
+export type ScoutPerformanceTag = z.infer<typeof ScoutPerformanceTagSchema>;
 export type ScoutReport = z.infer<typeof ScoutReportSchema>;
 export type BoardGoal = z.infer<typeof BoardGoalSchema>;
 export type MonthlyFinanceSummary = z.infer<typeof MonthlyFinanceSummarySchema>;

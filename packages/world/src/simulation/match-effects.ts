@@ -12,6 +12,7 @@ import {
   recordHeadToHead,
 } from '../history/index.js';
 import {
+  applyPostMatchDressingRoomFeedback,
   calculateMatchGateRevenue,
   getClubStadium,
   getEffectiveStadiumCapacity,
@@ -76,6 +77,13 @@ export function distributeFastSimPlayerStats(
           assists: 0,
           ratingSum: 0,
           ratingCount: 0,
+          xg: 0,
+          shots: 0,
+          shotsOnTarget: 0,
+          keyPasses: 0,
+          tackles: 0,
+          interceptions: 0,
+          goalsPrevented: 0,
         };
         trackers[p.id] = tr;
       }
@@ -86,6 +94,13 @@ export function distributeFastSimPlayerStats(
       );
       tr.ratingSum += perf;
       tr.ratingCount++;
+      tr.lastMatchRating = Math.round(perf * 10) / 10;
+      if (!p.isGoalkeeper) {
+        const expectedXgShare = p.position === 'ATA' ? 0.24 : p.position === 'MEI' ? 0.1 : 0.03;
+        const estXg = Math.max(0, expectedXgShare + (rng.next() - 0.5) * 0.12);
+        tr.xg = (tr.xg ?? 0) + Math.round(estXg * 100) / 100;
+        tr.shots = (tr.shots ?? 0) + (p.position === 'ATA' ? 2 : p.position === 'MEI' ? 1 : 0);
+      }
     }
   }
 
@@ -106,6 +121,7 @@ export function distributeFastSimPlayerStats(
     const scorerTracker = trackers[scorer.id];
     if (scorerTracker) {
       scorerTracker.goals++;
+      scorerTracker.xg = (scorerTracker.xg ?? 0) + 0.14;
       if (!scorerTracker.competitionGoals) {
         scorerTracker.competitionGoals = {};
       }
@@ -354,6 +370,13 @@ export function recordCompletedMatchResult(
         assists: 0,
         ratingSum: 0,
         ratingCount: 0,
+        xg: 0,
+        shots: 0,
+        shotsOnTarget: 0,
+        keyPasses: 0,
+        tackles: 0,
+        interceptions: 0,
+        goalsPrevented: 0,
       };
       save.playerSeasonStats[player.id] = tracker;
     }
@@ -369,6 +392,39 @@ export function recordCompletedMatchResult(
     tracker.assists += stat.assists;
     tracker.ratingSum += stat.rating;
     tracker.ratingCount++;
+    tracker.xg = Math.round(((tracker.xg ?? 0) + stat.xg) * 1000) / 1000;
+    tracker.shots = (tracker.shots ?? 0) + stat.shots;
+    tracker.shotsOnTarget = (tracker.shotsOnTarget ?? 0) + stat.shotsOnTarget;
+    tracker.keyPasses = (tracker.keyPasses ?? 0) + (stat.keyPasses ?? 0);
+    tracker.tackles = (tracker.tackles ?? 0) + stat.tackles;
+    tracker.interceptions = (tracker.interceptions ?? 0) + (stat.interceptions ?? 0);
+    tracker.goalsPrevented =
+      Math.round(((tracker.goalsPrevented ?? 0) + (stat.goalsPrevented ?? 0)) * 1000) / 1000;
+    tracker.lastMatchRating = stat.rating;
+  }
+
+  const MAX_RECENT_MATCH_REPORTS = 10;
+  save.recentMatchReports = [
+    ...save.recentMatchReports.filter((r) => r.fixtureId !== fixture.id),
+    {
+      fixtureId: fixture.id,
+      year: save.season.year,
+      week: fixture.week,
+      competitionId: comp.id,
+      result,
+    },
+  ].slice(-MAX_RECENT_MATCH_REPORTS);
+
+  const humanClubIds = new Set(
+    save.database.managers
+      .filter((m) => save.humanManagerIds.includes(m.id) && m.clubId !== null)
+      .map((m) => m.clubId as string),
+  );
+  if (humanClubIds.has(homeClub.id)) {
+    applyPostMatchDressingRoomFeedback(save, homeClub.id, result);
+  }
+  if (humanClubIds.has(awayClub.id)) {
+    applyPostMatchDressingRoomFeedback(save, awayClub.id, result);
   }
 
   return true;
