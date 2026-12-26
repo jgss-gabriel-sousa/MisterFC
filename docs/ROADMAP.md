@@ -182,7 +182,9 @@ Os 5 refinamentos de UI, filtros e feedback visual solicitados já estão implem
   - Benchmark *Fast Sim* segue em `500 partidas < 500ms`.
 - **Skills:** `match-engine-markov`, `calibracao-monte-carlo`, `qa-revisao-misterfc`, `commitador`.
 
-### Fase 11 — Central de Partida (Estilo Sofascore)
+### Fase 11 — Central de Partida (Estilo Sofascore) ✅
+
+- **Status:** Concluída (Dez/2026).
 
 - **Objetivo:** oferecer um painel denso, escaneável e orientado a decisões para leitura de dados, diagnóstico tático ao vivo e análise pós-jogo — reduzindo a dependência de assistir à partida inteira.
 - **Dependências:** Fase 10 concluída (memória de zona, reset no minuto 46, pênaltis no tempo normal, rebotes e volume calibrado) e Fase 7 (migrações de schema).
