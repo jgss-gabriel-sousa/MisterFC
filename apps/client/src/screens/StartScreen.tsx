@@ -2,7 +2,11 @@ import { useMemo, useState } from 'react';
 import { FolderOpen, Play, Plus, Save, Trash2, Trophy } from 'lucide-react';
 import { getClubStadium } from '@misterfc/world';
 import { ClubBadge } from '../components/ClubBadge.js';
-import { DEFAULT_DATABASE_PACK } from '../data/default-pack.js';
+import {
+  DEFAULT_PACK_ID,
+  getDatabasePack,
+  listBuiltInPacks,
+} from '../data/pack-registry.js';
 import { AUTOSAVE_SLOT_ID } from '../platform/storage-adapter.js';
 import { useGame } from '../state/game-store.js';
 
@@ -23,10 +27,6 @@ function formatUpdatedAt(iso: string): string {
   }
 }
 
-const PACK_LABELS: Readonly<Record<string, string>> = {
-  default_br: 'default_br — Pacote Padrão (118 clubes)',
-};
-
 export function StartScreen() {
   const {
     save,
@@ -41,33 +41,96 @@ export function StartScreen() {
     resumeCurrentCareer,
   } = useGame();
 
-  const [selectedPackId, setSelectedPackId] = useState<string>(availablePacks[0] ?? 'default_br');
-  const [selectedCountryId, setSelectedCountryId] = useState<string>('country_bra');
-  const [selectedClubId, setSelectedClubId] = useState<string>('club_flamengo');
-  const [seedInput, setSeedInput] = useState<string>('20260101');
+  const builtInPacks = useMemo(() => listBuiltInPacks(), []);
+  const packOptions = useMemo(() => {
+    const builtInIds = new Set(builtInPacks.map((p) => p.packId));
+    const extras = availablePacks
+      .filter((id) => !builtInIds.has(id))
+      .map((id) => ({
+        packId: id,
+        label: id,
+      }));
+    return [
+      ...builtInPacks.map((p) => ({
+        packId: p.packId,
+        label: `${p.packName} (${p.startYear} · ${p.clubCount} clubes · ${p.badgeFormat.toUpperCase()})`,
+      })),
+      ...extras,
+    ];
+  }, [availablePacks, builtInPacks]);
+
+  const [selectedPackId, setSelectedPackId] = useState<string>(
+    builtInPacks[0]?.packId ?? DEFAULT_PACK_ID,
+  );
+  const activePack = useMemo(() => getDatabasePack(selectedPackId), [selectedPackId]);
+  const activePackMeta = useMemo(
+    () => builtInPacks.find((p) => p.packId === selectedPackId) ?? builtInPacks[0],
+    [builtInPacks, selectedPackId],
+  );
+
+  const playableCountries = useMemo(() => {
+    const withClubs = new Set(activePack.clubs.map((c) => c.countryId));
+    return activePack.manifest.countries
+      .filter((c) => withClubs.has(c.id))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [activePack]);
+
+  const [selectedCountryId, setSelectedCountryId] = useState<string>(() => {
+    const bra = playableCountries.find((c) => c.id === 'country_bra');
+    return bra?.id ?? playableCountries[0]?.id ?? 'country_bra';
+  });
+
+  const effectiveCountryId = playableCountries.some((c) => c.id === selectedCountryId)
+    ? selectedCountryId
+    : (playableCountries.find((c) => c.id === 'country_bra')?.id ??
+      playableCountries[0]?.id ??
+      'country_bra');
+
+  const clubsInCountry = useMemo(
+    () =>
+      activePack.clubs
+        .filter((c) => c.countryId === effectiveCountryId)
+        .sort((a, b) => b.reputation - a.reputation || a.name.localeCompare(b.name)),
+    [activePack, effectiveCountryId],
+  );
+
+  const [selectedClubId, setSelectedClubId] = useState<string>(
+    () => clubsInCountry[0]?.id ?? activePack.clubs[0]?.id ?? '',
+  );
+  const [seedInput, setSeedInput] = useState<string>(() => String(activePack.manifest.startYear * 10000 + 101));
   const [newSlotName, setNewSlotName] = useState<string>('');
   const [manualSlotName, setManualSlotName] = useState<string>('');
   const [busy, setBusy] = useState(false);
 
-  const playableCountries = useMemo(() => {
-    const withClubs = new Set(DEFAULT_DATABASE_PACK.clubs.map((c) => c.countryId));
-    return DEFAULT_DATABASE_PACK.manifest.countries
-      .filter((c) => withClubs.has(c.id))
-      .sort((a, b) => a.name.localeCompare(b.name));
-  }, []);
-
-  const clubsInCountry = useMemo(
-    () =>
-      DEFAULT_DATABASE_PACK.clubs
-        .filter((c) => c.countryId === selectedCountryId)
-        .sort((a, b) => b.reputation - a.reputation || a.name.localeCompare(b.name)),
-    [selectedCountryId],
-  );
-
   const activeClubInPack =
-    clubsInCountry.find((c) => c.id === selectedClubId) ?? clubsInCountry[0] ?? DEFAULT_DATABASE_PACK.clubs[0]!;
+    clubsInCountry.find((c) => c.id === selectedClubId) ??
+    clubsInCountry[0] ??
+    activePack.clubs[0]!;
 
   const latestSlot = saveSlots[0] ?? null;
+  const latestSlotPack = useMemo(
+    () => (latestSlot ? getDatabasePack(latestSlot.packId) : null),
+    [latestSlot],
+  );
+
+  const handlePackChange = (nextPackId: string) => {
+    setSelectedPackId(nextPackId);
+    const nextPack = getDatabasePack(nextPackId);
+    const nextWithClubs = new Set(nextPack.clubs.map((c) => c.countryId));
+    const nextCountry =
+      nextPack.manifest.countries.find((c) => c.id === 'country_bra' && nextWithClubs.has(c.id)) ??
+      nextPack.manifest.countries.find((c) => nextWithClubs.has(c.id));
+    if (nextCountry) {
+      setSelectedCountryId(nextCountry.id);
+      const firstClub = nextPack.clubs
+        .filter((c) => c.countryId === nextCountry.id)
+        .sort((a, b) => b.reputation - a.reputation || a.name.localeCompare(b.name))[0];
+      if (firstClub) {
+        setSelectedClubId(firstClub.id);
+      }
+    }
+    setSeedInput(String(nextPack.manifest.startYear * 10000 + 101));
+  };
 
   const handleStartNew = async () => {
     setBusy(true);
@@ -144,8 +207,9 @@ export function StartScreen() {
                   club={
                     latestSlot.clubId === 'unemployed'
                       ? undefined
-                      : (DEFAULT_DATABASE_PACK.clubs.find((c) => c.id === latestSlot.clubId) ?? humanClub)
+                      : (latestSlotPack?.clubs.find((c) => c.id === latestSlot.clubId) ?? humanClub)
                   }
+                  packId={latestSlot.packId}
                   size="lg"
                 />
                 <div className="min-w-0">
@@ -199,28 +263,54 @@ export function StartScreen() {
                 <select
                   aria-label="Pacote de Dados"
                   value={selectedPackId}
-                  onChange={(e) => setSelectedPackId(e.target.value)}
+                  onChange={(e) => handlePackChange(e.target.value)}
                   className="min-h-[40px] rounded-lg border border-slate-700 bg-slate-950 px-3 text-xs text-slate-100"
                 >
-                  {availablePacks.map((packId) => (
-                    <option key={packId} value={packId}>
-                      {PACK_LABELS[packId] ?? packId}
+                  {packOptions.map((opt) => (
+                    <option key={opt.packId} value={opt.packId}>
+                      {opt.label}
                     </option>
                   ))}
                 </select>
               </label>
 
+              {activePackMeta && (
+                <div
+                  data-testid="pack-era-summary"
+                  className="flex flex-wrap items-center gap-2 rounded-lg border border-slate-800 bg-slate-950/60 px-3 py-2 text-[11px] text-slate-300 sm:col-span-2"
+                >
+                  <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-semibold text-emerald-300">
+                    Ano {activePackMeta.startYear}
+                  </span>
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5">
+                    {activePackMeta.pointsPerWin} pts/V
+                  </span>
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5">
+                    {activePackMeta.maxSubstitutions} subs
+                  </span>
+                  <span className="rounded bg-slate-800 px-1.5 py-0.5">
+                    Copa {activePackMeta.worldCupTeams} seleções
+                  </span>
+                  <span className="rounded bg-sky-500/15 px-1.5 py-0.5 text-sky-300">
+                    Escudos {activePackMeta.badgeFormat.toUpperCase()}
+                  </span>
+                  <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-amber-200">
+                    {activePackMeta.hasRealPlayers ? 'Elencos reais' : 'Elencos gerados'}
+                  </span>
+                </div>
+              )}
+
               <label className="flex flex-col gap-1 text-xs text-slate-300">
                 <span>País</span>
                 <select
                   aria-label="País do novo jogo"
-                  value={selectedCountryId}
+                  value={effectiveCountryId}
                   onChange={(e) => {
                     const nextCountry = e.target.value;
                     setSelectedCountryId(nextCountry);
-                    const firstClub = DEFAULT_DATABASE_PACK.clubs.find(
-                      (c) => c.countryId === nextCountry,
-                    );
+                    const firstClub = activePack.clubs
+                      .filter((c) => c.countryId === nextCountry)
+                      .sort((a, b) => b.reputation - a.reputation || a.name.localeCompare(b.name))[0];
                     if (firstClub) {
                       setSelectedClubId(firstClub.id);
                     }
@@ -275,13 +365,13 @@ export function StartScreen() {
 
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-950/70 p-3">
               <div className="flex items-center gap-3 min-w-0">
-                <ClubBadge club={activeClubInPack} size="md" />
+                <ClubBadge club={activeClubInPack} packId={selectedPackId} size="md" />
                 <div className="min-w-0">
                   <div className="truncate text-sm font-bold text-white">
                     {activeClubInPack.name}
                   </div>
                   <div className="text-[11px] text-slate-400">
-                    Estádio: {getClubStadium(DEFAULT_DATABASE_PACK, activeClubInPack).name} · Rep{' '}
+                    Estádio: {getClubStadium(activePack, activeClubInPack).name} · Rep{' '}
                     {activeClubInPack.reputation}
                   </div>
                 </div>

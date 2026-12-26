@@ -176,6 +176,8 @@ export function MatchDayScreen() {
   const humanBench = humanSide === 'home' ? sessionState.homeBench : sessionState.awayBench;
   const humanSubsUsed =
     humanSide === 'home' ? sessionState.homeSubsUsed : sessionState.awaySubsUsed;
+  const maxSubs =
+    sessionState.maxSubstitutions ?? save.database.manifest.eraRules.maxSubstitutions;
   const avgEnergy =
     humanStarters.length > 0
       ? Math.round(humanStarters.reduce((acc, p) => acc + p.energy, 0) / humanStarters.length)
@@ -365,7 +367,7 @@ export function MatchDayScreen() {
           <div className="mb-2 flex items-center justify-between">
             <h3 className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
               <Shield className="h-3.5 w-3.5" />
-              Ajuste Rápido em Campo (Substituições: {humanSubsUsed}/5)
+              Ajuste Rápido em Campo (Substituições: {humanSubsUsed}/{maxSubs})
             </h3>
             <button
               type="button"
@@ -383,8 +385,9 @@ export function MatchDayScreen() {
             <select
               aria-label="Sai (Titular)"
               value={selectedOutId}
+              disabled={humanSubsUsed >= maxSubs}
               onChange={(e) => setSelectedOutId(e.target.value)}
-              className="min-h-[36px] rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs text-white"
+              className="min-h-[36px] rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs text-white disabled:opacity-50"
             >
               <option value="">-- Sai --</option>
               {humanStarters
@@ -399,8 +402,9 @@ export function MatchDayScreen() {
             <select
               aria-label="Entra (Reserva)"
               value={selectedInId}
+              disabled={humanSubsUsed >= maxSubs}
               onChange={(e) => setSelectedInId(e.target.value)}
-              className="min-h-[36px] rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs text-white"
+              className="min-h-[36px] rounded-lg border border-slate-700 bg-slate-950 px-2 text-xs text-white disabled:opacity-50"
             >
               <option value="">-- Entra --</option>
               {humanBench

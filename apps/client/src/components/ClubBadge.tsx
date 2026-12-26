@@ -1,8 +1,10 @@
 import type { Club } from '@misterfc/world';
 import { getClubBadgeSrc } from '../data/badges.js';
+import { useCurrentPackId } from '../state/game-store.js';
 
 export interface ClubBadgeProps {
   club: Pick<Club, 'id' | 'name' | 'shortName' | 'primaryColor' | 'secondaryColor' | 'badgeFile'> | null | undefined;
+  packId?: string;
   size?: 'xs' | 'sm' | 'md' | 'lg';
   className?: string;
 }
@@ -14,8 +16,10 @@ const SIZE_CLASSES: Readonly<Record<NonNullable<ClubBadgeProps['size']>, string>
   lg: 'h-14 w-14 text-sm',
 };
 
-export function ClubBadge({ club, size = 'md', className = '' }: ClubBadgeProps) {
-  const src = getClubBadgeSrc(club);
+export function ClubBadge({ club, packId, size = 'md', className = '' }: ClubBadgeProps) {
+  const currentPackId = useCurrentPackId();
+  const effectivePackId = packId ?? currentPackId;
+  const src = getClubBadgeSrc(club, effectivePackId);
   const sizeClass = SIZE_CLASSES[size];
 
   if (!club) {

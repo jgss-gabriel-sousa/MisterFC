@@ -1,6 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Globe2, Trophy } from 'lucide-react';
-import { computeLeagueStandings, getNextClubFixture } from '@misterfc/world';
+import {
+  computeLeagueStandings,
+  getDeclarativeStageStandings,
+  getNextClubFixture,
+} from '@misterfc/world';
 import { ClubBadge } from '../components/ClubBadge.js';
 import { SortableTableHeader, type SortDirection } from '../components/SortableTableHeader.js';
 import { useGame } from '../state/game-store.js';
@@ -96,6 +100,7 @@ export function StandingsScreen() {
     return playableCountries[0]?.id ?? 'country_bra';
   });
   const [selectedCompId, setSelectedCompId] = useState<string>(nextMatchCompId);
+  const [selectedStageId, setSelectedStageId] = useState<string>('');
   const [selectedRound, setSelectedRound] = useState<number>(1);
   const [sortField, setSortField] = useState<StandingsSortField>('position');
   const [sortDir, setSortDir] = useState<SortDirection>('asc');
@@ -131,6 +136,20 @@ export function StandingsScreen() {
     competitionsInScope[0] ??
     save.database.competitions[0];
 
+  const activePipeline = activeComp ? save.season.stagePipelines?.[activeComp.id] : undefined;
+  const effectiveStages =
+    activeComp && activeComp.stages.length > 0 && activePipeline ? activeComp.stages : [];
+  const activeStage =
+    effectiveStages.find((s) => s.id === selectedStageId) ??
+    effectiveStages.find((s) => {
+      const rt = activePipeline?.stages.find((x) => x.stageId === s.id);
+      return rt?.phase === 'active';
+    }) ??
+    effectiveStages[0];
+
+  const effectivePointsSystem =
+    activeComp?.pointsSystem ?? save.database.manifest.eraRules.pointsSystem;
+
   useEffect(() => {
     if (!activeComp) return;
     const compFixtures = save.season.fixtures.filter((f) => f.competitionId === activeComp.id);
@@ -139,16 +158,25 @@ export function StandingsScreen() {
     setSelectedRound(latestRound);
   }, [activeComp, save.season.fixtures]);
 
-  const standings = useMemo(
-    () =>
-      activeComp &&
-      (activeComp.type === 'league' ||
-        activeComp.type === 'state' ||
-        activeComp.type === 'regional')
-        ? computeLeagueStandings(activeComp, save.season.fixtures)
-        : [],
-    [activeComp, save.season.fixtures],
-  );
+  const standings = useMemo(() => {
+    if (!activeComp) return [];
+    if (activeStage && activePipeline) {
+      if (activeStage.kind === 'roundRobin' || activeStage.kind === 'swissLeague') {
+        return getDeclarativeStageStandings(save, activeComp, activeStage.id);
+      }
+      return [];
+    }
+    if (
+      activeComp.type === 'league' ||
+      activeComp.type === 'state' ||
+      activeComp.type === 'regional'
+    ) {
+      return computeLeagueStandings(activeComp, save.season.fixtures, {
+        pointsSystem: effectivePointsSystem,
+      });
+    }
+    return [];
+  }, [activeComp, activePipeline, activeStage, effectivePointsSystem, save]);
 
   const sortedStandings = useMemo(() => {
     const factor = sortDir === 'asc' ? 1 : -1;
@@ -198,7 +226,15 @@ export function StandingsScreen() {
   const activeTournament = activeComp ? save.season.tournaments?.[activeComp.id] : undefined;
 
   const groupTables = useMemo(() => {
-    if (!activeComp || !activeTournament || activeTournament.groups.length === 0) {
+    if (!activeComp) return [];
+    if (activeStage && activePipeline && activeStage.kind === 'groups') {
+      const rt = activePipeline.stages.find((s) => s.stageId === activeStage.id);
+      return (rt?.groups ?? []).map((_, gIdx) => ({
+        letter: String.fromCharCode(65 + gIdx),
+        rows: getDeclarativeStageStandings(save, activeComp, activeStage.id, gIdx + 1),
+      }));
+    }
+    if (!activeTournament || activeTournament.groups.length === 0) {
       return [];
     }
     return activeTournament.groups.map((groupClubs, gIdx) => {
@@ -211,15 +247,20 @@ export function StandingsScreen() {
       };
       return {
         letter: String.fromCharCode(65 + gIdx),
-        rows: computeLeagueStandings(syntheticRule, gFixtures),
+        rows: computeLeagueStandings(syntheticRule, gFixtures, {
+          pointsSystem: effectivePointsSystem,
+        }),
       };
     });
-  }, [activeComp, activeTournament, save.season.fixtures]);
+  }, [activeComp, activePipeline, activeStage, activeTournament, effectivePointsSystem, save]);
 
   const knockoutMatchesByStage = useMemo(() => {
     if (!activeComp) return [];
     const ko = save.season.fixtures.filter(
-      (f) => f.competitionId === activeComp.id && f.isKnockout,
+      (f) =>
+        f.competitionId === activeComp.id &&
+        f.isKnockout &&
+        (!activeStage || f.stageId === activeStage.id),
     );
     const byRound = new Map<number, { title: string; fixtures: typeof ko }>();
     for (const f of ko) {
@@ -322,18 +363,46 @@ export function StandingsScreen() {
       {/* Tabela (esquerda) + Artilharia e Rodadas (direita) */}
       <div className="grid min-h-0 flex-1 gap-3 lg:grid-cols-12">
         <section className="flex min-h-0 flex-col rounded-xl border border-slate-800 bg-slate-900/90 p-3 lg:col-span-7">
-          <div className="mb-2 flex shrink-0 items-center justify-between">
+          <div className="mb-2 flex shrink-0 flex-wrap items-center justify-between gap-2">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-100">
               {activeComp.name}
             </h2>
             <span className="text-[11px] text-slate-400">
-              {activeComp.clubIds.length} participantes
+              {activeComp.clubIds.length} participantes · {effectivePointsSystem.win} pts/V
             </span>
           </div>
 
-          {activeComp.type === 'league' ||
-          activeComp.type === 'state' ||
-          activeComp.type === 'regional' ? (
+          {effectiveStages.length > 0 && (
+            <div
+              data-testid="stage-selector"
+              className="mb-2 flex shrink-0 flex-wrap gap-1.5"
+              role="tablist"
+              aria-label="Etapas da competição"
+            >
+              {effectiveStages.map((st) => {
+                const isActive = activeStage?.id === st.id;
+                return (
+                  <button
+                    key={st.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    data-testid={`stage-tab-${st.id}`}
+                    onClick={() => setSelectedStageId(st.id)}
+                    className={`min-h-[30px] rounded-md px-2.5 text-[11px] font-semibold transition-colors ${
+                      isActive
+                        ? 'bg-emerald-600/25 text-emerald-200 ring-1 ring-emerald-500/50'
+                        : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                    }`}
+                  >
+                    {st.name}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {standings.length > 0 ? (
             <>
               <div className="min-h-0 flex-1 overflow-auto">
                 <table className="w-full text-left text-xs">

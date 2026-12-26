@@ -61,7 +61,7 @@ import {
   type SubmitOfferInput,
   type TransferActionResult,
 } from '@misterfc/world';
-import { createInitialSave } from '../data/default-pack.js';
+import { createInitialSave, createSaveFromPack, getBuiltInPackIds } from '../data/default-pack.js';
 import {
   AUTOSAVE_SLOT_ID,
   DEFAULT_SLOT_ID,
@@ -194,7 +194,7 @@ export function GameProvider({
     initialSave ? 'playing' : 'booting',
   );
   const [saveSlots, setSaveSlots] = useState<SaveSlotSummary[]>([]);
-  const [availablePacks, setAvailablePacks] = useState<string[]>(['default_br']);
+  const [availablePacks, setAvailablePacks] = useState<string[]>(() => getBuiltInPackIds());
   const [activeSlotId, setActiveSlotId] = useState<string>(DEFAULT_SLOT_ID);
   const [simulationProgress, setSimulationProgress] = useState<SimulationProgress | null>(null);
 
@@ -523,7 +523,7 @@ export function GameProvider({
   const startNewCareer = useCallback(
     async (options: NewCareerOptions) => {
       const seed = options.seed ?? 20260101;
-      const newSave = createInitialSave(options.clubId, seed);
+      const newSave = createSaveFromPack(options.packId, options.clubId, seed);
       const club = resolveHumanClub(newSave);
       const initMsgs = buildInitialMessages(newSave, club);
       const targetSlot = options.slotId ?? DEFAULT_SLOT_ID;
@@ -1813,4 +1813,9 @@ export function useGame(): GameContextValue {
     throw new Error('useGame deve ser usado dentro de <GameProvider>.');
   }
   return ctx;
+}
+
+export function useCurrentPackId(): string | undefined {
+  const ctx = useContext(GameContext);
+  return ctx?.save.database.manifest.packId;
 }

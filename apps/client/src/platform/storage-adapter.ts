@@ -5,6 +5,8 @@ import {
   serializeSaveCompact,
   type SaveGame,
 } from '@misterfc/world';
+import { getClubBadgeSrc } from '../data/badges.js';
+import { getBuiltInPackIds } from '../data/pack-registry.js';
 
 export const AUTOSAVE_SLOT_ID = 'autosave';
 export const DEFAULT_SLOT_ID = 'slot_1';
@@ -153,7 +155,7 @@ export class MemoryStorageAdapter implements StorageAdapter {
   }
 
   async listPacks(): Promise<string[]> {
-    return this.packs.size > 0 ? Array.from(this.packs).sort() : ['default_br'];
+    return this.packs.size > 0 ? Array.from(this.packs).sort() : getBuiltInPackIds();
   }
 
   async getBadgeUrl(packId: string, clubId: string): Promise<string | null> {
@@ -285,7 +287,7 @@ function txDone(tx: IDBTransaction): Promise<void> {
 
 export class IndexedDbStorageAdapter implements StorageAdapter {
   private readonly prefix: string;
-  private readonly fallback = new MemoryStorageAdapter({ packs: ['default_br'] });
+  private readonly fallback = new MemoryStorageAdapter({ packs: getBuiltInPackIds() });
   private dbPromise: Promise<IDBDatabase> | null = null;
   private legacyMigrationDone = false;
 
@@ -388,11 +390,11 @@ export class IndexedDbStorageAdapter implements StorageAdapter {
   }
 
   async listPacks(): Promise<string[]> {
-    return ['default_br'];
+    return getBuiltInPackIds();
   }
 
-  async getBadgeUrl(_packId: string, _clubId: string): Promise<string | null> {
-    return null;
+  async getBadgeUrl(packId: string, clubId: string): Promise<string | null> {
+    return getClubBadgeSrc({ id: clubId }, packId);
   }
 
   async saveSlot(

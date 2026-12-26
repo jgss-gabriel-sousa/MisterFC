@@ -165,7 +165,9 @@ export function HubScreen() {
       contextComp.type === 'regional';
 
     if (isTableComp) {
-      const standings = computeLeagueStandings(contextComp, save.season.fixtures);
+      const standings = computeLeagueStandings(contextComp, save.season.fixtures, {
+        pointsSystem: contextComp.pointsSystem ?? save.database.manifest.eraRules.pointsSystem,
+      });
       const clubRow = standings.find((r) => r.clubId === humanClub.id);
       const targetMaxPos =
         contextComp.id === primaryLeague?.id && boardGoal
@@ -204,6 +206,9 @@ export function HubScreen() {
         const groupStandings = computeLeagueStandings(
           { ...contextComp, clubIds: groupClubs },
           groupFixtures,
+          {
+            pointsSystem: contextComp.pointsSystem ?? save.database.manifest.eraRules.pointsSystem,
+          },
         );
         const groupRow = groupStandings.find((r) => r.clubId === humanClub.id);
         const groupLetter = String.fromCharCode(65 + groupIdx);
