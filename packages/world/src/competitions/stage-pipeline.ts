@@ -189,7 +189,7 @@ function buildSwissMatching(
 
   while (remaining.length >= 2) {
     const home = remaining.shift()!;
-    let chosenIdx = remaining.findIndex((opp) => !playedPairs.has(pairKey(home, opp)));
+    const chosenIdx = remaining.findIndex((opp) => !playedPairs.has(pairKey(home, opp)));
     if (chosenIdx === -1) {
       // Tenta trocar com um par ja formado para eliminar rematch
       const forcedOpp = remaining.shift()!;
